@@ -24,7 +24,7 @@ export function recommendation(subject,catalog,who=learner()){
   for(const [qid,r] of Object.entries(p.records)){
    if(!allowed.has(qid))continue;
    const questionKey=`${entry.id}:${qid}`,attempts=(r.attempts||[]).slice().sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
-   for(const a of attempts)if(a.assisted!==true){const item={...a,key:questionKey,gameId:entry.id};all.push(item);}
+   for(const a of attempts)if(a.assisted===false){const item={...a,key:questionKey,gameId:entry.id};all.push(item);}
    const lastCorrect=attempts.filter(a=>a.correct).at(-1);
    if(lastCorrect&&lastCorrect.at<=reviewBefore)reviewDue=true;
   }

@@ -1,3 +1,6 @@
+import {answerText, responseText} from '../platform/activities.js';
+import {choiceOrder} from '../platform/choice-order.js';
+import {thinkingHint} from '../platform/lesson-book.js';
 import {checkPlay,recordPlay} from '../platform/play-balance.js';
 import * as PondSession from '../platform/pond-session.js';
 import {choosePondQuestion} from '../platform/pond-learning-guide.js';
@@ -9,7 +12,7 @@ import * as Settings from '../platform/settings.js';
 import {recommendVillageRoutes} from '../platform/village-adaptive.js';
 import * as LearningDirector from '../platform/learning-director.js?v=irt-v37-20261031';
 import {retainedMemoryMoment} from '../platform/learning-moments.js?v=relationship-v18-20261015';
-import {validateCatalog, validateGame} from '../platform/catalog.js';
+import {validateCatalog, preparePlayableGame} from '../platform/catalog.js';
 import {addVillageCompletion, loadVillage, saveVillage, villageSummary} from './village-state.js';
 import * as Relationships from './relationship-state.js?v=ecology-v19-20261015';
 import * as Ecology from './ecology-state.js?v=ecology-v19-20261015';
@@ -104,7 +107,7 @@ export function createVillageHost(emit) {
     const path = entry.source.replace(/^\.\//, '');
     const response = await fetch(new URL('../' + path + '?v=child-safe-v32-20261019', import.meta.url));
     if (!response.ok) throw new Error('학습 문제를 불러오지 못했어요.');
-    const game = validateGame(await response.json(), entry);
+    const game = preparePlayableGame(await response.json(), entry);
     cache.set(gameId, game);
     return game;
   }
@@ -114,15 +117,17 @@ export function createVillageHost(emit) {
   }
 
   function hintFor(item, game) {
-    if(typeof item.hint==='string'&&item.hint.trim())return item.hint;
-    if(game.id==='measure-lab')return '무엇을 재는지와 숫자 뒤의 단위를 먼저 살펴봐요. 단위가 다르면 같은 단위로 바꾼 뒤 비교해요.';
-    if(game.id==='kind-dialogue')return '이야기의 친구가 원하는 일을 먼저 생각해요. 각 말이 어떤 뜻을 전하는지 하나씩 비교해요.';
-    if(game.subject==='hanja')return '먼저 한자의 모양을 보고 뜻과 소리를 스스로 떠올려 봐요. 모르겠으면 학습카드를 다시 보아도 괜찮아요.';
-    const mode=item.interaction?.type??'choice';
-    if(mode==='build')return '이야기에서 필요한 개수를 찾아요. 하나씩 담거나 덜면서 손가락으로 세어 봐요.';
-    if(item.visual?.kind==='groups')return '그림의 물건을 하나씩 짚어 세어요. 물어본 것이 전체 개수인지, 더 많은 쪽인지도 확인해요.';
-    if(item.visual?.kind==='counters')return '처음에 몇 개였는지 찾아요. 더하는지 덜어 내는지 살펴보고 한 개씩 세어 봐요.';
-    return '이야기에서 물어본 것을 찾아요. 그림과 보기를 하나씩 살펴보고 내 생각을 말해 봐요.';
+    return item.cue ? '소리의 글자는 “'+item.cue.text+'”예요.' : thinkingHint(item,game);
+  }
+
+  function reviewedAnswer(item, answer, who) {
+    const response = answer.response ?? answer.choice;
+    return {
+      reviewNarration: [answerText(item),...(item.explanation ?? [])],
+      submittedText: response == null ? '' : decorate(responseText(item,response),who),
+      expectedText: decorate(answerText(item),who),
+      explanation: (item.explanation ?? []).map(line => decorate(line,who)).join('\n')
+    };
   }
 
   function publicQuestion(game, round, who) {
@@ -134,14 +139,23 @@ export function createVillageHost(emit) {
       gameId: game.id,
       questionId: item.id,
       subject: game.subject,
+      skill:item.skill||'',
       title: decorate(item.title, who),
+      narration: {story:item.story||'',prompt:item.prompt||''},
       story: decorate(item.story, who),
       prompt: decorate(item.prompt, who),
+      cue: item.cue ? {text:item.cue.text, lang:item.cue.lang} : null,
       interactionType: mode,
       choices: item.choices ?? [],
+      choiceLabels: item.choiceLabels ?? [],
+      hanjaTask: item.hanjaTask || '',
+      choiceOrder: choiceOrder(item,round.id),
+      workspaceKey: [who,round.id || '',item.id].join(':'),
       left: item.interaction?.left ?? [],
       right: item.interaction?.rightLabels ?? item.interaction?.right ?? [],
       items: item.interaction?.itemLabels ?? item.interaction?.items ?? [],
+      ...(['sequence','memory'].includes(mode)?{tiles:item.interaction.items,tileLabels:item.interaction.itemLabels}:{}),
+      ...(mode==='memory'?{studyOrder:item.interaction.order}:{}),
       emoji: item.interaction?.emoji ?? item.visual?.emoji ?? '⭐',
       unit: item.interaction?.unit ?? '',
       target: mode === 'build' ? item.interaction.target : 0,
@@ -238,7 +252,7 @@ export function createVillageHost(emit) {
     const sessionId='pond-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
     guidedQuestion={game,item,who,sessionId,shownAt:Date.now(),hinted:false,answer:null};
     lastGuidedSubject=game.subject;currentGame=game;currentGameId=game.id;currentWho=who;
-    const question=publicQuestion(game,{ids:[item.id],index:0,hinted:false},who);
+    const question=publicQuestion(game,{id:sessionId,ids:[item.id],index:0,hinted:false},who);
     return snapshot(action,requestId,{pondGuided:true,pondSession:status,question:{...question,subject:game.subject,pondGuided:true,index:(status.learning?.done||0)+1,total:status.learning?.total||status.requiredItems}});
   }
   const documentIsHidden=()=>globalThis.document?.hidden===true;
@@ -286,7 +300,7 @@ export function createVillageHost(emit) {
         if(g.answer)throw new Error('풀이를 함께 살펴봐요.');
         g.hinted=true;
         Progress.recordGuidedHint?.(g.game,g.item.id,{sessionId:g.sessionId,shownAt:g.shownAt});
-        return snapshot(action,requestId,{pondGuided:true,hint:decorate(hintFor(g.item,g.game),who)});
+        return snapshot(action,requestId,{pondGuided:true,hintNarration:hintFor(g.item,g.game),hint:decorate(hintFor(g.item,g.game),who)});
       }
       if(action==='SUBMIT'){
         if(g.answer)throw new Error('다음 이야기를 만나 볼까요?');
@@ -297,7 +311,7 @@ export function createVillageHost(emit) {
         g.answer=result;
         const status=PondSession.recordLearning(who,{gameId:g.game.id,itemId:g.item.id,subject:g.game.subject,at:Date.now(),correct:result.correct,assisted:g.hinted},{catalog});
         Rewards.syncRewards(catalog,who);
-        return snapshot(action,requestId,{pondGuided:true,pondSession:status,correct:result.correct,earned:result.earned,recoveryEarned:0,explanation:(g.item.explanation||[]).map(t=>decorate(t,who)).join('\n')});
+        return snapshot(action,requestId,{pondGuided:true,pondSession:status,correct:result.correct,earned:result.earned,recoveryEarned:0,...reviewedAnswer(g.item,result,who)});
       }
       if(!g.answer)throw new Error('내 생각을 먼저 골라 보아요.');
       guidedQuestion=null;return nextPondQuestion(action,requestId,who);
@@ -510,7 +524,7 @@ export function createVillageHost(emit) {
       return snapshot(action, requestId, {
         question: publicQuestion(game, round, who),
         answered: Boolean(answered), correct: answered?.correct ?? false, earned: 0,
-        explanation: answered ? (item.explanation||[]).map(t=>decorate(t,who)).join('\n') : ''
+        ...(answered ? reviewedAnswer(item,answered,who) : {explanation:''})
       });
     }
     if (currentWho && currentWho !== who) {
@@ -524,7 +538,7 @@ export function createVillageHost(emit) {
       const round = Progress.gameProgress(gameId, who).round;
       const question = currentGame.questions.find(q => q.id === round?.ids[round.index]);
       if (!question || !Progress.markHint(gameId)) throw new Error('지금은 힌트를 볼 수 없어요.');
-      return snapshot(action, requestId, {hint: decorate(hintFor(question, currentGame), who)});
+      return snapshot(action, requestId, {hintNarration:hintFor(question,currentGame),hint: decorate(hintFor(question, currentGame), who)});
     }
     if (action === 'SUBMIT') {
       if (typeof response !== 'string' || response.length > 1024)
@@ -542,7 +556,7 @@ export function createVillageHost(emit) {
         recoveryEarned: 0,
         correct: result.correct,
         earned: result.earned,
-        explanation: (question.explanation || []).map(t => decorate(t, who)).join('\n')
+        ...reviewedAnswer(question,result,who)
       });
     }
     if (action === 'REFLECT') {

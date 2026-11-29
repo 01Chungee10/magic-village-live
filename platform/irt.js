@@ -28,7 +28,7 @@ export function bankSize(){return bankIndex.size;}
 export function itemAt(gameId,questionId){return bankIndex.get(gameId+':'+questionId);}
 const logistic=x=>1/(1+Math.exp(-clamp(x,-30,30)));
 export function predicted(theta,item){
- if(!item||!Number.isFinite(theta))return null;
+ if(!item||!Number.isFinite(theta)||!Number.isFinite(item.b)||!Number.isFinite(item.c)||item.c<0||item.c>0.34)return null;
  return item.c+(1-item.c)*logistic(theta-item.b);
 }
 function firstAttempt(record){
@@ -46,23 +46,31 @@ export function evidenceFor(games,subject,maxItems=120){
    const item=itemAt(gameId,qid);
    if(!item||item.subject!==subject)continue;
    const answer=firstAttempt(record);
-   if(!answer||typeof answer.correct!=='boolean'||!Number.isFinite(answer.at)||(subject!=='hanja'&&answer.assisted===true))continue;
-   evidence.push({item,correct:answer.correct,at:answer.at,id:gameId+':'+qid,assisted:answer.assisted===true});
+   if(!answer||typeof answer.correct!=='boolean'||!Number.isFinite(answer.at))continue;
+   // Deduplicate family exposures BEFORE excluding assisted or unknown answers.
+   // Otherwise an unassisted answer to a sibling Hanja item would falsely count
+   // as a fresh first exposure after a guided/uncertain exposure.
+   evidence.push({item,correct:answer.correct,at:answer.at,id:gameId+':'+qid,assisted:answer.assisted===true,confirmedIndependent:answer.assisted===false});
   }
  }
  // 훈음과 독음이 한 글자를 공유하면 최초 독립 응답만 능력 근거로 사용한다.
  const ordered=evidence.sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)),seen=new Set();
  const distinct=ordered.filter(e=>{const key=e.item.subject==='hanja'?(e.item.family||e.id):e.id;if(seen.has(key))return false;seen.add(key);return true;});
- return distinct.filter(e=>!e.assisted).sort((a,b)=>b.at-a.at||a.id.localeCompare(b.id)).slice(0,maxItems);
+ return distinct.filter(e=>e.confirmedIndependent).sort((a,b)=>b.at-a.at||a.id.localeCompare(b.id)).slice(0,maxItems);
 }
 /** Maximum-a-posteriori ability with N(grade starting point, 1.35^2) prior. */
 export function estimate(evidence=[],priorMean=0,priorSD=1.35){
- const recent=Array.isArray(evidence)?evidence.slice(0,120):[];
+ // Keep malformed / imported evidence outside both the score and its
+ // information denominator; an invalid record must not produce NaN ability.
+ const recent=(Array.isArray(evidence)?evidence.slice(0,120):[])
+  .filter(e=>e&&typeof e.correct==='boolean'&&Number.isFinite(e.item?.b)&&
+   Number.isFinite(e.item?.c)&&e.item.c>=0&&e.item.c<=0.34);
  const mean=clamp(Number.isFinite(priorMean)?priorMean:0,-3,9);
+ const sd=Number.isFinite(priorSD)&&priorSD>0?clamp(priorSD,.25,5):1.35;
  let theta=mean,information=0;
  for(let j=0;j<32;j++){
-  let score=-(theta-mean)/(priorSD*priorSD);
-  information=1/(priorSD*priorSD);
+  let score=-(theta-mean)/(sd*sd);
+  information=1/(sd*sd);
   for(const {item,correct} of recent){
    if(!item||!Number.isFinite(item.b)||typeof correct!=='boolean')continue;
    const s=logistic(theta-item.b),c=item.c||0;
@@ -75,7 +83,7 @@ export function estimate(evidence=[],priorMean=0,priorSD=1.35){
   theta=clamp(theta+step,-3.8,10);
   if(Math.abs(step)<1e-6)break;
  }
- information=1/(priorSD*priorSD);
+ information=1/(sd*sd);
  for(const {item} of recent){
   const s=logistic(theta-item.b),c=item.c||0;
   const p=clamp(c+(1-c)*s,1e-8,1-1e-8),dp=(1-c)*s*(1-s);

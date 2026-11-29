@@ -1,3 +1,4 @@
+import './number-lab.js';
 import {createBaskets, moveCounter, createMissionState, revealHint, demonstrateMission, GAME_ID} from './concept-baskets.js';
 
 const PHASES = {predict:'먼저 예상하기', hidden:'가려진 부분 찾기', transfer:'다른 곳에 써보기', represent:'다른 그림으로 보기', explain:'설명 살펴보기'};
@@ -46,18 +47,18 @@ function scene(q,state,{reveal=false}={}) {
 }
 export function renderExplore(ui, esc=encode) {
   const b=ui.exploration;
-  return '<section class="panel baskets-panel" aria-labelledby="basket-title"><p class="basket-eyebrow">요정의 두 바구니 · 먼저 만져 보기</p><h1 id="basket-title" tabindex="-1">열매를 옮겨 볼까?</h1><p class="basket-story">한 개씩 옮기며 두 바구니를 살펴봐요.</p>'+basketPair(b)+'<p class="basket-equation">'+b.left+' + '+b.right+' = <strong>'+b.total+'</strong></p><div class="basket-move-controls"><button class="secondary" data-action="basket-move" data-from="right" '+(b.right===0?'disabled':'')+'>← 왼쪽으로 1개</button><button class="secondary" data-action="basket-move" data-from="left" '+(b.left===0?'disabled':'')+'>오른쪽으로 1개 →</button></div><p class="basket-note">마음껏 옮겨 봐요. 이 연습은 점수에 넣지 않아요.</p><button class="primary basket-primary" data-action="basket-begin">이제 예상해 볼래요</button></section>';
+  return '<section class="panel baskets-panel" aria-labelledby="basket-title"><div class="basket-heading"><h1 id="basket-title" tabindex="-1">열매를 옮겨 볼까?</h1><button class="secondary basket-read" data-action="read">AI 듣기</button></div><p class="basket-story">한 개씩 옮기며 두 바구니를 살펴봐요.</p><div class="basket-play">'+basketPair(b)+'<p class="basket-equation">'+b.left+' + '+b.right+' = <strong>'+b.total+'</strong></p><div class="basket-move-controls"><button class="secondary" data-action="basket-move" data-from="right" '+(b.right===0?'disabled':'')+'>← 왼쪽으로 1개</button><button class="secondary" data-action="basket-move" data-from="left" '+(b.left===0?'disabled':'')+'>오른쪽으로 1개 →</button></div></div><p class="basket-note">마음껏 옮겨 봐요. 이 연습은 점수에 넣지 않아요.</p><button class="primary basket-primary" data-action="basket-begin">이제 예상해 볼래요</button></section>';
 }
 export function renderQuestion(ui,{q,round,retrying=false,esc=encode}) {
   const state=currentState(ui,q,round,retrying),choice=!q.interaction||q.interaction.type==='choice';
   const options=choice?q.choices:Array.from({length:q.interaction.max+1},(_,n)=>String(n));
   const hint=state.hintLevel>0?q.mission.hints[Math.min(state.hintLevel,q.mission.hints.length)-1]:'';
-  return '<section class="panel baskets-panel" aria-labelledby="basket-title" data-basket-question="'+esc(q.id)+'"><div class="basket-heading"><div><p class="basket-eyebrow">'+PHASES[q.mission.kind]+'</p><h1 id="basket-title" tabindex="-1">'+esc(q.title)+'</h1></div><button class="secondary basket-read" data-action="read" aria-label="문제와 보기 읽어주기">🔊 듣기</button></div><p class="basket-story">'+esc(q.story)+'</p>'+scene(q,state)+'<h2 id="basket-prompt" class="basket-prompt">'+esc(q.prompt)+'</h2><div class="basket-answers '+(choice?'is-choice':'')+'" role="group" aria-labelledby="basket-prompt">'+options.map((label,n)=>'<button data-action="basket-pick" data-value="'+n+'" aria-pressed="'+(ui.selected===n)+'"'+(!choice?' aria-label="'+n+'개"':'')+'>'+esc(label)+'</button>').join('')+'</div><p id="basket-answer-error" class="basket-error">'+esc(ui.error)+'</p><button class="primary basket-primary" data-action="basket-submit">내 생각 확인하기</button><div class="basket-help"><button class="text-button" data-action="basket-hint" '+(state.hintLevel>=q.mission.hints.length?'disabled':'')+'>'+(state.hintLevel===0?'도움 받기':state.hintLevel<q.mission.hints.length-1?'다음 도움 보기':'함께 확인하기')+'</button><p>'+esc(hint)+'</p></div><p class="voice-status" id="voice-status" role="status"></p></section>';
+  return '<section class="panel baskets-panel" aria-labelledby="basket-title" data-basket-question="'+esc(q.id)+'"><div class="basket-problem"><div class="basket-heading"><div><p class="basket-eyebrow">'+PHASES[q.mission.kind]+'</p><h1 id="basket-title" tabindex="-1">'+esc(q.title)+'</h1></div><button class="secondary basket-read" data-action="read" aria-label="문제와 보기 AI 음성으로 읽어주기">AI 듣기</button></div><p class="basket-story">'+esc(q.story)+'</p>'+scene(q,state)+'</div><div class="basket-response"><h2 id="basket-prompt" class="basket-prompt">'+esc(q.prompt)+'</h2><div class="basket-answers '+(choice?'is-choice':'')+'" role="group" aria-labelledby="basket-prompt">'+options.map((label,n)=>'<button data-action="basket-pick" data-value="'+n+'" aria-pressed="'+(ui.selected===n)+'"'+(!choice?' aria-label="'+n+'개"':'')+'>'+esc(label)+'</button>').join('')+'</div><p id="basket-answer-error" class="basket-error">'+esc(ui.error)+'</p><button class="primary basket-primary" data-action="basket-submit">내 생각 확인하기</button><div class="basket-help"><button class="text-button" data-action="basket-hint" '+(state.hintLevel>=q.mission.hints.length?'disabled':'')+'>'+(state.hintLevel===0?'도움 받기':state.hintLevel<q.mission.hints.length-1?'다음 도움 보기':'함께 확인하기')+'</button><p>'+esc(hint)+'</p></div></div><p class="voice-status" id="voice-status" role="status"></p></section>';
 }
 export function renderFeedback(ui,{q,round,answer,retrying=false,esc=encode}) {
   const state=currentState(ui,q,round,retrying);
   const shown=demonstrateMission({...state,answer:{...answer,assisted:round.hinted||retrying}},q);
-  return '<section class="panel baskets-panel basket-feedback" id="feedback" tabindex="-1"><p class="basket-eyebrow">'+PHASES[q.mission.kind]+'</p><h1 tabindex="-1">'+(answer.correct?'방법을 찾았어!':'함께 살펴보자')+'</h1><p class="basket-story">'+(q.mission.kind==='predict'?'옮긴 뒤의 두 바구니를 확인해요.':q.mission.kind==='hidden'?'가린 바구니를 열어 확인해요.':'그림과 설명을 함께 확인해요.')+'</p>'+scene(q,shown,{reveal:true})+'<div class="basket-explanation">'+q.explanation.map(text=>'<p>'+esc(text)+'</p>').join('')+'</div><p class="basket-note">'+(retrying?'풀이를 본 뒤 다시 연습했어요.':round.hinted?'도움을 받아 생각한 답으로 기록했어요.':'힌트 없이 생각한 답으로 기록했어요.')+'</p><div class="basket-feedback-actions">'+(!retrying||!answer.correct?'<button class="secondary" data-action="retry">내가 다시 풀기</button>':'')+'<button class="primary" data-action="next">'+(round.index===round.ids.length-1?'한 판 마치기':'다음 이야기')+'</button></div></section>';
+  return '<section class="panel baskets-panel basket-feedback" id="feedback" tabindex="-1"><p class="basket-eyebrow">'+PHASES[q.mission.kind]+'</p><h1 tabindex="-1">'+(answer.correct?'방법을 찾았어!':'함께 살펴보자')+'</h1><p class="basket-story">'+(q.mission.kind==='predict'?'옮긴 뒤의 두 바구니를 확인해요.':q.mission.kind==='hidden'?'가린 바구니를 열어 확인해요.':'그림과 설명을 함께 확인해요.')+'</p>'+scene(q,shown,{reveal:true})+'<div class="basket-explanation">'+q.explanation.map(text=>'<p>'+esc(text)+'</p>').join('')+'</div><p class="basket-note">'+(retrying?'풀이를 본 뒤 다시 연습했어요.':round.hinted?'도움을 받아 생각한 답으로 기록했어요.':'힌트 없이 생각한 답으로 기록했어요.')+'</p><div class="basket-feedback-actions">'+(!retrying||!answer.correct?'<button class="secondary" data-action="retry">내가 다시 풀기</button>':'')+'<button class="secondary" data-action="explain">AI 풀이 듣기</button><button class="primary" data-action="next">'+(round.index===round.ids.length-1?'한 판 마치기':'다음 이야기')+'</button></div></section>';
 }
 export function act(ui,action,{from,value,q,round,retrying=false}={}) {
   if(action==='basket-move'&&ui.intro) {
@@ -90,11 +91,12 @@ export function summarizeEvidence(records={},ids=null,{roundId=null}={}) {
     if(!first)result.unknown++;
     else if(!roundId||first.roundId===roundId){
       if(first.assisted===true)result.assisted++;
-      else {result.independent++;if(first.correct)result.independentCorrect++;}
+      else if(first.assisted===false){result.independent++;if(first.correct)result.independentCorrect++;}
+      else result.unknown++;
     }
     const attempts=(record.attempts||[]).filter(a=>!roundId||a.roundId===roundId);
-    if(attempts.some(a=>a.purpose==='review'&&a.correct&&!a.assisted))result.reviewCorrect++;
-    if(attempts.some(a=>a.purpose==='transfer'&&a.correct&&!a.assisted))result.transferCorrect++;
+    if(attempts.some(a=>a.purpose==='review'&&a.correct&&a.assisted===false))result.reviewCorrect++;
+    if(attempts.some(a=>a.purpose==='transfer'&&a.correct&&a.assisted===false))result.transferCorrect++;
   }
   return result;
 }
@@ -102,6 +104,14 @@ export function renderSummary(records={},ids=null,esc=encode,{roundId=null}={}) 
   const s=summarizeEvidence(records,ids,{roundId});
   return '<section class="basket-summary"><h3>두 바구니에서 해 본 생각</h3><p>옮겨도 전체는 같은지, 보이지 않는 부분은 얼마인지 생각했어요.</p><details><summary>보호자와 '+(roundId?'이번 회차':'누적')+' 기록 보기</summary><dl><div><dt>'+(roundId?'이번에 처음 푼 문항 · 도움 없음':'누적 최초 시도 · 도움 없음')+'</dt><dd>'+s.independentCorrect+' / '+s.independent+'개 정답</dd></div><div><dt>'+(roundId?'이번에 처음 푼 문항 · 도움 있음':'누적 최초 시도 · 도움 있음')+'</dt><dd>'+s.assisted+'개</dd></div><div><dt>다른 상황에서 혼자 찾은 답</dt><dd>'+s.transferCorrect+'개</dd></div><div><dt>복습에서 혼자 다시 찾은 답</dt><dd>'+s.reviewCorrect+'개</dd></div>'+(s.unknown?'<div><dt>도움 여부를 확인할 수 없는 이전 기록</dt><dd>'+s.unknown+'개</dd></div>':'')+'</dl><p class="basket-note">한 번의 정답으로 이해를 확정하지 않아요. 다른 물건으로도 해 보고, 다음 복습에서 다시 확인해요. 복습·전이 수는 문항별 최근 기록에 남은 답을 기준으로 해요.</p></details></section>';
 }
-export function renderEntry({roundSize=3,resume=false}={}) {
-  return '<section class="basket-entry" aria-labelledby="basket-entry-title"><div><p class="basket-eyebrow">직접 해 보는 수학</p><h2 id="basket-entry-title">요정의 두 바구니</h2><p>옮겨도 전체는 같을까? 만져 보고, 예상하고, 다른 곳에도 써 봐요.</p></div><button class="primary" data-action="play" data-game="'+GAME_ID+'" data-purpose="foundation">'+(resume?'이어서 발견하기':'바구니 열어 보기')+'</button><small>한 판 '+roundSize+'문제 · 내 속도로 생각해요</small></section>';
+export function renderEntry({roundSize=3,resume=false,who='tae'}={}) {
+  const learner=who==='se'?'se':'tae';
+  return '<section class="basket-entry basket-entry-v49" aria-labelledby="basket-entry-title">'+
+    '<div class="basket-entry-copy"><p class="basket-eyebrow">수학 · 전체와 부분</p>'+
+    '<h2 id="basket-entry-title">요정의 두 바구니</h2>'+
+    '<p>딸기 한 개를 다른 바구니로 옮기면, 두 바구니의 딸기는 모두 몇 개일까요?</p></div>'+
+    '<figure class="basket-entry-art"><img src="./assets/blender-v49/two-baskets-learning-v49.webp" width="960" height="590" alt="" decoding="async" loading="eager"></figure>'+
+    '<button class="primary" data-action="play" data-game="'+GAME_ID+'" data-purpose="foundation">'+(resume?'이어서 생각하기':'열매 바구니 만져 보기')+'</button>'+
+    '<small>한 판 '+roundSize+'문제 · 천천히 풀어요</small>'+
+    '<a class="basket-world-link" href="./explore.html?who='+learner+'">3D 모험 지도 펼치기</a></section><number-lab></number-lab>';
 }

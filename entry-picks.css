@@ -1,0 +1,6 @@
+.entry-picks{margin-top:22px}
+.entry-picks h2{font:400 1.2rem/1.25 VillageJua,system-ui,sans-serif;color:#365e51;margin:0 0 7px}
+.entry-picks>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.entry-picks a{display:flex;flex-direction:column;justify-content:center;min-height:52px;padding:7px 5px;text-align:center;text-decoration:none;color:#224b40;background:#f9fcf4;border:1px solid #b2c6b6;border-radius:10px;font:400 1.08rem/1.3 VillageJua,system-ui,sans-serif;word-break:keep-all}
+.entry-picks small{font:.78rem/1.35 system-ui,sans-serif;color:#4a6558;margin-top:3px}
+.entry-picks a:hover{background:#e6f2df}

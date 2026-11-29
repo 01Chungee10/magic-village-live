@@ -63,7 +63,7 @@ function cleanAttempts(values){
   if(a.durationMs!==undefined&&(!Number.isInteger(a.durationMs)||a.durationMs<0||a.durationMs>600000))continue;
   if(a.purpose!==undefined&&!LEARNING_PURPOSES.has(a.purpose))continue;
   if(a.strategy!==undefined&&!LEARNING_STRATEGIES.has(a.strategy))continue;
-  const item={id:a.id,correct:a.correct,at:a.at,roundId:a.roundId,...(a.assisted===true?{assisted:true}:{}),...(a.durationMs!==undefined?{durationMs:a.durationMs}:{}),...(a.purpose?{purpose:a.purpose}:{}),...(a.strategy?{strategy:a.strategy}:{})},old=byId.get(a.id);
+  const item={id:a.id,correct:a.correct,at:a.at,roundId:a.roundId,...(typeof a.assisted==='boolean'?{assisted:a.assisted}:{}),...(a.durationMs!==undefined?{durationMs:a.durationMs}:{}),...(a.purpose?{purpose:a.purpose}:{}),...(a.strategy?{strategy:a.strategy}:{})},old=byId.get(a.id);
   if(!old||item.at>old.at)byId.set(a.id,item);
  }
  return [...byId.values()].sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)).slice(-ATTEMPT_LIMIT);
@@ -246,7 +246,7 @@ function recordAnswer(game,q,response,g,profile,{roundId,shownAt,hinted=false,at
  questionDefinitions.set(game.id+':'+q.id,q);
  const who=learner(),graded=gradeResponse(q,response),correct=graded.correct,prior=g.records[q.id];
  const prev=prior?.best||0,best=Math.max(prev,correct?10:2),earned=best-prev,at=Math.max(Date.now(),g.lastPlayed+1);
- const attempt={id:attemptId,correct,at,roundId,...(hinted?{assisted:true}:{}),
+ const attempt={id:attemptId,correct,at,roundId,assisted:Boolean(hinted),
   ...(shownAt?{durationMs:Math.min(600000,Math.max(0,at-shownAt))}:{}),...(purpose?{purpose}:{}),...(strategy?{strategy}:{})};
  const nextRecord={best,seen:Math.min(100000,(prior?.seen||0)+1),attempts:cleanAttempts([...(prior?.attempts||[]),attempt]),
   ...(prior?.firstAttempt?{firstAttempt:prior.firstAttempt}:!prior?{firstAttempt:attempt}:{})};

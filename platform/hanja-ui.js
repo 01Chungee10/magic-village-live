@@ -1,3 +1,5 @@
+import './hanja-recall.js';
+import {renderWorkedExample} from './lesson-book.js';
 import * as Progress from './progress.js';
 
 // Hanja has its own grade path. IRT metrics stay provisional and never certify
@@ -16,7 +18,7 @@ export function gradeEvidence(entry,who){
     const old=firsts.get(match[1]);
     if(!old||a.at<old.at)firsts.set(match[1],a);
   }
-  const responses=[...firsts.values()].filter(a=>!a.assisted),correct=responses.filter(a=>a.correct).length;
+  const responses=[...firsts.values()].filter(a=>a.assisted===false),correct=responses.filter(a=>a.correct).length;
   const accuracy=responses.length?correct/responses.length:0,rounds=game.completedRounds?.length||0;
   const ready=responses.length>=12&&rounds>=2&&accuracy>=.80;
   return {seen:responses.length,correct,accuracy,rounds,ready};
@@ -45,8 +47,8 @@ export function renderHanjaHome({catalog,who,selected,flipped}){
     '기초 연습 기록이 충분합니다. 보호자와 함께 다음 급수를 살펴보세요.':
     '급수 선택은 자유로워요. 여러 글자를 스스로 떠올리고 며칠 뒤 복습해 봐요.';
   return '<section class="hanja-screen screen">'+
-    '<div class="hanja-heading"><div><p class="hanja-eyebrow">MAGIC HANJA ACADEMY · 🏯</p><h1 tabindex="-1">'+escapeHTML(learner)+'의 한자 수련관</h1>'+
-    '<p>여러 급수의 한자를 만나고, 작은 마법 두루마리를 완성해요.</p></div><span class="hanja-tower" aria-hidden="true">📜✨</span></div>'+
+    '<div class="hanja-heading"><div><h1 tabindex="-1">'+escapeHTML(learner)+'의 한자 수련관</h1>'+
+    '<p>글자 카드를 보고 뜻과 소리를 떠올려요. 카드를 뒤집으면 내 생각을 확인할 수 있어요.</p></div><span class="hanja-tower" aria-hidden="true">📜✨</span></div>'+
     '<div class="hanja-grades" aria-label="급수 선택">'+tabs+'</div>'+
     '<div class="hanja-lesson"><div class="hanja-lesson-intro"><p class="hanja-rank">제 '+(index+1)+'단계 · '+escapeHTML(active.hanjaGrade)+'</p>'+
     '<h2>📖 두루마리 읽기</h2><p>이번 급수의 새 글자 '+count+'자 · 훈음과 독음 '+active.questionCount+'개 문제</p>'+
@@ -58,9 +60,11 @@ export function renderHanjaHome({catalog,who,selected,flipped}){
     '<div class="hanja-flash-lesson"><h3>🔮 글자 탐험 · 터치해서 훈음 보기</h3>'+
     '<div class="hanja-flash-grid">'+previews+'</div>'+
     '<p>먼저 글자를 보고 생각한 뒤 뒤집어 보아요. 카드를 뒤집는 것은 시험 점수에 포함되지 않아요.</p></div></div>'+
+    '<hanja-recall data-game="'+escapeHTML(active.id)+'"></hanja-recall>'+
+    renderWorkedExample(active.id, escapeHTML)+
     '<div class="hanja-bottom-nav">'+(previous?'<button type="button" class="secondary" data-action="hanja-grade" data-band="'+escapeHTML(previous.gradeBand)+'">← 이전 급수</button>':'')+
     (next?'<button type="button" class="secondary" data-action="hanja-grade" data-band="'+escapeHTML(next.gradeBand)+'">다음 급수 살펴보기 →</button>':'')+
-    '<a href="./village/" class="hanja-return-link">🏡 마법마을로 돌아가기</a></div>'+
+    '<a href="./village/?who='+who+'&amp;autostart=1" class="hanja-return-link">🏡 마법마을로 돌아가기</a></div>'+
     '<p class="hanja-disclaimer">공식 자격증·학업능력 판정이 아닙니다. 문항 난이도는 잠정 추정치이고, 한자 뜻·음과 급수 배정은 보호자 검수가 필요합니다.</p>'+
     '</section>';
 }

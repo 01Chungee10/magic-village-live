@@ -7,8 +7,13 @@ export function independentAttempts(record){
   .slice().sort((a,b)=>a.at-b.at||String(a.id).localeCompare(String(b.id)));
 }
 
+/** Confirmed first/recall responses; older records without assistance provenance are unknown. */
+export function confirmedIndependentAttempts(record){
+ return independentAttempts(record).filter(a=>a.assisted===false);
+}
+
 export function reviewStatus(record,now=Date.now(),{factor=1}={}){
- const attempts=independentAttempts(record),last=attempts.at(-1);
+ const attempts=confirmedIndependentAttempts(record),last=attempts.at(-1);
  if(!last)return {due:Boolean(record?.seen),last:null,streak:0,intervalDays:0,priority:record?.seen?1:0};
  if(last.correct!==true)return {due:true,last,streak:0,intervalDays:0,priority:2};
  let streak=0;

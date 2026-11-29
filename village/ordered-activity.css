@@ -1,0 +1,10 @@
+#village-ui .vh-ordered-activity{display:grid;gap:10px;margin:12px 0;min-width:0}
+#village-ui .vh-ordered-activity .activity{display:grid;gap:12px;min-width:0}
+#village-ui .vh-ordered-activity :is(.memory-preview,.sequence-slots,.sequence-tiles){display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
+#village-ui .vh-ordered-activity :is(.memory-preview>div,.sequence-slots>li){display:grid;grid-template-columns:auto 1fr;align-items:center;gap:7px;background:#ecf2eb;color:#284f43;padding:8px 12px;border-radius:10px;overflow-wrap:anywhere}
+#village-ui .vh-ordered-activity :is(.memory-preview,.sequence-slots) small{font-size:14px;font-weight:700;color:#435b50}
+#village-ui .vh-ordered-activity button{min-height:46px;min-width:46px;padding:8px 13px;white-space:normal;line-height:1.45;overflow-wrap:anywhere;cursor:pointer}
+#village-ui .vh-ordered-activity :is(.sequence-tiles,.activity-tools) button{color:#244d40;background:#fffef6;border:1.5px solid #93b09e;border-radius:12px}
+#village-ui .vh-ordered-activity .primary{background:#285e4e;color:white;border-radius:12px;border:1px solid #214a3f}
+#village-ui .vh-ordered-activity button:disabled{opacity:.48;cursor:default}
+#village-ui .vh-ordered-activity button:focus-visible{outline:3px solid #753d9a;outline-offset:2px}

@@ -1,5 +1,5 @@
 import * as IRT from './irt.js';
-import {independentAttempts} from './retrieval.js?v=parent-v14-20261015';
+import {confirmedIndependentAttempts} from './retrieval.js?v=parent-v14-20261015';
 
 export const BASE_HALF_LIFE_DAYS=7;
 export const MIN_PERSONALIZATION_OBSERVATIONS=6;
@@ -13,7 +13,7 @@ export function observations(games,subject){
   for(const [questionId,record] of Object.entries(game?.records||{})){
    const item=IRT.itemAt(gameId,questionId);
    if(!item||item.subject!==subject)continue;
-   const attempts=independentAttempts(record);
+   const attempts=confirmedIndependentAttempts(record);
    for(let i=1;i<attempts.length;i++){
     const previous=attempts[i-1],next=attempts[i];
     // Forgetting is estimated only after a successful independent retrieval.

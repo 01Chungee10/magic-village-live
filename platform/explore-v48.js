@@ -1,7 +1,9 @@
 import {mountBlenderWorld,blenderDestinations} from './blender-v41-world.js?v=visual-v48-20261112';
+import * as Progress from './progress.js?v=concept-baskets-v47-20261108';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
-let learner=params.get('who')==='se'?'se':'tae';
+const requested=params.get('who');
+let learner=requested==='se'||requested==='tae'?requested:Progress.learner();
 let selected='math',viewer=null;
 const descriptions={
   math:'열매를 옮겨 보며 전체와 부분의 관계를 배워요.',
@@ -29,7 +31,7 @@ function choose(place){
   $('explore-place-description').textContent=descriptions[place];
   const whom=encodeURIComponent(learner);
   const routable=!['garden','plaza'].includes(place);
-  $('explore-go-village').href='./village/?who='+whom+'&autostart=1&v=48'+(routable?'&go='+encodeURIComponent(place):'');
+  $('explore-go-village').href='./village/?who='+whom+'&autostart=1&v=50'+(routable?'&go='+encodeURIComponent(place):'');
   $('explore-go-village').textContent=routable?'3D 마을에서 '+blenderDestinations[place]+'로 이동하기':'3D 마을 입장하기';
   const subject=['math','korean','english','hanja'].includes(place)?'&subject='+place:'';
   $('explore-go-learning').href='./learning.html?who='+whom+subject;
@@ -47,6 +49,8 @@ for(const [items,container] of [[mainPlaces,buttonContainer],[extraPlaces,moreCo
 function selectLearner(who){
   if(who!=='tae'&&who!=='se')return;
   learner=who;
+  Progress.selectLearner(who);
+  document.querySelector('.explore-home').href='./?who='+who;
   for(const b of document.querySelectorAll('[data-who]'))b.setAttribute('aria-pressed',String(b.dataset.who===who));
   choose(selected);
 }

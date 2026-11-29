@@ -1,0 +1,75 @@
+/* Normal document flow keeps the story, controls and feedback in reading order. */
+body[data-view]{--room-ink:#263f39;--room-green:#245b4b;--room-border:#bfd1c4;background-color:#f2f6ef;background-image:var(--gift-background,none);color:var(--room-ink)}
+body:is([data-view="home"],[data-view="quiz"]) #app{display:flex;flex-direction:column;height:auto;min-height:100svh;max-width:1120px}
+body:is([data-view="home"],[data-view="quiz"]) #app .shell{display:block;flex:1;height:auto;max-height:none;overflow:visible;padding-block:clamp(14px,2.8vw,32px)}
+#app .header{border-bottom:1px solid var(--room-border)}
+#app .header .brand{color:var(--room-green)}
+#app .header .brand small{display:none}
+#app .footer{padding:5px 0;display:flex;align-items:center;justify-content:space-between}
+#app .footer :is(button,a){display:inline-flex;align-items:center;min-height:44px;color:var(--room-green);font-size:.95rem;text-underline-offset:3px}
+#app .home-screen{display:flex;flex-direction:column;gap:14px;height:auto;min-height:0}
+#app .home-screen .section-top{align-items:center}
+#app .home-screen .section-top h1{font-size:clamp(1.6rem,4vw,2.35rem);color:var(--room-ink);letter-spacing:-.03em}
+#app .home-screen .filters{display:flex;flex-wrap:wrap;gap:6px;overflow:visible;padding:0;margin:0}
+#app .home-screen .filter{flex:0 0 auto;min-width:44px;min-height:44px;border-radius:12px;background:#fff;color:var(--room-ink);border:1px solid var(--room-border);padding:6px clamp(10px,2vw,22px);font-size:1.05rem}
+#app .home-screen .filter[aria-pressed=true]{background:var(--room-green);color:white;border-color:#204e40}
+#app .home-screen .basket-entry-v49,#app .lesson-feature{margin:2px 0 0;border:1px solid var(--room-border);background:#fdfef8;border-radius:22px;box-shadow:0 3px 0 #c3d5c5}
+#app .basket-entry-v49 .basket-eyebrow{color:#596f54}
+#app .basket-entry-v49>.primary,#app .lesson-feature>.primary,#app .question-panel .primary,#app .feedback-actions .primary{color:white;background:var(--room-green);border:1px solid #174936;box-shadow:0 2px 0 #174936}
+#app .lesson-feature{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 17px;padding:clamp(16px,3vw,30px)}
+.lesson-feature img{grid-column:1;grid-row:1/3;object-fit:contain;max-width:21vw}
+.lesson-feature h2,.world-v40-journey-head h2,.activity-list-title{font-size:clamp(1.3rem,2.3vw,1.65rem);margin:0}
+.lesson-feature p{margin:6px 0;font-size:1.1rem;line-height:1.5}
+.lesson-feature small{grid-column:3;text-align:center;font-size:.91rem}
+#app .worked-example{display:block;border-left:4px solid #88ac7e;padding:2px 14px;background:#f7faf3;color:#304e40;border-radius:0 10px 10px 0}
+.worked-example summary{cursor:pointer;padding:12px 2px;min-height:44px;font-size:1rem}
+.worked-example p{margin:0 0 12px;line-height:1.65;font-size:1.05rem}
+.worked-example details{border-top:1px solid #d3dfcd}
+#app .resume-lesson{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;text-align:left;padding:13px 17px;background:#e2eddd;border:1px solid #87ae99;border-radius:14px;color:var(--room-ink)}
+.resume-lesson span,.resume-lesson small{font-size:.92rem}.resume-lesson strong{font-size:1.24rem}
+#app .world-v40-journey{margin:8px 0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent}
+#app .world-v40-journey-head{margin-bottom:9px}
+#app .world-v40-journey-steps :is(button,a){color:var(--room-ink);border:1px solid var(--room-border);background:#fffef9;text-align:left}
+#app .world-v40-step span,#app .world-v40-explore span{display:grid;min-width:0;gap:2px}
+#app .world-v40-journey-steps small{font-size:.9rem;line-height:1.3;color:#455c52;overflow-wrap:anywhere}
+#app .home-screen .game-card{background:#fff;border:1px solid var(--room-border);box-shadow:0 2px 0 #cbdace}
+#app .game-area{height:auto;max-height:none;max-width:840px;min-width:0;gap:13px}
+#app .game-area .panel{height:auto;max-height:none;overflow:visible;border-radius:20px;border:1px solid var(--room-border);background-color:#fffefa}
+#app .question-panel .question-body,#app .question-panel .activity-zone,#app .explanation-page{height:auto;max-height:none;overflow:visible}
+#app .question-panel .question-body{display:grid;gap:10px;background:#f5f7f0;border-radius:14px;padding:clamp(12px,2.2vw,22px);margin-block:6px 13px}
+#app .question-body .story{font:500 clamp(1.08rem,2vw,1.3rem)/1.6 system-ui,sans-serif;color:#334d42;margin:0}
+#app .question-body .prompt{color:var(--room-ink);margin:0;line-height:1.45;font-size:clamp(1.3rem,3.1vw,1.72rem)}
+#app .question-body .visual-word{font-size:clamp(2rem,8vw,4rem)}
+#app .activity-zone .answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));height:auto}
+#app .activity-zone .answer{min-height:60px;height:auto;background:#fff;border:1.5px solid #a5bdac;border-radius:15px;color:var(--room-ink);line-height:1.5;overflow-wrap:anywhere}
+#app .activity-zone .answer:hover{background:#eaf3e5}
+#app .listening-cue,#app .question-support{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#app .listening-cue button,#app .question-support button{min-height:44px}
+#cue-transcript,#thinking-hint{padding:8px 12px;background:#fff2ce;border-radius:8px;color:#554728;margin:4px 0}
+#app .answer-comparison{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0}
+.answer-comparison div{flex:1 1 10rem;background:#edf4e9;border-radius:13px;padding:11px 15px}
+.answer-comparison div:first-child:not(:last-child){background:#f3efe8}
+.answer-comparison dt{font-size:.94rem}.answer-comparison dd{font-size:1.32rem;line-height:1.5;margin:3px 0;overflow-wrap:anywhere}
+#app .game-area .feedback-panel{display:flex;flex-direction:column;gap:12px}
+#app .explanation-page{min-height:0}#app .feedback-actions{margin-top:3px}
+#app .game-area .activity-zone button:focus-visible,#app button:focus-visible,#app a:focus-visible,#app summary:focus-visible{outline:3px solid #593090;outline-offset:3px}
+@media(max-width:699px){
+ #app .home-screen .section-top h1{font-size:1.55rem}
+ #app .world-v40-journey-steps{gap:6px}
+ #app .world-v40-journey-steps :is(button,a){padding:8px 5px;gap:5px}
+ #app .world-v40-journey-steps :is(button,a) img{width:28px;flex-basis:28px;height:36px}
+ #app .home-screen .basket-entry-v49{margin:0}
+ #app .lesson-feature{grid-template-columns:auto minmax(0,1fr);gap:6px 12px}
+ #app .lesson-feature img{grid-row:1;width:66px;height:77px}
+ #app .lesson-feature>.primary{grid-column:1/-1;width:100%}.lesson-feature small{grid-column:1/-1}
+ #app .question-panel .question-body{padding:12px}
+ #app .activity-zone .answers{grid-template-columns:1fr}
+ #app .activity-zone .picture-answers{grid-template-columns:repeat(auto-fit,minmax(min(100%,4.5rem),1fr))}
+ #app .game-area .feedback-tools,#app .game-area .feedback-actions{flex-wrap:wrap}
+}
+
+#app .home-screen :is(.basket-entry-copy p:not(.basket-eyebrow),.game-desc,.game-progress,.mission-reason),#app .worked-example p,#app .explanation-page p{font-family:system-ui,"Apple SD Gothic Neo",sans-serif;font-weight:500;line-height:1.55}
+#app .basket-entry-v49 .basket-entry-art img{object-fit:contain;background:#b8d2d4}
+@media(max-width:620px){
+ #app .home-screen .basket-entry-v49 .basket-entry-art{height:auto;min-height:0;aspect-ratio:1.35;align-self:center}
+}

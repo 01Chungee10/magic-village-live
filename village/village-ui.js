@@ -1,3 +1,8 @@
+import {mountQuestionPages,openSheetReader} from './question-pages.js';
+import {speakNarration,stopNarration} from '../platform/narration.js';
+import {playfulScene,updatePlayfulSelection} from '../platform/playful.js';
+import {renderCountPicture} from '../platform/count-picture.js';
+import {mountOrderedActivity} from './ordered-activity.js';
 import {marineArt,characterArt,cohesiveArt,rewardArt} from '../platform/cohesive-art-v46.js?v=cohesive-v46-20261105';
 import {SPECIES,CARE} from './garden-state.js';
 import {mountContentWorld} from './content-world-v45.js?v=interiors-v45-20261105';
@@ -136,6 +141,37 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
   let activeStory=null;
   let shopCategory='light', shopData=null, adaptiveSubject='math', adaptiveGrade='';
   let contentTarget=ui.body;
+  let questionPages=null,narrationParts=null,voiceRun=0,reading=false;
+  function stopVoice() {
+    voiceRun++;stopNarration();window.speechSynthesis?.cancel();reading=false;
+    const status=ui.dialog.querySelector('.vh-voice-status');
+    if(status)status.textContent='';
+    ui.listen.textContent=narrationParts?'AI 읽어주기':'읽어줘';
+  }
+  function readLesson(parts) {
+    if(!parts?.length)return;
+    const run=++voiceRun;
+    reading=true;ui.listen.textContent='읽기 멈춤';
+    speakNarration(parts,{onStatus:message=>{
+      if(run!==voiceRun)return;
+      const status=ui.dialog.querySelector('.vh-voice-status');
+      if(status)status.textContent=message||'';
+    }}).catch(()=>{
+      const status=ui.dialog.querySelector('.vh-voice-status');
+      if(run===voiceRun&&status)status.textContent='소리를 다시 들어 보세요.';
+    }).finally(()=>{
+      if(voiceRun===run){reading=false;ui.listen.textContent='다시 듣기';}
+    });
+  }
+  function pageLesson() {
+    questionPages=mountQuestionPages(ui.body);
+    contentTarget=questionPages.flow;
+    const status=label('span','','vh-voice-status');
+    status.setAttribute('role','status');
+    ui.dialog.querySelector('.vh-dialog-title').append(status);
+    ui.listen.textContent='AI 읽어주기';
+  }
+  let revealOrder=null;
   let reducedMotion=Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   function renderMotionControl(){
     root.dataset.reducedMotion=String(reducedMotion);
@@ -583,7 +619,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
   root.addEventListener('keydown',event=>{
     if (ui.dialog.hidden) return;
     if (event.key==='Escape') {event.preventDefault();close();return;}
-    if (event.key!=='Tab') return;
+    if (event.key!=='Tab' || event.composedPath().some(el=>['math-scratchpad','playful-scene','playful-language'].includes(el.localName))) return;
     const controls=[...ui.dialog.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(el=>!el.hidden&&!el.disabled&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
     if(!controls.length)return;
     const first=controls[0],last=controls.at(-1);
@@ -593,15 +629,21 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
   });
-  ui.listen.addEventListener('click',()=>{
+  function speakLine(text,lang) {
     if (!('speechSynthesis' in window)) {
       announce('이 브라우저에서는 음성 읽어주기를 지원하지 않아요.'); return;
     }
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(voiceText);
-    utterance.lang = 'ko-KR';
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang;
+    utterance.onerror=event=>{if(event.error!=='interrupted'&&event.error!=='canceled')announce('소리가 들리지 않으면 도움 버튼을 눌러 글자로 확인해요.');};
     utterance.rate = who === 'se' ? 0.84 : 0.94;
     window.speechSynthesis.speak(utterance);
+  }
+  ui.listen.addEventListener('click',()=>{
+    if(reading){stopVoice();return;}
+    if(narrationParts)readLesson(narrationParts);
+    else speakLine(voiceText,'ko-KR');
   });
   function close() {
     contentWorld?.close();
@@ -611,7 +653,8 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     if (retiredRequests.size>128) retiredRequests.delete(retiredRequests.values().next().value);
     pendingRequest='';
     Promise.resolve().then(()=>sendRequest({action:'CANCEL',requestId:nextId(),gameId})).catch(()=>{});
-    window.speechSynthesis?.cancel();
+    stopVoice();questionPages?.destroy();questionPages=null;
+    document.querySelector('.vh-sheet-reader[open]')?.close();
     ui.dialog.hidden = true;
     ui.controls.hidden = false;
     ui.help.hidden = false;
@@ -648,12 +691,17 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     ui.title.focus({preventScroll:true});
   }
   function resetBody() {
+    narrationParts=null;stopVoice();questionPages?.destroy();questionPages=null;
+    document.querySelector('.vh-sheet-reader[open]')?.close();
+    ui.dialog.querySelector('.vh-voice-status')?.remove();
+    revealOrder=null;
     disposeBlenderViewer();
     disposePond();
     // Numeric submit stays pinned above the footer on small Galaxy screens.
     ui.dialog.querySelectorAll('.vh-number-submit').forEach(el=>el.remove());
     ui.dialog.querySelector('.vh-dialog-footer')?.classList.remove('vh-has-keypad');
     ui.body.replaceChildren();
+    ui.body.scrollTop=0;
     contentTarget=ui.body;
     ui.dialog.setAttribute('aria-busy','false');
     busy = false;
@@ -671,13 +719,24 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     if (kind === 'build') {
       const row = label('div','', 'vh-row');
       let amount = 0;
-      const count = label('span',(q.emoji || '🍓') + ' ' + amount + (q.unit||''),'vh-number');
-      const minus = button('−',()=>{amount=Math.max(0,amount-1);count.textContent=(q.emoji||'🍓')+' '+amount+(q.unit||'')},'vh-stepper');
-      const plus = button('+',()=>{amount=Math.min(q.max,amount+1);count.textContent=(q.emoji||'🍓')+' '+amount+(q.unit||'')},'vh-stepper');
+      const count = label('output','','vh-number');
+      const tray=label('div','','vh-count-tray');
+      tray.setAttribute('aria-hidden','true');
+      count.setAttribute('aria-live','polite');
+      function update(value){
+        amount=value;
+        count.textContent=amount+(q.unit||'개');
+        minus.disabled=amount===0;
+        plus.disabled=amount===q.max;
+        tray.textContent=Array(amount).fill(q.emoji||'●').join(' ');
+      }
+      const minus = button('−',()=>update(Math.max(0,amount-1)),'vh-stepper');
+      const plus = button('+',()=>update(Math.min(q.max,amount+1)),'vh-stepper');
       minus.setAttribute('aria-label','하나 줄이기');
       plus.setAttribute('aria-label','하나 늘리기');
       row.append(minus,count,plus);
-      contentTarget.append(row,button('이만큼 담았어요 ✨',()=>submit(amount),'vh-wide'));
+      contentTarget.append(tray,row,button('이만큼 담았어요 ✨',()=>submit(amount),'vh-wide'));
+      update(0);
       return;
     }
     // Android WebGL and the Samsung IME can lose keyboard focus on top of
@@ -696,7 +755,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     input.maxLength=8;
     input.setAttribute('aria-label','숫자 답');
     input.setAttribute('enterkeyhint','done');
-    input.placeholder='아래 숫자판으로 답 입력';
+    input.placeholder='내 답';
     const live=label('output','','vh-numeric-sr');
     live.setAttribute('aria-live','polite');
     const holder=label('div','','vh-number-entry');
@@ -781,7 +840,15 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     const panel = label('div','', 'vh-pairs');
     const picks = left.map(()=>-1);
     const selects = [];
-    const refresh = () => selects.forEach((sel,i)=>{sel.value=String(picks[i])});
+    const progress=label('output','','vh-pair-progress');
+    progress.setAttribute('aria-live','polite');
+    const confirm=button('모두 연결했어요 ✨',()=>submit([...picks]),'vh-wide');
+    const refresh = () => {
+      selects.forEach((sel,i)=>{sel.value=String(picks[i]);});
+      const complete=picks.filter(n=>n>=0).length;
+      progress.textContent=complete+' / '+left.length+'쌍 연결';
+      confirm.disabled=complete!==left.length;
+    };
     left.forEach((part,i)=>{
       const line = label('div','', 'vh-pair');
       const leftText = label('span',part,'vh-pair-label');
@@ -805,30 +872,44 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
       line.append(leftText,sel);
       panel.append(line);
     });
-    contentTarget.append(panel,button('모두 연결했어요 ✨',()=>{
-      if(picks.some(n=>n<0)){announce('모든 짝을 하나씩 골라 주세요.');return;}
-      submit(picks);
-    },'vh-wide'));
-    paragraph('같은 번호를 고르면 기존 연결과 자리를 바꿔요.','vh-small');
+    refresh();
+    contentTarget.append(panel,progress,confirm);
+    paragraph('이미 고른 짝을 다시 고르면 두 연결이 서로 바뀌어요.','vh-small');
   }
   function showVisual(visual) {
     if (!visual || typeof visual!=='object') return;
     const panel=label('div','','vh-visual');
-    if(visual.kind==='groups'){
-      for(const group of visual.groups||[]){
-        const card=label('div','','vh-visual-group');
-        card.append(label('span',group.label||'','vh-visual-label'));
-        const count=Math.max(0,Math.min(30,Math.floor(Number(group.count)||0)));
-        const objects=label('div',count?Array(count).fill(group.emoji||'●').join(' '):'비어 있어요','vh-counted');
-        objects.setAttribute('role','img');
-        objects.setAttribute('aria-label',(group.label||'물건')+' '+count+'개');
-        card.append(objects);panel.append(card);
+    if(visual.kind==='groups'||visual.kind==='counters'){
+      const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const frame=label('div','','vh-count-picture');
+      frame.innerHTML=renderCountPicture(visual,new Set(),escape);
+      frame.addEventListener('click',event=>{
+        const token=event.target.closest('[data-action="mark-count"]');
+        if(token)token.setAttribute('aria-pressed',String(token.getAttribute('aria-pressed')!=='true'));
+      });
+      contentTarget.append(frame);
+      return;
+    }else if(visual.kind==='fraction'){
+      const parts=label('div','','vh-fraction-strip');
+      parts.setAttribute('role','img');
+      parts.setAttribute('aria-label',visual.parts+'개의 같은 조각 중 '+visual.filled+'개에 색칠');
+      for(let i=0;i<visual.parts;i++)parts.append(label('span','',i<visual.filled?'filled':''));
+      panel.classList.add('vh-model-diagram');
+      panel.append(label('span',visual.label,'vh-visual-label'),parts);
+    }else if(visual.kind==='bars'){
+      panel.classList.add('vh-model-diagram');
+      const max=Math.max(...visual.bars.map(bar=>bar.value));
+      for(const bar of visual.bars){
+        const row=label('div','','vh-measure-row');
+        const track=label('div','','vh-measure-track');
+        track.setAttribute('role','img');
+        track.setAttribute('aria-label',bar.label+' 길이 '+bar.value+'칸');
+        const length=label('span','');
+        length.style.width=(bar.value/max*100)+'%';
+        track.append(length);
+        row.append(label('span',bar.label,'vh-visual-label'),track);
+        panel.append(row);
       }
-    }else if(visual.kind==='counters'){
-      panel.append(label('span',Array(Math.max(0,Math.min(30,Number(visual.left)||0))).fill(visual.emoji||'●').join(' ')||'0','vh-counted'));
-      panel.append(label('strong',visual.operator||'','vh-operator'));
-      panel.append(label('span',Array(Math.max(0,Math.min(30,Number(visual.right)||0))).fill(visual.emoji||'●').join(' ')||'0','vh-counted'));
-      panel.setAttribute('aria-label',(visual.left||0)+' '+(visual.operator||'')+' '+(visual.right||0));
     }else if(visual.kind==='word')panel.append(label('strong',visual.text||'','vh-visual-word'));
     else if(visual.kind==='emoji')panel.append(label('span',visual.emoji||'','vh-counted'));
     if(panel.childNodes.length)contentTarget.append(panel);
@@ -839,7 +920,13 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     const image=document.createElement('img');
     image.src=src; image.alt=title; image.loading='lazy';
     image.decoding='async'; image.className='vh-original-image';
-    figure.append(image,label('figcaption','뱁수 경시대회 원본 그림을 보고 풀어 보세요.','vh-small'));
+    const frame=label('div','','vh-sheet-frame');
+    const zoom=button('그림 크게 보기',()=>openSheetReader(src,title,zoom),'vh-secondary vh-sheet-zoom');
+    zoom.setAttribute('aria-pressed','false');
+    frame.setAttribute('role','region');
+    frame.setAttribute('aria-label',title);
+    frame.append(image);
+    figure.append(frame,zoom);
     contentTarget.append(figure);
   }
   function showChallengePicker(result) {
@@ -852,23 +939,26 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     ui.title.textContent=practice?'🧩 마법 수학 훈련장':'🏆 뱁수 수학 경시대회';
     ui.counter.textContent='25개의 수학 이야기';
     ui.note.textContent=practice?
-      '자체 제작 연습문제예요. 실제 KMA 기출과 구분하며, 중간에 쉬었다 이어 풀 수 있어요.':
+      '한 묶음에서 연습지를 골라요. 풀던 문제는 다시 이어서 풀 수 있어요.':
       'KMA에서 출제되었던 수학 자료예요. 중간에 쉬었다 이어 봐도 괜찮아요.';
     ui.listen.hidden=true;ui.hint.hidden=true;
     paragraph(practice?
-      '마법마을에서 만든 수학 문제를 쉬운 것부터 하나씩 만나 봐요. 쉬었다가 이어 해도 좋아요.':
+      '수를 합치고 나누기, 처음 수 찾기, 같은 수씩 묶기를 여러 상황에서 연습해요.':
       '예전에 출제된 수학 문제를 차례로 만나요. 어려운 그림이나 문제는 보호자와 함께 확인해요.','vh-story');
     ui.body.append(scenicBanner(practice?'practice':'kma'));
     if(who==='se'){
       paragraph('🌱 세희는 그림을 보며 세는 놀이부터 만나면 좋아요. 이 문제 모음은 보호자와 함께 골라요.','vh-child-guidance');
       ui.body.append(button('🌷 그림 수학 놀이 먼저 보기',()=>request('AREA_OPEN',{district:'math'}),'vh-secondary vh-child-route'));
     }
-    const gradeLabel=label('label','학년 선택','vh-select-label');
+    const gradeLabel=label('label',practice?'연습 묶음':'학년 선택','vh-select-label');
     const gradeSelect=document.createElement('select');gradeSelect.className='vh-challenge-select';
-    for(const grade of result.challenges){const opt=label('option',grade.title);opt.value=grade.grade;gradeSelect.append(opt);}
-    gradeSelect.value=who==='tae'?'g1':'g1';
+    for(const [index,grade] of result.challenges.entries()){
+      const opt=label('option',practice?'수와 식 연습 묶음 '+(index+1):grade.title);
+      opt.value=grade.grade;gradeSelect.append(opt);
+    }
+    gradeSelect.selectedIndex=0;
     gradeLabel.append(gradeSelect);ui.body.append(gradeLabel);
-    const levelLabel=label('label','도전 수준','vh-select-label');
+    const levelLabel=label('label',practice?'연습지':'도전 수준','vh-select-label');
     const levelSelect=document.createElement('select');levelSelect.className='vh-challenge-select';
     levelLabel.append(levelSelect);ui.body.append(levelLabel);
     const paperInfo=paragraph('','vh-challenge-paper');
@@ -877,14 +967,19 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
       .find(p=>p.paperId===levelSelect.value);
     const updateInfo=()=>{
       const paper=currentPaper();if(!paper)return;
-      paperInfo.textContent='📜 '+paper.title+' · 1~25번 순서대로';
+      paperInfo.textContent=(practice?
+        gradeSelect.selectedOptions[0].textContent+' · 연습지 '+(levelSelect.selectedIndex+1):
+        paper.title)+' · 1~25번';
       preview.textContent='25문제를 여러 번 나누어 만나도 괜찮아요. 쉬어 가면서 해 봐요.';
     };
     gradeSelect.addEventListener('change',()=>{
       const grade=result.challenges.find(g=>g.grade===gradeSelect.value);
       levelSelect.replaceChildren();
-      for(const p of grade.papers){const opt=label('option',p.label+' · 25문항');opt.value=p.paperId;levelSelect.append(opt);}
-      levelSelect.value=grade.papers[1]?.paperId||grade.papers[0].paperId;
+      for(const [index,p] of grade.papers.entries()){
+        const opt=label('option',(practice?'연습지 '+(index+1):p.label)+' · 25문항');
+        opt.value=p.paperId;levelSelect.append(opt);
+      }
+      levelSelect.value=practice?grade.papers[0].paperId:(grade.papers[1]?.paperId||grade.papers[0].paperId);
       updateInfo();
     });
     levelSelect.addEventListener('change',updateInfo);
@@ -1317,18 +1412,33 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     contentTarget.append(stage);
     return stage;
   }
-  function spatialChoice(q){
-    const stage=spatialStage(q);
-    const hint=label('p','정답이 있다고 생각하는 마법문을 눌러 열어 봐요.','vh-spatial-instruction');
-    stage.append(hint);
-    const gates=label('div','','vh-spatial-gates');
-    for(let i=0;i<q.choices.length;i++){
-      const gate=button((i+1)+'번 문 · '+q.choices[i],()=>submit(i),'vh-spatial-gate');
-      gate.setAttribute('aria-label',(i+1)+'번째 마법문 '+q.choices[i]);
-      gate.prepend(label('span','✦','vh-gate-star'));
-      gates.append(gate);
+  function choiceQuestion(q, spatial) {
+    const host=spatial?spatialStage(q):contentTarget;
+    const options=label('div','',spatial?'vh-spatial-gates':'vh-options');
+    options.setAttribute('role','group');
+    options.setAttribute('aria-label','보기 고르기');
+    let selected=null;
+    const check=button('내 답 확인',()=>{if(selected!==null)submit(selected);},'vh-wide vh-choice-check');
+    check.disabled=true;
+    const order=q.choiceOrder?.length===q.choices.length?q.choiceOrder:q.choices.map((_,i)=>i);
+    for (const [position,index] of order.entries()) {
+      const option=button('',()=>{
+        if(busy)return;
+        selected=index;
+        updatePlayfulSelection(ui.body,index);
+        for(const item of options.children)item.setAttribute('aria-pressed',String(item===option));
+        check.disabled=false;
+      },spatial?'vh-spatial-gate':'vh-option');
+      option.setAttribute('aria-pressed','false');
+      option.dataset.answerIndex=String(index);
+      const marker=label('span',position+1,'vh-choice-position');
+      marker.setAttribute('aria-hidden','true');
+      const choice=q.choices[index];
+      option.setAttribute('aria-label',(position+1)+'번, '+(q.choiceLabels?.[index]||choice));
+      option.append(marker,label('span',choice,'vh-choice-label'));
+      options.append(option);
     }
-    stage.append(gates);
+    host.append(options,check);
   }
   function spatialBuild(q){
     const stage=spatialStage(q);
@@ -1340,13 +1450,15 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     const icon=q.emoji||'🍎';
     const refresh=()=>{
       value.textContent=total+(q.unit||'개');
+      remove.disabled=total===0;
+      add.disabled=total===(q.max??20);
       items.textContent=(Array(Math.min(16,total)).fill(icon).join(' ')||'비어 있어요')+
         (total>16?' 외 '+(total-16)+'개':'');
     };
     basket.append(label('strong','🧺 마법 바구니','vh-spatial-basket-title'),value,items);
     stage.append(basket);
     const controls=label('div','','vh-spatial-controls');
-    const add=button('➕ '+icon+' 담기',()=>{total=Math.min(q.max||20,total+1);refresh()},'vh-spatial-add');
+    const add=button('➕ '+icon+' 담기',()=>{total=Math.min(q.max??20,total+1);refresh()},'vh-spatial-add');
     const remove=button('➖ 한 개 꺼내기',()=>{total=Math.max(0,total-1);refresh()},'vh-spatial-remove');
     add.setAttribute('aria-label','바구니에 하나 넣기');remove.setAttribute('aria-label','바구니에서 하나 빼기');
     controls.append(add,remove);
@@ -1365,7 +1477,18 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     ui.counter.textContent=(q.index || 1)+' / '+(q.total || 3);
     if(q.pondGuided)paragraph('🌿 배움 산책 · '+({math:'수학',korean:'국어',english:'영어',hanja:'한자'}[q.subject]||'새로운 배움')+'에서 만난 이야기','pond-learning-progress');
     showRoundCue(Math.max(0,(q.index||1)-1),q.total||3);
-    voiceText=[q.story,q.prompt,...(q.choices||[])].filter(Boolean).join('. ');
+    const order=q.choiceOrder??(q.choices||[]).map((_,i)=>i);
+    const spoken=order.map((index,position)=>(position+1)+'번, '+(q.choiceLabels?.[index]||q.choices[index]));
+    const recall=['meaning','sound'].includes(q.hanjaTask);
+    const story=q.story, prompt=q.prompt;
+    const narration=[story,prompt].filter(Boolean);
+    const authored=q.narration?[q.narration.story,q.narration.prompt].filter(Boolean):[];
+    const readOptions=order.flatMap((index,position)=>{
+      const text=q.choiceLabels?.[index]||q.choices[index];
+      return [{text:(position+1)+'번',lang:'ko-KR'},{text,lang:/^[a-zA-Z][a-zA-Z .,!?'-]*$/.test(text)?'en-US':'ko-KR'}];
+    });
+    narrationParts=authored.length?(recall?authored:[...authored,...readOptions]):null;
+    voiceText=(recall?narration:[...narration,...spoken]).join('. ');
     if(skin==='tome'){
       const book=label('section','','vh-book-spread');
       const left=label('section','','vh-book-page vh-book-left');
@@ -1373,30 +1496,56 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
       book.append(left,right);ui.body.append(book);
       contentTarget=left;
     }
-    if (q.story) paragraph(q.story,'vh-story');
+    if (story) paragraph(story,'vh-story');
     showOriginalImage(q.problemImage,'경시대회 '+(q.index||1)+'번 문제 그림');
+    if (skin==='tome' && q.subject==='math') {
+      const pad=document.createElement('math-scratchpad');
+      pad.dataset.key=q.workspaceKey || [who,q.gameId,q.questionId].join('/');
+      contentTarget.append(pad);
+    }
     if(skin==='tome')contentTarget=ui.body.querySelector('.vh-book-right');
-    paragraph(q.prompt || '무엇을 선택할까요?','vh-prompt');
-    showVisual(q.visual);
+    paragraph(prompt || '무엇을 선택할까요?','vh-prompt');
+    const scene=playfulScene({...q,id:q.questionId},q.gameId);
+    if(scene){
+      const experiment=label('div','','vh-play-activity');
+      experiment.innerHTML=scene;contentTarget.append(experiment);
+    }else showVisual(q.visual);
+    if(q.cue){
+      const listen=button('소리 듣기',()=>readLesson([q.cue]),'vh-secondary');
+      listen.dataset.cue='audio';
+      contentTarget.append(listen);
+    }
     if(q.gameId?.startsWith('hanja-'))ui.body.querySelector('.vh-visual-word')?.classList.add('vh-hanja-character');
     const mode=q.interactionType || 'choice';
-    if(useSpatialInteraction(q)){
-      if(mode==='choice')spatialChoice(q);
-      else spatialBuild(q);
-    } else if (mode==='choice') {
-      const options = label('div','', 'vh-options');
-      (q.choices||[]).forEach((text,i)=>{
-        options.append(button((i+1)+'. '+text,()=>submit(i)));
-      });
-      contentTarget.append(options);
-    } else if (mode==='build' || mode==='numeric') numericQuestion(q,mode);
-    else if (['match','sequence','memory'].includes(mode)) matchQuestion(q);
+    if(mode==='choice' && recall) {
+      const reveal=button('보기를 펼쳐 고르기',()=>{
+        reveal.remove();
+        voiceText=[...narration,...spoken].join('. ');
+        if(authored.length)narrationParts=[...authored,...readOptions];
+        choiceQuestion(q,false);
+        const first=ui.body.querySelector('[data-answer-index]');
+        questionPages?.refresh();questionPages?.show(first);
+        first?.focus({preventScroll:true});
+      },'vh-secondary vh-recall-choices');
+      contentTarget.append(reveal);
+    } else if(mode==='choice')choiceQuestion(q,useSpatialInteraction(q));
+    else if(mode==='build' && useSpatialInteraction(q))spatialBuild(q);
+    else if(mode==='build' || mode==='numeric')numericQuestion(q,mode);
+    else if (mode==='match') matchQuestion(q);
+    else if (mode==='sequence'||mode==='memory'){
+      const host=label('div','','vh-ordered-activity');
+      contentTarget.append(host);
+      const showAgain=mountOrderedActivity(host,q,{submit,requestHint:()=>request('HINT')});
+      if(mode==='memory')revealOrder=showAgain;
+    }
     else paragraph('아직 지원하지 않는 학습 유형이에요. 반짝 배움터에서 이어서 풀 수 있어요.','vh-story');
     contentTarget=ui.body;
     ui.listen.hidden = false;
-    ui.note.textContent='힌트와 해설을 보며 천천히 배워요.';
+    ui.note.hidden=true;
+    ui.hint.textContent=q.cue?'글자로 보기 · 도움':'생각 힌트';
     ui.hint.hidden=!q.hintAvailable;
     ui.hint.disabled=false;
+    pageLesson();
     ui.exit.hidden = false;
     ui.title.focus({preventScroll:true});
   }
@@ -1417,22 +1566,32 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     theme(question?.total===25?'tome':gameId==='kind-dialogue'?'scroll':'crystal');
     root.dataset.mode='feedback';
     contentWorld?.pulse(result.correct?'correct':'learn');
-    ui.title.textContent=result.correct ? '🌟 멋진 발견!' : '🌱 다시 생각하는 힘';
+    ui.title.textContent=result.correct?'맞았어요!':'풀이를 함께 볼까요?';
     ui.counter.textContent='이번 문제';
     showRoundCue(question?.index||1,question?.total||3);
-    showRewardArt(result.correct && (result.earned??0)>0 ? (gameId==='kind-dialogue'?'star_purple':'star_yellow') : 'sprout');
+    const comparison=label('dl','','vh-answer-comparison');
+    const addAnswer=(title,value)=>{
+      if(!value)return;
+      const row=label('div','','vh-reviewed-answer');
+      row.append(label('dt',title),label('dd',value));
+      comparison.append(row);
+    };
+    if(!result.correct)addAnswer('내 답',result.submittedText);
+    addAnswer(result.correct?'내가 맞힌 답':'알맞은 답',result.expectedText);
+    if(comparison.children.length)ui.body.append(comparison);
+    if(result.explanation)paragraph(result.explanation,'vh-explanation');
     showOriginalImage(question?.solutionImage,'경시대회 '+(question?.index||1)+'번 풀이 그림');
-    paragraph(result.correct ? '좋아요! 생각한 답이 맞았어요.' : '다른 방법을 하나 배웠어요.','vh-feedback');
     const coins=gainedFromAnswer.map(gain=>resourceMeta[gain.subject][0]+' '+resourceMeta[gain.subject][1]+' +'+gain.amount).join(' · ');
-    paragraph(coins ? '🎉 새로 모은 배움 재료 '+coins :
-      result.correct?'✨ 이미 만난 문제라도 다시 생각해 봤어요.':'다른 방법도 하나 알아봤어요.','vh-prompt');
-    if((result.recoveryEarned??0)>0)paragraph('🌱 어려웠던 문제를 스스로 다시 풀어냈어요!','vh-learning-bonus');
-    paragraph(result.explanation || '차근차근 생각해 봐요.','vh-explanation');
-    voiceText=result.explanation||'';
+    if(result.correct && result.earned>0)showRewardArt(gameId==='kind-dialogue'?'star_purple':'star_yellow');
+    if(coins)paragraph('모은 재료 '+coins,'vh-answer-reward');
+    if((result.recoveryEarned??0)>0)paragraph('다시 풀어서 찾은 답이에요.','vh-learning-bonus');
+    voiceText=[result.correct?'맞았어요.':'풀이를 함께 봐요.',result.expectedText?'알맞은 답은 '+result.expectedText+'입니다.':'',result.explanation].filter(Boolean).join(' ');
+    if(result.reviewNarration)narrationParts=[result.correct?'맞았어요.':'풀이를 함께 봐요.',...result.reviewNarration];
     if(result.pondGuided)showPondLearningProgress(result.pondSession);
     ui.body.append(button(result.pondGuided&&result.pondSession?.allowed?'연못에 다시 가기 →':'다음 이야기 →',()=>request('NEXT'),'vh-wide'));
-    ui.note.textContent='다시 생각하는 순간도 소중한 배움이에요.';
+    ui.note.hidden=true;
     ui.listen.hidden = !voiceText;
+    pageLesson();
     ui.title.focus({preventScroll:true});
   }
   function complete(result) {
@@ -1655,11 +1814,18 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
       if(data.answered){question=data.question;gameId=data.question.gameId;showFeedback(data);}
       else if (data.question) showQuestion(data.question);
     } else if(data.action==='HINT' && phase==='question') {
+      if(revealOrder)revealOrder();
       const old=ui.body.querySelector('.vh-hint-text');
-      if(!old){paragraph(data.hint,'vh-explanation vh-hint-text');}
+      if(!old){
+        const hint=paragraph(data.hint,'vh-explanation vh-hint-text');
+        hint.setAttribute('role','status');
+        hint.tabIndex=-1;
+        if(!revealOrder){questionPages?.refresh();questionPages?.show(hint);hint.focus({preventScroll:true});}
+      }
       ui.hint.disabled=true;
       contentWorld?.pulse('hint');
       voiceText=data.hint||voiceText;
+      if(data.hintNarration)narrationParts=[data.hintNarration];
       ui.note.textContent='힌트를 보고 내 힘으로 답을 골라요.';
     } else if(data.action==='SUBMIT') {
       showFeedback(data);

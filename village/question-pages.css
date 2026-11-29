@@ -1,0 +1,78 @@
+/* Question, entry controls and subsequent pages share the full visual viewport.
+   The landscape and the three-dimensional scene remain in place underneath. */
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) .v45-room-stage {display:none!important}
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) #village-dialog-wrap .vh-dialog {
+  inset:0!important; width:min(100%,900px)!important; height:100%!important; max-height:100%!important;
+  margin:auto!important; padding:0!important; border:0!important; border-image:none!important;
+  border-radius:0!important; display:flex!important; flex-direction:column!important; box-sizing:border-box;
+  background:#fffaf0!important; color:#243f35!important;
+}
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) .vh-dialog-title {
+  min-height:40px!important; padding:4px 10px!important; box-sizing:border-box; gap:6px!important;
+}
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) .vh-dialog-title h2 {font-size:clamp(16px,3.8vw,23px)!important;line-height:1.25!important}
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) .vh-dialog-title h2:before {display:none!important}
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) .vh-dialog-page-nav[hidden],
+#village-ui .vh-page-nav[hidden] {display:none!important}
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) .vh-dialog-footer {
+  display:flex!important; flex:0 0 auto!important; align-items:center!important; flex-wrap:wrap!important; gap:4px!important;
+  padding:3px 7px max(3px,env(safe-area-inset-bottom))!important; min-height:0!important;
+}
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) .vh-dialog-footer :is(.vh-secondary,.vh-number-submit) {
+  position:static!important; flex:1 1 auto!important; min-width:0!important; width:auto!important; margin:0!important;
+  min-height:40px!important; font-size:clamp(14px,2.8vw,17px)!important; padding:4px 6px!important;
+}
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) .vh-dialog-footer .v46-control-icon {display:none!important}
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) #vh-note {display:none!important}
+#village-ui:is([data-mode="question"],[data-mode="feedback"]) #vh-body.vh-paged-body {
+  min-height:0!important; flex:1 1 0!important; overflow:clip!important; padding:4px 10px!important; box-sizing:border-box;
+  display:block!important; position:relative;
+}
+.vh-page-window {height:100%;width:100%;min-height:0;overflow:clip}
+.vh-page-flow {
+  height:100%;width:100%;column-count:1;column-gap:0;column-fill:auto;
+  overflow:visible;box-sizing:border-box;overflow-wrap:anywhere;
+}
+#village-ui .vh-page-flow :is(.vh-book-spread,.vh-book-left,.vh-book-right) {display:contents!important}
+#village-ui .vh-page-flow :is(.vh-wide,.vh-secondary,.vh-pair,.vh-option,.vh-spatial-gate,.vh-row,.vh-sheet-frame,.count-five,.vh-visual-group,.vh-number-keypad,.vh-reviewed-answer,.vh-reviewed-answer dd,.vh-visual-word) {break-inside:avoid-column}
+#village-ui .vh-page-flow :is(.vh-story,.vh-explanation,.vh-prompt) {orphans:2;widows:2;margin:3px 0 7px!important}
+#village-ui .vh-page-flow :is(.vh-options,.vh-spatial-gates) {gap:5px!important;margin:5px 0!important}
+#village-ui .vh-page-flow .vh-original-figure {margin:3px 0!important;padding:4px!important;break-inside:avoid-column}
+#village-ui .vh-page-flow .vh-original-figure .vh-original-image {max-width:100%!important;max-height:min(42dvh,420px)!important;object-fit:contain}
+#village-ui .vh-page-flow math-scratchpad {display:block;max-width:420px;break-inside:avoid-column}
+.vh-page-nav {display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;padding:3px 10px;border-top:1px solid #d6d9c7;color:#314a41}
+#village-ui .vh-page-nav button,.vh-sheet-reader button {
+  border:1px solid #959d85!important;border-radius:10px!important;background:#fffdf6!important;color:#294037!important;
+  min-width:54px;min-height:40px;padding:5px 12px!important;font:700 16px/1.15 system-ui,sans-serif!important;box-shadow:none!important;
+}
+.vh-page-count,.vh-sheet-reader output {font:700 15px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.vh-page-nav button:disabled,.vh-sheet-reader button:disabled {opacity:.4}
+.vh-sheet-reader[open] {position:fixed;inset:0;margin:auto;padding:8px;box-sizing:border-box;width:min(98vw,1000px);height:95dvh;max-height:95dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;border:1px solid #bdc6b3;border-radius:12px;background:#fff;color:#273c33}
+.vh-sheet-reader::backdrop {background:#23352de6}
+.vh-sheet-reader header,.vh-sheet-reader footer {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vh-sheet-lens {position:relative;overflow:clip;min-height:0;min-width:0}
+.vh-sheet-lens img {position:absolute;inset:0 auto auto 0;max-width:none!important;height:auto!important;display:block}
+@media(min-width:560px) {
+ #village-ui .vh-page-flow .vh-options:has([data-answer-index]) {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-height:450px) {
+ #village-ui:is([data-mode="question"],[data-mode="feedback"]) .vh-dialog-title {min-height:35px!important}
+ #village-ui .vh-page-flow :is(.vh-story,.vh-explanation) {font-size:17px!important;line-height:1.36!important}
+ #village-ui .vh-page-flow .vh-prompt {font-size:20px!important;line-height:1.27!important}
+ #village-ui .vh-page-flow math-scratchpad {max-width:265px}
+ #village-ui .vh-page-flow .vh-number-keypad {max-width:310px;margin:auto!important;gap:4px!important}
+ #village-ui .vh-page-flow .vh-number-key {min-height:44px!important;height:44px!important;padding:2px!important;font-size:21px!important}
+}
+#village-ui .vh-voice-status {font-size:12px;line-height:1.2;max-width:9em;color:#364a3c}
+#village-ui .vh-voice-status:empty {display:none}
+#village-ui .vh-page-flow .vh-spatial-stage {display:contents!important}
+#village-ui .vh-page-flow .vh-spatial-stage::before {content:none!important}
+#village-ui .vh-page-flow :is(.vh-spatial-controls,.vh-spatial-basket) {break-inside:avoid-column}
+@media(max-height:450px) {
+ #village-ui .vh-page-flow .vh-spatial-instruction {margin:3px 0!important;padding:3px!important}
+ #village-ui .vh-page-flow .vh-spatial-basket {padding:3px 9px!important;margin:3px auto!important;min-height:0!important}
+ #village-ui .vh-page-flow .vh-spatial-count {font-size:21px!important;line-height:1.25!important}
+ #village-ui .vh-page-flow .vh-spatial-controls {margin:3px auto!important;gap:4px!important}
+ #village-ui .vh-page-flow .vh-spatial-controls button {min-height:44px!important;padding:3px 8px!important}
+}
+#village-ui .vh-page-flow .vh-play-activity:has(playful-language) {break-inside:avoid-column}

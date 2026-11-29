@@ -1,3 +1,4 @@
+import {KMA_PAPERS} from './kma-paper-index-v49.js';
 import * as Progress from './progress.js';
 
 /** Rewards never rewrite learning stars. The separate ledger keeps two siblings
@@ -127,9 +128,14 @@ const quizEntry=(catalog,id)=>catalog.find(game=>game.id===id&&game.status==='pu
 const BEBSU_CHALLENGE_BONUS={tae:160,se:60};
 const isBebsuOriginal=id=>/^bebsu-(?:g[1-6]|m[1-3])-original$/.test(id);
 function validBebsuCompletion(round,entry){
- return /^kma-[0-9]{1,5}$/.test(round.paperId??'')&&
- Array.isArray(round.questionIds)&&round.questionIds.length===25&&
- new Set(round.questionIds).size===25&&round.questionIds.every(id=>entry.questionIds?.includes(id));
+ const paper=KMA_PAPERS[entry.id]?.[round.paperId];
+ // Before v49 the bonus accepted ANY 25 items from this grade, even when the
+ // paper ID referred to a different exam. Verify exact SOURCE PAPER identity.
+ // Keep set equivalence for valid legacy rounds that presented the same 25 items
+ // in a different order; do not retroactively revoke verified earnings.
+ return Boolean(paper&&Array.isArray(round.questionIds)&&round.questionIds.length===25&&
+  paper.length===25&&new Set(round.questionIds).size===25&&
+  paper.every(id=>round.questionIds.includes(id)));
 }
 export function bebsuChallengeStars(catalog,who=Progress.learner()){
  whoId(who);

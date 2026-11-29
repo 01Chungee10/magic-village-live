@@ -1,0 +1,106 @@
+html.quiz-active,html.quiz-active body {height:100%;overflow:hidden;overscroll-behavior:none}
+html.quiz-active body[data-view] #app {position:fixed;inset:var(--quiz-top,0px) 0 auto;box-sizing:border-box;width:100%;max-width:none;min-height:0;height:var(--quiz-height,100dvh);padding:0;margin:0;overflow:hidden}
+html.quiz-active #app>.header,html.quiz-active #app>.footer,html.quiz-active #motion-stage {display:none}
+html.quiz-active body[data-view] #app main.shell {display:flex;flex-flow:column nowrap;align-items:stretch;width:100%;max-width:1060px;height:100%;min-height:0;box-sizing:border-box;gap:4px;overflow:hidden;margin:0 auto;padding:max(6px,env(safe-area-inset-top)) max(clamp(8px,2.5vw,26px),env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(clamp(8px,2.5vw,26px),env(safe-area-inset-left))}
+html.quiz-active #app .game-area {display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;flex:1;width:100%;max-width:none;height:100%;min-height:0;margin:0;overflow:visible}
+html.quiz-active #app .game-area .activity-head {flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:0;padding:0;min-height:0}
+html.quiz-active #app .activity-title{text-align:center;min-width:0;line-height:1.18}
+html.quiz-active #app .activity-head .back {min-height:44px;margin:0;padding:7px 12px}
+html.quiz-active #app .studio-progress {flex:none;margin:0}
+html.quiz-active #app .studio-progress .round-growth {font-size:.86rem;padding:0}
+html.quiz-active #app .quiz-window {width:100%;flex:1;min-height:0;overflow:clip;box-sizing:border-box;position:relative}
+html.quiz-active #app .quiz-window>.panel {box-sizing:border-box;width:100%;max-width:100%;margin:0;min-height:0;max-height:none;overflow:visible}
+html.quiz-active #app .quiz-window>.answer-studio {padding:0}
+html.quiz-active #app .question-body .prompt,html.quiz-active #app .question-body .story {margin:0}
+html.quiz-active #app .question-picture {max-width:100%;min-width:0}
+html.quiz-active #app .studio-area .source-preview img {height:min(36dvh,300px);max-height:none;object-fit:contain}
+html.quiz-active #app .quiz-pager {flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;margin:0;padding:0}
+html.quiz-active #app .quiz-pager button {min-width:64px;min-height:44px;justify-self:start;border-radius:13px;background:#fafcf8;border:1px solid #9bb3a2;color:#244d3e;font:bold 1rem/1.25 system-ui,sans-serif;padding:6px 13px}
+html.quiz-active #app .quiz-pager button:last-child {justify-self:end;background:#225d49;color:#fff;border-color:#225d49}
+html.quiz-active #app .quiz-pager button:disabled {opacity:.5;background:#edf0e9;color:#506154;border-color:#d1d9ce}
+html.quiz-active #app .quiz-pager span {text-align:center;color:#486252;font:600 .9rem/1.25 system-ui,sans-serif}
+html.quiz-active #app [data-page-hidden],html.quiz-active #app .quiz-pager[hidden] {display:none!important}
+html.quiz-active #app .paged-question .answer-studio {display:block}
+html.quiz-active #app .paged-question .studio-problem,html.quiz-active #app .paged-question .studio-response {border:0;border-radius:16px;padding:clamp(10px,2vw,20px)}
+html.quiz-active #app .quiz-window :focus-visible {outline-offset:-3px}
+html.quiz-active #app .baskets-panel {padding:clamp(9px,2vw,19px)}
+html.quiz-active #app .basket-prompt {margin:8px 0}
+html.quiz-active #app .baskets-panel :is(.basket-note,.basket-story,.basket-equation){margin:5px 0}
+html.quiz-active #app .basket-error:empty {display:none}
+html.quiz-active #app .feedback-panel .feedback-actions {flex-direction:row}
+html.quiz-active #app .studio-read small {font:600 .7rem/1 system-ui,sans-serif;color:#4f675a}
+html.quiz-active #app .voice-status {font:500 .85rem/1.3 system-ui,sans-serif;margin:2px 8px;grid-column:1/-1}
+html.quiz-active #app .voice-status:empty {display:none}
+@media (max-width:740px),(max-height:600px) {
+ html.quiz-active #app .game-area {gap:4px}
+ html.quiz-active #app .studio-area .studio-problem,html.quiz-active #app .studio-area .studio-response {padding:10px}
+ html.quiz-active #app .studio-area .studio-response {gap:5px}
+ html.quiz-active #app .studio-area .question-head {margin:0 0 5px}
+ html.quiz-active #app .studio-area .question-body {gap:6px}
+ html.quiz-active #app .studio-area .question-body .prompt {font-size:clamp(1.2rem,4.9vw,1.55rem);line-height:1.32}
+ html.quiz-active #app .studio-area .question-body .story {font-size:1rem;line-height:1.45}
+ html.quiz-active #app .studio-area .activity-zone .answers {gap:5px}
+ html.quiz-active #app .studio-area .activity-zone .answer {min-height:44px;padding:6px 9px;font-size:1.05rem;line-height:1.3}
+ html.quiz-active #app .studio-area .activity {gap:5px}
+ html.quiz-active #app .studio-area .source-preview img {height:clamp(92px,25dvh,205px);max-height:none}
+ html.quiz-active #app .studio-area .check-response {min-height:44px;margin-top:6px}
+ html.quiz-active #app .studio-area .activity-zone .picture-answers .answer {padding:4px;min-height:58px}
+ html.quiz-active #app .feedback-panel {gap:7px;padding:12px}
+ html.quiz-active #app .feedback-panel .explanation-page {padding:9px;gap:5px}
+ html.quiz-active #app .feedback-panel .explanation-page p {font-size:1rem;line-height:1.45}
+ html.quiz-active #app .basket-game h1 {font-size:1.4rem;margin:4px 0}
+ html.quiz-active #app .basket-vessel {min-height:65px;padding:5px 4px}
+ html.quiz-active #app .basket-move-controls {margin:6px 0;gap:4px}
+ html.quiz-active #app .basket-move-controls button {min-width:100px}
+ html.quiz-active #app .basket-help p:empty {display:none}
+}
+@media (max-height:540px) {
+ html.quiz-active #app .studio-progress {display:none}
+ html.quiz-active #app .question-body .question-picture {margin:2px 0}
+ html.quiz-active #app .studio-area .question-head {min-height:0}
+ html.quiz-active #app .studio-area .count-five>* {min-height:32px}
+ html.quiz-active #app .basket-heading {margin:0}
+}
+@media (orientation:landscape) and (min-width:540px) and (max-height:560px) {
+ html.quiz-active #app .studio-area .answer-studio {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ html.quiz-active #app .studio-area .studio-response {border-top:0;border-inline-start:1px solid #c7d4c8}
+ html.quiz-active #app .studio-area .numeric-keypad {grid-template-columns:repeat(6,minmax(0,1fr))}
+ html.quiz-active #app .studio-area .feedback-actions .primary {flex:auto}
+ html.quiz-active #app .studio-area .activity-zone .answers:not(.printed-answers):not(.picture-answers) {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.image-overlay .image-dialog {min-height:0;height:calc(var(--quiz-height,100dvh) - 18px);max-height:calc(var(--quiz-height,100dvh) - 18px);padding:10px;gap:5px}
+.image-overlay .image-scroll {overflow:hidden}
+.image-overlay .image-scroll.original-size {position:relative;display:block}
+.image-overlay .image-scroll.original-size img {position:absolute;left:0;top:0;max-width:none;max-height:none;height:auto;width:auto}
+.image-overlay .scan-pager {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.image-overlay .scan-pager[hidden]{display:none}
+.image-overlay .scan-pager button{min-height:44px}
+.image-overlay .scan-pager output {font:600 .88rem/1.3 system-ui,sans-serif;text-align:center}
+@media(max-height:540px){.image-overlay{padding:4px}.image-overlay .image-dialog{height:calc(var(--quiz-height,100dvh) - 8px);max-height:calc(var(--quiz-height,100dvh) - 8px)}.image-overlay .dialog-head h2{font-size:1.1rem}.image-overlay .image-tools button{min-height:40px}}
+
+html.quiz-active #app .activity-head .voice-status {grid-column:1/-1;margin:0;text-align:center}
+html.quiz-active #app .writing-in-notebook :is(.studio-problem>.question-head,.studio-problem>.question-body,.studio-response,.studio-progress) {display:none!important}
+html.quiz-active #app .writing-in-notebook .quiz-window .answer-studio {display:block}
+html.quiz-active #app .writing-in-notebook math-scratchpad,html.quiz-active #app .writing-in-notebook .studio-problem {display:block!important}
+html.quiz-active #app .basket-scene,html.quiz-active #app .basket-pair {margin:7px auto}
+html.quiz-active #app .basket-group h3,html.quiz-active #app .basket-group .basket-count {margin:3px 0}
+html.quiz-active #app .baskets-panel .basket-primary {margin:6px 0}
+@media (max-height:560px) {
+ html.quiz-active #app .studio-area .studio-problem:has(math-scratchpad:not([data-page-hidden])) {padding:4px}
+ html.quiz-active #app .basket-pair {gap:6px}
+ html.quiz-active #app .basket-group h3,html.quiz-active #app .basket-count {font-size:1rem}
+}
+
+html.quiz-active #app .studio-response .response-prompt {display:none}
+html.quiz-active #app .paged-question .answer-studio:has(>.studio-problem[data-page-hidden]) .response-prompt {display:block;font-size:1.06rem;line-height:1.4;font-weight:600;margin:0 0 4px;color:#244d3e}
+@media (min-width:760px), (orientation:landscape) and (min-width:540px) and (max-height:560px) {
+ html.quiz-active #app .basket-game:not(.paged-question) .baskets-panel[data-basket-question] {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+ html.quiz-active #app .basket-play {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:2px 8px}
+ html.quiz-active #app .basket-play .basket-pair {grid-row:1/3;width:100%;margin:0}
+}
+
+html.quiz-active #app .studio-area .activity-zone .answers.compact-answers {grid-template-columns:repeat(var(--option-columns),minmax(0,1fr))}
+html.quiz-active #app .studio-area .activity-zone .compact-answers .answer {display:flex;align-items:center;justify-content:center;position:relative;min-width:0;min-height:50px;padding:12px 3px 5px;text-align:center}
+html.quiz-active #app .compact-answers .answer .answer-num {position:absolute;inset:2px auto auto 4px;width:auto;height:auto;line-height:1;font-size:.69rem;background:transparent;color:#536c5c}
+html.quiz-active #app .compact-answers .answer .choice-mark {position:absolute;inset:2px 4px auto auto;font-size:.75rem}
+html.quiz-active #app .compact-answers .choice-label {line-height:1.22;overflow-wrap:anywhere}

@@ -22,7 +22,7 @@ function gameRows(catalog,profile,subject,now,memory){
    const item=IRT.itemAt(gameId,questionId);
    if(!item||item.subject!==subject)continue;
    const attempts=Array.isArray(record.attempts)?record.attempts:[];
-   const independent=Retrieval.independentAttempts(record);
+   const independent=Retrieval.confirmedIndependentAttempts(record);
    const review=Retrieval.reviewStatus(record,now,{factor:memory.factor});
    const dueAt=review.last?.correct===true?review.last.at+review.intervalDays*DAY:record.seen?now:null;
    rows.push({gameId,gameTitle:titleById.get(gameId)||gameId,questionId,skill:item.skill,record,attempts,independent,review,dueAt});
@@ -67,8 +67,9 @@ function attemptMetric(rows,purpose){
 
 function hintMetric(rows){
  const attempts=rows.flatMap(row=>row.attempts);
- const hinted=attempts.filter(a=>a.assisted===true).length;
- return {n:attempts.length,hinted,rate:rate(hinted,attempts.length)};
+ const known=attempts.filter(a=>typeof a.assisted==='boolean');
+ const hinted=known.filter(a=>a.assisted===true).length;
+ return {n:known.length,hinted,unknown:attempts.length-known.length,rate:rate(hinted,known.length)};
 }
 
 function recentRounds(profile,catalog,now){
@@ -99,7 +100,7 @@ export function build(catalog,{who=Progress.learner(),now=Date.now()}={}){
  const profile=Progress.exportRecords().platform.profiles[who];
  const subjects=SUBJECTS.map(subject=>subjectSummary(catalog,who,profile,subject,now));
  const total=(key,field)=>subjects.reduce((sum,s)=>sum+(s[key]?.[field]||0),0);
- const independentN=total('independent','n'),independentCorrect=total('independent','correct');
+ const independentN=total('independent','n'),independentCorrect=total('independent','correct'),unknownAssistance=total('hints','unknown');
  const hintN=total('hints','n'),hinted=total('hints','hinted');
  const transferN=total('transfer','n'),transferCorrect=total('transfer','correct');
  const recoveryN=subjects.reduce((n,s)=>n+s.recovery.opportunities,0),recovered=subjects.reduce((n,s)=>n+s.recovery.recovered,0);
@@ -109,12 +110,13 @@ export function build(catalog,{who=Progress.learner(),now=Date.now()}={}){
  if(dueCount)actions.push('지금 복습할 문항이 '+dueCount+'개 있어요. 정답을 보여주기 전에 스스로 떠올릴 시간을 주세요.');
  if(hintN>=5&&hinted/hintN>.3)actions.push('힌트 사용 비율이 높은 편입니다. 첫 10초는 문제를 다시 말해 보게 하고, 그 다음 힌트를 써 보세요.');
  if(recoveryN>=3&&recovered/recoveryN<.6)actions.push('오답 뒤 회복이 아직 불안정합니다. 같은 날 반복보다 다음 날 짧게 다시 꺼내는 편을 우선해 보세요.');
+ if(unknownAssistance)actions.push('예전 응답 중 도움 여부를 확인할 수 없는 기록이 '+unknownAssistance+'개 있어요. 독립 수행률과 힌트 비율에는 넣지 않았어요.');
  if(transferN<3)actions.push('전이 기록이 아직 적습니다. 배운 방법을 집의 물건·다른 이야기에서 어디에 쓸 수 있는지 물어보세요.');
  if(personalizedSubjects===0)actions.push('개인화 복습 간격은 아직 기본값을 사용합니다. 지연회상 관측이 과목별 6회 이상 쌓이면 자동 조정합니다.');
  if(!actions.length)actions.push('현재 기록은 안정적입니다. 정답 확인보다 “왜 그렇게 생각했는지”를 설명하게 하는 상호작용을 유지해 주세요.');
  return {who,name:Progress.LEARNERS[who].name,generatedAt:now,recentRounds7d:recentRounds(profile,catalog,now),
   independent:{n:independentN,correct:independentCorrect,rate:rate(independentCorrect,independentN)},
-  hints:{n:hintN,hinted,rate:rate(hinted,hintN)},transfer:{n:transferN,correct:transferCorrect,rate:rate(transferCorrect,transferN)},
+  hints:{n:hintN,hinted,unknown:unknownAssistance,rate:rate(hinted,hintN)},transfer:{n:transferN,correct:transferCorrect,rate:rate(transferCorrect,transferN)},
   recovery:{n:recoveryN,recovered,rate:rate(recovered,recoveryN)},dueCount,personalizedSubjects,subjects,schedule,actions:actions.slice(0,3),
   note:'이 대시보드는 학습 지원용 기술 지표입니다. 학교 성취도·IQ·발달 수준의 진단이나 형제 비교에 사용하지 않습니다.'};
 }

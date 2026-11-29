@@ -1,4 +1,4 @@
-import {independentAttempts,DAY_MS} from './retrieval.js?v=parent-v14-20261015';
+import {confirmedIndependentAttempts,DAY_MS} from './retrieval.js?v=parent-v14-20261015';
 
 export const MEMORY_MILESTONES=Object.freeze({
   seven:{kind:'memory-7',days:7,label:'기억나비'},
@@ -15,7 +15,7 @@ export function retainedMemoryMoment(gameProgress,roundId){
   for(const questionId of round.questionIds){
     const record=gameProgress.records?.[questionId];
     if((record?.attempts||[]).some(a=>a?.roundId===roundId&&a.assisted===true))continue;
-    const attempts=independentAttempts(record);
+    const attempts=confirmedIndependentAttempts(record);
     const currentIndex=attempts.findIndex(a=>a.roundId===roundId);
     if(currentIndex<0||attempts[currentIndex].correct!==true)continue;
     let previous=null;

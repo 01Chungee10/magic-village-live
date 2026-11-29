@@ -330,7 +330,7 @@
     "description": "길이·무게·퍼센트가 쏙쏙!",
     "emoji": "🎀",
     "kind": "external",
-    "url": "../fairy-math-garden/",
+    "url": "./fairy-math-garden/",
     "progressAdapter": "unit-garden-v1",
     "levelLabel": "단위·비율 도전",
     "questionCount": 48,
