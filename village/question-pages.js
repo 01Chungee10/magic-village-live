@@ -69,7 +69,7 @@ export function mountQuestionPages(body) {
 
 // Enlarged source scans are covered in reading order using buttons, including
 // both edges of the last row/column; no drag or precision pinch is required.
-export function openSheetReader(src,title,launcher){
+export function openSheetReader(src,title,launcher,workspaceKey){
   const modal=document.createElement('dialog');modal.className='vh-sheet-reader';modal.setAttribute('aria-label',title+' 크게 보기');
   const head=document.createElement('header'), caption=document.createElement('strong'), close=document.createElement('button');
   close.type='button';close.textContent='닫기';caption.textContent=title;head.append(caption,close);
@@ -78,21 +78,34 @@ export function openSheetReader(src,title,launcher){
   const toolbar=document.createElement('footer'),prev=document.createElement('button'),next=document.createElement('button'),info=document.createElement('output');
   prev.type=next.type='button';prev.textContent='앞부분';next.textContent='뒷부분';info.setAttribute('aria-live','polite');
   toolbar.append(prev,info,next);modal.append(head,viewport,toolbar);document.body.append(modal);
-  let tile=0;
+  let tile=0, columns=1, tools=null;
+  import('../platform/paper-tools.js?v=54').then(({mountPaperTools})=>{
+    if(!modal.open) return;
+    tools=mountPaperTools(viewport,image,workspaceKey);
+    layout();
+  }).catch(()=>{caption.textContent=title+' · 지금은 그림만 볼 수 있어요.';});
   function layout(){
     if(!image.naturalWidth||!viewport.clientWidth||!viewport.clientHeight)return;
     const w=viewport.clientWidth,h=viewport.clientHeight;
     const iw=Math.max(w,Math.min(image.naturalWidth,w*2)),ih=iw*image.naturalHeight/image.naturalWidth;
-    const cols=Math.ceil(iw/w),rows=Math.ceil(ih/h),total=cols*rows;
-    tile=Math.min(tile,total-1);
+    const cols=1+Math.ceil(Math.max(0,iw-w)/(w*.88)),rows=1+Math.ceil(Math.max(0,ih-h)/(h*.88)),total=cols*rows;
+    columns=cols;
+    tile=Math.max(0,Math.min(tile,total-1));
     const x=cols===1?0:Math.round((iw-w)*(tile%cols)/(cols-1));
     const y=rows===1?0:Math.round((ih-h)*Math.floor(tile/cols)/(rows-1));
     image.style.width=iw+'px';image.style.transform='translate('+(-x)+'px,'+(-y)+'px)';
+    tools?.refresh();
     prev.disabled=tile===0;next.disabled=tile===total-1;info.textContent=(tile+1)+' / '+total+'부분';
   }
   prev.onclick=()=>{tile--;layout();};next.onclick=()=>{tile++;layout();};
+  modal.addEventListener('keydown',event=>{
+    const steps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns};
+    if (!Object.hasOwn(steps,event.key)) return;
+    event.preventDefault();
+    tile=Math.max(0,tile+steps[event.key]);layout();
+  });
   close.onclick=()=>modal.close();modal.addEventListener('click',e=>{if(e.target===modal)modal.close();});
   const resize=new ResizeObserver(layout);resize.observe(viewport);
-  modal.addEventListener('close',()=>{resize.disconnect();modal.remove();launcher.setAttribute('aria-pressed','false');launcher.focus({preventScroll:true});},{once:true});
+  modal.addEventListener('close',()=>{tools?.dispose();resize.disconnect();modal.remove();launcher.setAttribute('aria-pressed','false');launcher.focus({preventScroll:true});},{once:true});
   launcher.setAttribute('aria-pressed','true');modal.showModal();image.addEventListener('load',layout,{once:true});layout();close.focus();
 }

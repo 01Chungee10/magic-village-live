@@ -9,8 +9,8 @@
   <meta name="description" content="태희와 세희의 마법마을. 마을을 산책하고 수학, 국어, 영어, 한자 놀이를 골라 보세요.">
   <title>태희와 세희의 마법마을</title>
   <link rel="icon" href="./assets/atlas/star.webp">
-  <link rel="preload" href="./assets/atlas/title.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./entry-map.css?v=53">
+  <link rel="preload" href="./assets/atlas/title.woff2?v=54" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./entry-map.css?v=54">
 </head>
 <body>
   <main id="entry-world" class="village-entry" aria-labelledby="entry-title">
@@ -36,10 +36,10 @@
         </div>
       </fieldset>
       <div class="entry-game-actions">
-        <a id="entry-village-link" class="entry-path primary" href="./village/?who=tae&amp;autostart=1&amp;v=53">
+        <a id="entry-village-link" class="entry-path primary" href="./village/?who=tae&amp;autostart=1&amp;v=54">
           <img src="./assets/atlas/academy.webp" width="50" height="50" alt=""><span>3D 마을 입장</span>
         </a>
-        <a id="entry-learning-link" class="entry-path" href="./learning.html?who=tae&amp;v=53">
+        <a id="entry-learning-link" class="entry-path" href="./learning.html?who=tae&amp;v=54">
           <img src="./assets/atlas/book.webp" width="44" height="44" alt=""><span>배움터에서 놀기</span>
         </a>
       </div>
@@ -47,6 +47,10 @@
     <nav class="entry-picks" aria-labelledby="shortcut-heading">
       <h2 id="shortcut-heading">바로 놀기</h2>
       <div class="shortcut-list">
+        <a id="entry-post-link" href="./moon-post/?who=tae">
+          <img src="./moon-post/letter.webp" width="70" height="70" alt="">
+          <span><strong>달빛 우체국</strong><small>부엉이와 편지 배달</small></span>
+        </a>
         <a data-pick="growth-english-1" href="./learning.html?game=growth-english-1">
           <img src="./assets/atlas/npc_cat.webp" width="70" height="70" alt="">
           <span><strong>영어 소리 탐정</strong><small>듣고 동물 찾기</small></span>
@@ -59,10 +63,6 @@
           <img src="./assets/atlas/balance.webp" width="70" height="70" alt="">
           <span><strong>리본 재단대</strong><small>절반으로 나누기</small></span>
         </a>
-        <a data-pick="magic-g5-challenge" href="./learning.html?game=magic-g5-challenge">
-          <img src="./assets/atlas/abacus.webp" width="70" height="70" alt="">
-          <span><strong>수학 실험실</strong><small>초등 5학년 도전</small></span>
-        </a>
       </div>
     </nav>
   </main>
@@ -72,9 +72,10 @@
     const requested = new URL(location.href).searchParams.get('who');
     function showLearner(who) {
       for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.learner === who));
-      document.getElementById('entry-village-link').href = './village/?who=' + who + '&autostart=1&v=53';
-      document.getElementById('entry-learning-link').href = './learning.html?who=' + who + '&v=53';
+      document.getElementById('entry-village-link').href = './village/?who=' + who + '&autostart=1&v=54';
+      document.getElementById('entry-learning-link').href = './learning.html?who=' + who + '&v=54';
       document.getElementById('entry-explore-link').href = './explore.html?who=' + who;
+      document.getElementById('entry-post-link').href = './moon-post/?who=' + who;
       document.getElementById('entry-parents').href = './learning.html?view=parents&who=' + who;
       for (const link of document.querySelectorAll('[data-pick]')) {
         link.href = './learning.html?who=' + who + '&game=' + link.dataset.pick;

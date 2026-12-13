@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#211839">
+  <title>달빛 우체국 · 마법마을</title>
+  <link rel="icon" href="./letter.webp">
+  <link rel="preload" as="image" href="./post-office.webp">
+  <link rel="preload" as="font" type="font/woff2" href="../assets/Jua-Regular.woff2" crossorigin>
+  <link rel="stylesheet" href="./post.css?v=54">
+</head>
+<body>
+  <main id="post">
+    <header>
+      <a href="../index.html" class="nav" id="town">‹ 마을</a>
+      <div class="brand">달빛 우체국</div>
+      <button class="nav" type="button" id="level" aria-haspopup="dialog">난이도</button>
+    </header>
+    <div id="scene"></div>
+    <footer>
+      <button type="button" id="speak"><img src="../assets/atlas/listen.webp" width="28" height="28" alt="">듣기</button>
+      <small role="status" id="voice"></small>
+      <button type="button" id="hint"><img src="../assets/atlas/lantern.webp" width="26" height="29" alt="">힌트</button>
+    </footer>
+  </main>
+  <dialog id="levels" aria-labelledby="levels-title">
+    <form method="dialog">
+      <h2 id="levels-title">어떤 편지를 배달할까?</h2>
+      <button value="easy">첫 배달<small>그림 짝을 찾고 하나씩 세어요.</small></button>
+      <button value="hard">꼬마 탐정<small>단서 두 개를 맞춰 보고 수를 비교해요.</small></button>
+      <button value="close">돌아가기</button>
+    </form>
+  </dialog>
+  <script type="module" src="./post.js?v=54"></script>
+</body>
+</html>

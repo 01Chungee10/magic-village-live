@@ -1,4 +1,4 @@
-import {mountQuestionPages,openSheetReader} from './question-pages.js';
+import {mountQuestionPages,openSheetReader} from './question-pages.js?v=54';
 import {speakNarration,stopNarration} from '../platform/narration.js';
 import {playfulScene,updatePlayfulSelection} from '../platform/playful.js';
 import {renderCountPicture} from '../platform/count-picture.js';
@@ -615,7 +615,13 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
   root.addEventListener('pointerdown', e => { if (e.target.closest('button,input,select,a,.vh-dialog')) sendToUnity('UI_POINTER'); },true);
   root.addEventListener('pointerup', e => { if (e.target.closest('button,input,select,a,.vh-dialog')) sendToUnity('UI_POINTER'); },true);
   ui.exit.addEventListener('click',close);
-  ui.hint.addEventListener('click',()=>{if (phase==='question') request('HINT');});
+  let stepHintTrigger=null;
+  function askForHint(trigger) {
+    if (phase!=='question' || busy) return;
+    stepHintTrigger=trigger;
+    request('HINT');
+  }
+  ui.hint.addEventListener('click',()=>askForHint(question?.cue||revealOrder ? null : ui.hint));
   root.addEventListener('keydown',event=>{
     if (ui.dialog.hidden) return;
     if (event.key==='Escape') {event.preventDefault();close();return;}
@@ -656,6 +662,8 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     stopVoice();questionPages?.destroy();questionPages=null;
     document.querySelector('.vh-sheet-reader[open]')?.close();
     ui.dialog.querySelector('dialog.skill-practice[open]')?.close();
+    ui.dialog.querySelector('dialog.mv-hints[open]')?.close();
+    stepHintTrigger=null;
     ui.dialog.hidden = true;
     ui.controls.hidden = false;
     ui.help.hidden = false;
@@ -693,6 +701,8 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
   }
   function resetBody() {
     ui.dialog.querySelector('dialog.skill-practice[open]')?.close();
+    ui.dialog.querySelector('dialog.mv-hints[open]')?.close();
+    stepHintTrigger=null;
     narrationParts=null;stopVoice();questionPages?.destroy();questionPages=null;
     document.querySelector('.vh-sheet-reader[open]')?.close();
     ui.dialog.querySelector('.vh-voice-status')?.remove();
@@ -923,7 +933,8 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     image.src=src; image.alt=title; image.loading='lazy';
     image.decoding='async'; image.className='vh-original-image';
     const frame=label('div','','vh-sheet-frame');
-    const zoom=button('그림 크게 보기',()=>openSheetReader(src,title,zoom),'vh-secondary vh-sheet-zoom');
+    const workspaceKey=[question?.workspaceKey || [who,gameId,question?.questionId].join(':'),phase].join(':');
+    const zoom=button('확대 · 표시하기',()=>openSheetReader(src,title,zoom,workspaceKey),'vh-secondary vh-sheet-zoom');
     zoom.setAttribute('aria-pressed','false');
     frame.setAttribute('role','region');
     frame.setAttribute('aria-label',title);
@@ -1515,7 +1526,9 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     if(q.cue){
       const listen=button('소리 듣기',()=>readLesson([q.cue]),'vh-secondary');
       listen.dataset.cue='audio';
-      contentTarget.append(listen);
+      const scaffold=button('생각 힌트',()=>askForHint(scaffold),'vh-secondary');
+      scaffold.dataset.cue='thinking';
+      contentTarget.append(listen,scaffold);
     }
     if(q.gameId?.startsWith('hanja-'))ui.body.querySelector('.vh-visual-word')?.classList.add('vh-hanja-character');
     const mode=q.interactionType || 'choice';
@@ -1845,6 +1858,28 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
       if(data.answered){question=data.question;gameId=data.question.gameId;showFeedback(data);}
       else if (data.question) showQuestion(data.question);
     } else if(data.action==='HINT' && phase==='question') {
+      // Only open a strategy after the bridge has recorded assistance.
+      const trigger=stepHintTrigger;
+      stepHintTrigger=null;
+      if(trigger && question) {
+        const active=question;
+        stopVoice();
+        import('../platform/step-hints.js?v=54').then(({showStepHints})=>{
+          if(phase==='question' && question===active && trigger.isConnected)
+            showStepHints(trigger,active,{id:active.gameId,subject:active.subject});
+        }).catch(()=>{
+          if(phase!=='question' || question!==active)return;
+          // The bridge's listening hint contains the transcript. Keep it
+          // behind the original, explicitly labelled transcript control.
+          if(active.cue)announce('힌트를 불러오지 못했어요. 소리를 다시 들어 봐요.');
+          else {
+            const hint=ui.body.querySelector('.vh-hint-text')||paragraph(data.hint,'vh-explanation vh-hint-text');
+            hint.tabIndex=-1;
+            questionPages?.refresh();questionPages?.show(hint);hint.focus({preventScroll:true});
+          }
+        });
+        return;
+      }
       if(revealOrder)revealOrder();
       const old=ui.body.querySelector('.vh-hint-text');
       if(!old){

@@ -5,7 +5,7 @@ import {mergeLegacy} from './legacy.js';
 import {gradeResponse,normalizeNumericResponse,NUMERIC_LIMIT} from './activities.js';
 import * as IRT from './irt.js';
 import * as ResponseLog from './response-log.js';
-import * as Retrieval from './retrieval.js?v=parent-v14-20261015';
+import * as Retrieval from './retrieval.js?v=54';
 import * as MemoryModel from './memory-model.js?v=parent-v14-20261015';
 /** Device-local adapter. Keep this API when adding authenticated cloud persistence. */
 // Older tabs only understand their catalog and can discard newer game records.
@@ -41,7 +41,23 @@ const validPracticeItems=(gameId,paperId,ids)=>{
 };
 // Revalidate against the new allowlist even when the stored string is identical.
 let validatedSource=null;
+let renderSnapshot=null;
+
+// One synchronous screen paint repeatedly consults the same records for the
+// wallet, recommendations, filters and current round. Share a detached copy
+// within that paint only. Writes still start from the latest stored state.
+export function withRenderSnapshot(paint){
+ if(renderSnapshot)return paint();
+ renderSnapshot=copy(load());
+ try{return paint();}
+ finally{renderSnapshot=null;}
+}
+
+function readProfile(who){
+ return (renderSnapshot??load()).profiles[validLearner(who)];
+}
 export function configureCatalog(catalog){
+ renderSnapshot=null;
  validatedSource=null;
  catalogSubjects=new Map(catalog.filter(g=>g.kind==='quiz').map(g=>[g.id,g.subject]));allowedQuestions=new Map(catalog.filter(g=>g.kind==='quiz').map(g=>[g.id,new Set(g.questionIds||[])]));numericGames=new Set(catalog.filter(g=>g.kind==='quiz'&&g.modes?.includes('numeric')).map(g=>g.id));choiceLimits=new Map(catalog.filter(g=>g.kind==='quiz').map(g=>[g.id,Number.isInteger(g.maxChoices)&&g.maxChoices>=3&&g.maxChoices<=5?g.maxChoices:3]));numericMins=new Map(catalog.filter(g=>numericGames.has(g.id)).map(g=>[g.id,Number.isSafeInteger(g.numericMin)&&g.numericMin>= -NUMERIC_LIMIT&&g.numericMin<=0?g.numericMin:0]));practicePapers=new Map(catalog.filter(g=>isMagicPractice(g.id)).map(g=>[g.id,new Map((g.papers||[]).map(p=>[p.paperId,p.questionIds]))]));}
 const blankGame=()=>({records:{},round:null,finishedRounds:0,lastPlayed:0,completedRounds:[]});
@@ -137,23 +153,25 @@ function copy(value){
  return typeof structuredClone==='function'?structuredClone(value):JSON.parse(JSON.stringify(value));
 }
 function save(state){
+ renderSnapshot=null;
  validatedSource=null;
  memory=state;progressDirty=true;
  if(write(KEY,state)){progressDirty=false;setStorageAvailable(true);}
 }
 export function gameProgress(id,who=learner()){
- const game=load().profiles[validLearner(who)].games[id];
- return game?copy(game):blankGame();
+ const game=readProfile(who).games[id];
+ if(!game)return blankGame();
+ return renderSnapshot?game:copy(game);
 }
 export function ability(subject,who=learner()){
- const profile=load().profiles[validLearner(who)];
+ const profile=readProfile(who);
  return IRT.estimateSubject(profile.games,subject,stageSelection(subject,who));
 }
 export function workbookSuggestion(grade,who=learner()){
- const profile=load().profiles[validLearner(who)];
+ const profile=readProfile(who);
  return IRT.workbookRecommendation(profile,grade);
 }
-export function stageSelection(subject,who=learner()){if(!SUBJECT_IDS.includes(subject))throw new Error('과목을 확인해 주세요.');return load().profiles[validLearner(who)].stageSelections[subject]?.stage??LEARNERS[who].defaultStage[subject];}
+export function stageSelection(subject,who=learner()){if(!SUBJECT_IDS.includes(subject))throw new Error('과목을 확인해 주세요.');return readProfile(who).stageSelections[subject]?.stage??LEARNERS[who].defaultStage[subject];}
 export function saveStageSelection(subject,stage,who=learner()){
  validLearner(who);if(!SUBJECT_IDS.includes(subject)||!Number.isInteger(stage)||stage<1||stage>4)throw new Error('학습 단계를 확인해 주세요.');
  const state=copy(load());state.profiles[who].stageSelections[subject]={stage,updatedAt:Date.now()};save(state);return stage;
@@ -209,7 +227,9 @@ export function beginRound(game,options={}){return updateGame(game.id,(g,p)=>{
   }
  }else if(strategy==='review'){
   const now=Date.now(),memoryModel=MemoryModel.estimate(p.games,game.subject);
-  const ranked=questions.map(q=>{
+  // A previously seen challenge can be recalled after a stage change.
+  // Fillers are still drawn only from the current permitted stage.
+  const ranked=game.questions.map(q=>{
    const record=g.records[q.id];
    if(!record)return null;
    const status=Retrieval.reviewStatus(record,now,{factor:memoryModel.factor});
@@ -347,7 +367,7 @@ export function legacyProgress(who=learner()){
  return {records,round:p?.active&&!p.active.finished?p.active:null,finishedRounds:p?.sessions||0};
 }
 export function summary(catalog,who=learner()){
- const profile=load().profiles[validLearner(who)];
+ const profile=readProfile(who);
  const games=catalog.filter(g=>g.status==='published').map(g=>{
   const progress=g.progressAdapter==='unit-garden-v1'?legacyProgress(who):profile.games[g.id];
   const items=Object.values(progress?.records||{});
@@ -362,7 +382,7 @@ export function summary(catalog,who=learner()){
  });
  return {games,stars:games.reduce((n,g)=>n+g.stars,0),mastered:games.reduce((n,g)=>n+g.mastered,0)};
 }
-export function exportRecords(){return {format:'sparkle-learning-backup',version:1,createdAt:new Date().toISOString(),platform:copy(load()),unitGarden:read(LEGACY_KEY),learner:learner()};}
+export function exportRecords(){return {format:'sparkle-learning-backup',version:1,createdAt:new Date().toISOString(),platform:renderSnapshot??copy(load()),unitGarden:read(LEGACY_KEY),learner:learner()};}
 export function importRecords(raw){
  if(raw?.format!=='sparkle-learning-backup'||raw.version!==1)throw new Error('배움터에서 내보낸 기록 파일을 골라 주세요.');
  const incoming=clean(raw.platform),current=copy(load());

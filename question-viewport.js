@@ -135,7 +135,10 @@ function createDeck(panel, area, key) {
         // Empty structural wrappers can have padding even after masking a child.
         for (const child of branches.get(panel)) mask(child);
         reveal(node);
-        if (fits()) { pages.push(currentPage); page=[node]; return; }
+        // Keep the prompt with its title when only the introduction is on this page.
+        const titleOnly = currentPage.length === 1 && currentPage[0].matches('.question-head') &&
+          node.matches('.question-body') && node.children.length > 1;
+        if (!titleOnly && fits()) { pages.push(currentPage); page=[node]; return; }
         mask(node);
         currentPage.forEach(reveal);
       }

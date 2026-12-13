@@ -1,5 +1,5 @@
 import * as Progress from './progress.js';
-import * as Retrieval from './retrieval.js?v=parent-v14-20261015';
+import * as Retrieval from './retrieval.js?v=54';
 import * as MemoryModel from './memory-model.js?v=parent-v14-20261015';
 import * as IRT from './irt.js';
 

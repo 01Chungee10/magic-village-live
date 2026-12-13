@@ -1,7 +1,8 @@
+import {renderReviewShelf,roundRecap,showStampGroup} from './platform/round-recap.js?v=54';
 import {mountLessonPlay} from './lesson-play.js?v=53b';
 import {loadLearningData} from './platform/learning-data.js';
-import {installQuestionViewport,revealQuestionControl} from './question-viewport.js';
-import {mountScanViewer} from './scan-viewer.js';
+import {installQuestionViewport,revealQuestionControl} from './question-viewport.js?v=54';
+import {mountScanViewer} from './scan-viewer.js?v=54';
 import {playfulScene,updatePlayfulSelection} from './platform/playful.js';
 import {speakNarration,stopNarration} from './platform/narration.js';
 import {SUBJECTS,loadGame} from './platform/catalog.js';
@@ -9,8 +10,8 @@ import * as Progress from './platform/progress.js';
 import * as HanjaUI from './platform/hanja-ui.js';
 import * as Growth from './platform/growth.js';
 import * as Progression from './platform/progression.js?v=pond-v22-20261017';
-import * as LearningDirector from './platform/learning-director.js?v=irt-v37-20261031';
-import * as ParentDashboard from './platform/parent-dashboard.js?v=parent-v14-20261015';
+import * as LearningDirector from './platform/learning-director.js?v=54';
+import * as ParentDashboard from './platform/parent-dashboard.js?v=54';
 import * as Settings from './platform/settings.js';
 import {answerText,responseText} from './platform/activities.js';
 import {renderCountPicture} from './platform/count-picture.js';
@@ -25,7 +26,7 @@ import * as Resources from './platform/resource-economy.js';
 import * as PlayBalance from './platform/play-balance.js?v=child-ux-v33-20261020';
 import * as Careers from './village/career-state.js?v=career-v25-20261019';
 import {initMotion} from './platform/motion.js';
-import {learningHome} from './platform/learning-home.js?v=53';
+import {learningHome} from './platform/learning-home.js?v=54';
 import {CONTENT_ROOMS,contentArt,roomFor,decorateCountedObjects} from './platform/content-art-v45.js?v=interiors-v45-20261105';
 import * as Baskets from './platform/concept-baskets.js';
 import * as BasketsUI from './platform/concept-baskets-ui.js?v=52';
@@ -50,7 +51,8 @@ const hanjaGrades={tae:'H8',se:'H8'};let hanjaShown=new Set();
 let growthSubject='math',collectionTab='rewards',collectionPage=0,rewardCategory='all',rewardFilter='all',retrying=false,retryAnswer=null,companionMessage='',notice='';
 const motion=initMotion(document.querySelector('#motion-stage'));
 const pageSize=()=>window.innerWidth<700?1:3;
-const wallet=()=>Rewards.wallet(catalog,Progress.learner());
+let renderWallet=null;
+const wallet=()=>renderWallet??Rewards.wallet(catalog,Progress.learner());
 const subjectWallet=()=>Resources.wallet(catalog,Progress.learner());
 function resourceStrip(){const w=subjectWallet();return `<div class="subject-resource-strip" aria-label="과목별 배움 재료">${Resources.RESOURCE_SUBJECTS.map(subject=>{const resource=Resources.RESOURCE_TYPES[subject];return `<span><b>${resource.emoji} ${resource.name}</b><strong>${w.available[subject]}</strong></span>`;}).join('')}</div>`;}
 const NATIVE_REWARDS=new Set(["star_yellow","star_blue","star_purple","star_rainbow","seed","sprout","bud","bloom","gift","heart","badge_book","badge_leaf","badge_crown","magic_dust"]);
@@ -115,12 +117,15 @@ const published=()=>catalog.filter(g=>g.status==='published');
 const adventures=()=>published().filter(g=>g.sourceGroup!=='bebsu');
 const workbooks=()=>published().filter(g=>g.sourceGroup==='bebsu');
 const overview=()=>Progress.summary(catalog);
-const currentRound=()=>currentGame?Progress.gameProgress(currentGame.id).round:null;
+// The replay is a view of one question. The saved round stays finished.
+let replay=null, completedId='';
+const practiced=new Set();
+const currentRound=()=>replay||(currentGame?Progress.gameProgress(currentGame.id).round:null);
 const currentQuestion=()=>{const r=currentRound();return r&&currentGame.questions.find(q=>q.id===r.ids[r.index]);};
 function stopSound(){stopNarration();const status=document.querySelector('#voice-status');if(status)status.textContent='';}
 function narrationStatus(message){const status=document.querySelector('#voice-status');if(status)status.textContent=message;}
 function focusQuestionControl(node){if(node){revealQuestionControl(node);node.focus({preventScroll:true});}}
-function move(next){companionMessage='';notice='';retrying=false;retryAnswer=null;if(next!=='quiz')learningPurpose='';lastResourceGain=null;loadGeneration++;loading=false;stopSound();view=next;error='';render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('main h1,main h2')?.focus({preventScroll:true});}
+function move(next){replay=null;companionMessage='';notice='';retrying=false;retryAnswer=null;if(next!=='quiz')learningPurpose='';lastResourceGain=null;loadGeneration++;loading=false;stopSound();view=next;error='';render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('main h1,main h2')?.focus({preventScroll:true});}
 function header(){
  const p=currentLearner(),w=wallet();
  if(view!=='quiz'){
@@ -177,7 +182,7 @@ function workbookHome(){
 function hanjaHome(){return HanjaUI.renderHanjaHome({catalog,who:Progress.learner(),selected:hanjaGrades[Progress.learner()],flipped:hanjaShown});}
 const imagePath=(q,kind)=>{const path=q?.[kind==='solution'?'solutionImage':'problemImage'];return typeof path==='string'&&/^\.\/assets\/bebsu\/math\/[a-f0-9]{16}\.png$/.test(path)?path:null;};
 function sourceImageLabel(q,kind){const recovery=q.provenance?.[kind==='solution'?'solutionImage':'problemImage']?.recovery,number=q.provenance?.examQuestionNo;return recovery?.method?.includes('page_fallback')?`원본 ${kind==='solution'?'자료':'문제'}${Number.isInteger(number)?' · '+number+'번 확인':''}`:kind==='solution'?'원본 풀이':'원본 문제';}
-function sourceImage(q,kind){const path=imagePath(q,kind);if(!path)return '';const label=sourceImageLabel(q,kind);return `<figure class="source-figure"><button class="source-preview" data-action="image-open" data-image-kind="${kind}" aria-label="${label} 크게 보기"><img src="${path}" alt="${esc(q.title)} ${label} 그림"><span>${label} 크게 보기 ↗</span></button></figure>`;}
+function sourceImage(q,kind){const path=imagePath(q,kind);if(!path)return '';const label=sourceImageLabel(q,kind);return `<figure class="source-figure"><button class="source-preview" data-action="image-open" data-image-kind="${kind}" aria-label="${label} 확대 · 표시하기"><img src="${path}" alt="${esc(q.title)} ${label} 그림"><span>${label} 확대 · 표시하기 ↗</span></button></figure>`;}
 
 function growth(){
  const who=Progress.learner(),subject=growthSubject;
@@ -281,9 +286,9 @@ function learningQuestion(q, round) {
   const prompt = worksheet ? q.title : q.prompt;
   const fullPage = q.provenance?.problemImage?.recovery?.method?.includes('page_fallback');
   const story = worksheet && !fullPage ? '' : q.story;
-  const narrated = '<button class="secondary studio-read" data-action="read"><small>AI 음성</small> '+(worksheet?'안내 듣기':'문제 듣기')+'</button>';
+  const narrated = '<button class="secondary studio-read" data-action="read">'+(worksheet?'안내 듣기':'문제 듣기')+'</button>';
   const aid = hintVisible ? '<p id="thinking-hint" tabindex="-1">'+esc(q.hint||thinkingHint(q,currentGame))+'</p>'
-    : '<button class="text-button" data-action="thinking-hint">힌트 보기</button>';
+    : '';
   const illustration = worksheet ? sourceImage(q,'problem') :
     playfulScene(q,currentGame.id,Progress.learner()+':'+round.id+':'+q.id+':'+retrying) || (!(q.cue && q.visual?.emoji==='🎧') ? picture(q,true) : '');
   const notebook = worksheet ? '<math-scratchpad data-key="'+esc(Progress.learner()+':'+round.id+':'+q.id)+'"></math-scratchpad>' : '';
@@ -292,7 +297,7 @@ function learningQuestion(q, round) {
     '<div class="question-body"><h1 class="prompt" id="studio-prompt" tabindex="-1">'+esc(prompt)+'</h1>'+
     (story?'<p class="story">'+esc(story)+'</p>':'')+illustration+listenControls(q)+'</div>'+notebook+'</div>'+
     '<div class="studio-response">'+'<p class="'+(worksheet?'worksheet-direction':'response-prompt')+'">'+esc(q.prompt)+'</p>'+'<div class="activity-zone">'+(choice?choiceResponse(q,round):ActivityUI.renderActivity(q,null,activityDraft(q),esc))+'</div>'+
-    '<div class="question-support">'+aid+'</div></div><p id="voice-status" class="voice-status" role="status"></p></section>';
+    (aid?'<div class="question-support">'+aid+'</div>':'')+'</div><p id="voice-status" class="voice-status" role="status"></p></section>';
 }
 
 function quiz(){
@@ -308,7 +313,8 @@ function quiz(){
  const back=currentGame.sourceGroup==='bebsu'?'workbooks':currentGame.subject==='hanja'?'hanja':'home';
  return '<div class="game-area screen studio-area"><div class="activity-head"><button class="back" data-action="'+back+'">잠깐 쉬기</button>'+
    '<span class="activity-title">'+esc(currentGame.title)+(retrying?' · 다시 연습':'')+'</span>'+
-   '<span class="studio-counter">'+(r.index+1)+' / '+r.ids.length+'</span></div>'+
+   '<span class="studio-counter">'+(r.index+1)+' / '+r.ids.length+
+    (!a&&!hintVisible?'<button class="lesson-hint" data-action="thinking-hint" aria-haspopup="dialog">힌트</button>':'')+'</span></div>'+
    '<div class="round-progress studio-progress" aria-label="'+r.ids.length+'문제 중 '+(r.index+1)+'번째"><div class="steps">'+
    r.ids.map((_,i)=>'<span class="step '+(i<r.index?'done':i===r.index?'current':'')+'"></span>').join('')+'</div>'+nativeRoundCue(r)+'</div>'+
    (a?feedback(q,a,r):learningQuestion(q,r))+'</div>';
@@ -355,7 +361,7 @@ function feedback(q,a,r) {
     (resources?'<p class="subject-resource-earned">'+esc(resources)+'</p>':'')+
     '<details class="review-stem"><summary>문제 다시 보기</summary><p>'+esc(q.story)+'</p><p>'+esc(q.prompt)+'</p>'+context+'</details>'+
     '<div class="feedback-actions">'+(!retrying||!a.correct?'<button class="secondary" data-action="retry">다시 풀기</button>':'')+
-    '<button class="secondary" data-action="explain">AI 풀이 듣기</button>'+
+    '<button class="secondary" data-action="explain">풀이 듣기</button>'+
     (q.speak?'<button class="secondary" data-action="pronounce">영어로 듣기</button>':'')+
     '<button class="primary" data-action="next">'+(r.index===r.ids.length-1?'한 판 마치기':'다음 문제')+'</button></div>'+
     '<p class="voice-status" id="voice-status" role="status"></p></section>';
@@ -369,9 +375,47 @@ function teachBackPrompt(){
  if(learningPurpose==='foundation')return '오늘 처음 발견한 것을 하나 골라 내 말로 설명해 볼까?';
  return REFLECTIONS[currentGame.subject];
 }
-function result(){const r=currentRound(),record=Progress.gameProgress(currentGame.id);
-  const independent=r.answers.filter(a=>a.correct && record.records[a.id]?.attempts?.some(t=>t.roundId===r.id&&t.assisted===false&&t.correct)).length;
-  const stars=r.answers.reduce((n,a)=>n+a.earned,0);return `<div class="game-area screen"><section class="panel result"><div class="result-icon" aria-hidden="true">${isBebsuMath()?bebsuCompanion('success'):nativeRewardArt('bloom')}</div><h1 tabindex="-1">${currentLearner().name}, 한 판을 마쳤어요!</h1><p>${r.ids.length}개의 이야기를 끝까지 만났네.</p>${isBaskets()?BasketsUI.renderSummary(Progress.gameProgress(currentGame.id).records,r.ids,esc,{roundId:r.id}):''}<div class="result-stats"><div class="stat"><strong>⭐ +${stars}</strong><span>문제에서 모은 별</span></div><div class="stat"><strong>${independent} / ${r.ids.length}</strong><span>이번에 도움 없이 맞힌 문제</span></div></div><div class="conversation teach-back"><small>내 말로 다시 설명하기</small>${esc(teachBackPrompt())}</div>${currentGame.offline&&!lessonFor(currentGame.id)?`<div class="conversation"><small>화면 밖에서도 놀자!</small>${esc(currentGame.offline)}</div>`:''}<div class="reflection-choices" aria-label="오늘의 발견 돌아보기"><button class="secondary" data-action="reflection" data-reflection="발견">💡 새로 알았어</button><button class="secondary" data-action="reflection" data-reflection="재도전">🌱 다시 해 볼래</button><button class="secondary" data-action="reflection" data-reflection="이야기">💬 이야기했어</button></div>${notice?`<p class="notice" role="status">${esc(notice)}</p>`:''}<button class="primary" data-action="collection">별 선물 고르기</button><button class="text-button" data-action="${currentGame.subject==='hanja'?'hanja':'home'}">${currentGame.subject==='hanja'?'📜 한자 수련관으로 돌아가기':'쉬거나 다른 놀이 고르기'}</button></section></div>`;}
+function result(){
+ const {round,records}=Progress.gameProgress(currentGame.id);
+ if(completedId!==round.id){
+   completedId=round.id;
+   practiced.clear();
+ }
+ return roundRecap({
+   round,records,game:currentGame,who:Progress.learner(),teach:teachBackPrompt(),practiced,notice,esc,
+   offline:!lessonFor(currentGame.id)&&currentGame.offline,
+   extra:isBaskets()?BasketsUI.renderSummary(records,round.ids,esc,{roundId:round.id}):''
+ });
+}
+function rehearse(index){
+ const saved=currentRound();
+ if(view!=='quiz'||!saved?.finished||!saved.ids[index]||!Number.isInteger(index))return;
+ if(roundOwner!==Progress.learner()||saved.id!==completedId)return move('home');
+ replay={id:saved.id,ids:[saved.ids[index]],sourceIndex:index,index:0,answers:[],strategy:'review',finished:false};
+ restartPractice();
+}
+function restartPractice(){
+ stopSound();
+ retrying=true;
+ retryAnswer=null;
+ retryShownAt=Date.now();
+ draftKey='';
+ questionPaneKey='';
+ basketView.questionKey='';
+ render();
+ document.querySelector('main h1')?.focus({preventScroll:true});
+}
+function leavePractice(){
+ const index=replay.sourceIndex;
+ replay=null;
+ if(roundOwner!==Progress.learner()||currentRound()?.id!==completedId)return move('home');
+ retrying=false;
+ retryAnswer=null;
+ stopSound();
+ render();
+ showStampGroup(app,Math.floor(index/5));
+ document.querySelector('.stamp[data-index="'+index+'"]')?.focus({preventScroll:true});
+}
 function collection(){const w=wallet(),tabs=[['rewards','선물 고르기'],['badges','성공 이야기'],['records','놀이 기록']];let content='';if(collectionTab==='rewards'){const items=w.items.filter(item=>(rewardCategory==='all'||item.category===rewardCategory)&&(rewardFilter==='all'||(rewardFilter==='owned'?item.owned:item.canPurchase))),size=pageSize();collectionPage=Math.min(collectionPage,Math.max(0,Math.ceil(items.length/size)-1));content=`<div class="gift-controls"><label for="gift-category">종류<select id="gift-category">${[['all','🎁 전체'],...Rewards.REWARD_CATEGORIES.map(c=>[c.id,c.emoji+' '+c.title])].map(([id,label])=>`<option value="${id}" ${rewardCategory===id?'selected':''}>${esc(label)}</option>`).join('')}</select></label><label for="gift-filter">보기<select id="gift-filter">${[['all','모든 선물'],['affordable','지금 고를 선물'],['owned','내 선물']].map(([id,label])=>`<option value="${id}" ${rewardFilter===id?'selected':''}>${label}</option>`).join('')}</select></label></div><div class="gift-summary"><div class="gift-count" role="status">${items.length}가지${rewardCategory==='all'&&rewardFilter==='all'?' · 원하는 종류를 골라 봐!':''}</div><button class="text-button" data-action="wardrobe">함께하는 선물 ${Object.values(w.look).filter(Boolean).length}</button></div><div class="reward-grid">${items.length?items.slice(collectionPage*size,(collectionPage+1)*size).map(item=>`<article class="reward-card ${item.equipped?'wearing':''}"><div class="reward-symbol" aria-hidden="true">${nativeRewardArt(nativeGiftArt(item))||item.emoji}</div><h2>${esc(item.title)}</h2><p>${esc(item.description|| (item.kind==='family'?'어른과 날짜를 정해서 함께해요.':'요정 친구를 꾸며요.'))}</p><span class="reward-cost">⭐ ${item.cost}</span><button class="primary" data-action="reward" data-reward="${item.id}" ${item.equipped||item.pending||(!item.owned&&w.available<item.cost)?'disabled':''}>${item.owned?(item.equipped?'함께하고 있어':'이 선물 쓰기'):(item.pending?'신청했어요':item.kind==='family'?`별 ${item.cost}개로 신청`:'이 선물 고르기')}</button></article>`).join(''):`<p class="empty gift-empty">${rewardFilter==='owned'?'아직 고른 선물이 없어. 다른 보기에서 마음에 드는 선물을 찾아봐!':'다른 종류를 골라 볼까? 별을 조금씩 모아도 괜찮아.'}</p>`}</div>${items.length?pages(items.length,size,collectionPage,'collection-page'):''}<p class="note">꾸미기 선물은 한 번 고르면 내 선물이야. 바꿔 써도 별은 그대로! 가족 활동은 어른과 의논해요.</p>`;}else if(collectionTab==='badges'){const badges=w.badges,size=window.innerWidth<700?2:4;collectionPage=Math.min(collectionPage,Math.max(0,Math.ceil(badges.length/size)-1));content=`<div class="success-grid">${badges.slice(collectionPage*size,(collectionPage+1)*size).map(b=>`<article class="success-card ${b.unlocked?'':'locked'}"><span aria-hidden="true">${bebsuSuccessBadge(b)}</span><h2>${esc(b.title)}</h2><p>${esc(b.description||b.reason||'배운 과정이 쌓이면 만나요.')}</p><small>${b.unlocked?'내가 해냈어!':'차근차근 만나자'}</small></article>`).join('')}</div>${pages(badges.length,size,collectionPage,'collection-page')}<div class="milestone-strip">${AWARDS.map(a=>`<span class="${w.lifetime>=a.stars?'unlocked':''}">${nativeRewardArt(w.lifetime>=a.stars?(a.stars===30?'sprout':a.stars===100?'bloom':a.stars===250?'star_rainbow':'badge_crown'):'seed')} ${a.name}<small>누적 ${a.stars}</small></span>`).join('')}</div><p class="note">배지는 실제 풀이에서 만나요. 별 개수로 학습 단계를 올리지 않아요.</p>`;}else{const records=overview().games.filter(g=>g.started>0),size=window.innerWidth<700?(window.innerHeight<740?2:4):(window.innerHeight<820?4:5);collectionPage=Math.min(collectionPage,Math.max(0,Math.ceil(records.length/size)-1));content=`<section class="panel records-panel">${records.slice(collectionPage*size,(collectionPage+1)*size).map(r=>{const g=published().find(g=>g.id===r.id);return `<div class="record-row"><span>${esc(g.emoji)} ${esc(g.title)}</span><span>${r.mastered}개의 발견</span><span>⭐ ${r.stars}</span></div>`;}).join('')||'<p class="empty">첫 모험에서 발견을 모아 볼까?</p>'}</section>${pages(records.length,size,collectionPage,'collection-page')}<p class="note">단위 정원의 별도 함께 보여요. 같은 기기·브라우저에서 이어져요.</p>`;}return `<section class="screen collection-screen"><div class="section-top"><h1 tabindex="-1">${currentLearner().name}의 별 보물함</h1><button class="text-button" data-action="parents">가족 신청 확인</button></div>${resourceStrip()}<p class="legacy-star-note">별로 선물을 고르고, 과목별 재료로 마을을 꾸며요.</p><div class="wallet-stats"><div><strong>⭐ ${w.available}</strong><span>쓸 수 있는 별</span></div><div><strong>${w.lifetime}</strong><span>평생 모은 별</span></div><div><strong>${w.spent}</strong><span>선물로 바꾼 별</span></div></div><div class="collection-tabs">${tabs.map(([id,label])=>`<button class="filter" data-action="collection-tab" data-tab="${id}" aria-pressed="${collectionTab===id}">${label}</button>`).join('')}</div>${notice?`<p class="notice" role="status">${esc(notice)}</p>`:''}${content}</section>`;}
 function syncContentVisuals(){
  const room=roomFor({view,subject:currentGame?.subject||'',gameId:currentGame?.id||'',total:currentRound()?.ids?.length||0});
@@ -381,16 +425,37 @@ function syncContentVisuals(){
  if(strip){const img=document.createElement('img');img.className='v45-study-vignette';img.src=contentArt('rooms',room||'commons','./');img.alt=style.name;img.decoding='async';strip.append(img);}
  decorateCountedObjects(app,'./');
 }
-function render(){Rewards.syncRewards(catalog,Progress.learner());CloudSync.scheduleSync();document.body.dataset.learner=Progress.learner();document.body.dataset.view=view;const colors=wallet().look.background?.colors;document.body.style.setProperty('--gift-background',colors?'linear-gradient(145deg,'+colors.join(',')+')':'none');const content=error?`<section class="error"><h1 tabindex="-1">잠깐, 놀이를 확인할게.</h1><p>${esc(error)}</p><button class="primary" data-action="reload">다시 불러오기</button><button class="text-button" data-action="home">배움터로</button></section>`:view==='home'?home():view==='collection'?collection():view==='growth'?growth():view==='workbooks'?workbookHome():view==='hanja'?hanjaHome():quiz();app.innerHTML=header()+`<main class="shell" id="main">${setupNotice?`<div class="storage-warning" role="status">${esc(setupNotice)}</div>`:''}${!Progress.storageAvailable||!Settings.storageAvailable()||!Rewards.rewardStorageAvailable()?'<div class="storage-warning" role="status">지금은 기록이 저장되지 않을 수 있어요. 보호자 안내에서 기록을 내보내 주세요.</div>':''}${view==='collection'||(view==='quiz'&&currentRound()?.finished)?buddy():''}${content}</main>`+footer();motion.update({who:Progress.learner(),mode:buddyMode(),equipped:wallet().equipped,effect:wallet().look.light?.effect||{}});syncContentVisuals();
+function render(){
+ return Progress.withRenderSnapshot(()=>{
+  const previous=renderWallet;
+  try{
+   renderWallet=Rewards.syncRewards(catalog,Progress.learner());
+   paintScreen();
+  }finally{renderWallet=previous;}
+ });
+}
+function paintScreen(){
+ CloudSync.scheduleSync();document.body.dataset.learner=Progress.learner();document.body.dataset.view=view;
+ document.body.toggleAttribute('data-recap',view==='quiz'&&Boolean(currentRound()?.finished));
+ const colors=wallet().look.background?.colors;document.body.style.setProperty('--gift-background',colors?'linear-gradient(145deg,'+colors.join(',')+')':'none');const content=error?`<section class="error"><h1 tabindex="-1">잠깐, 놀이를 확인할게.</h1><p>${esc(error)}</p><button class="primary" data-action="reload">다시 불러오기</button><button class="text-button" data-action="home">배움터로</button></section>`:view==='home'?home():view==='collection'?collection():view==='growth'?growth():view==='workbooks'?workbookHome():view==='hanja'?hanjaHome():quiz();app.innerHTML=header()+`<main class="shell" id="main">${setupNotice?`<div class="storage-warning" role="status">${esc(setupNotice)}</div>`:''}${!Progress.storageAvailable||!Settings.storageAvailable()||!Rewards.rewardStorageAvailable()?'<div class="storage-warning" role="status">지금은 기록이 저장되지 않을 수 있어요. 보호자 안내에서 기록을 내보내 주세요.</div>':''}${view==='collection'?buddy():''}${content}</main>`+footer();motion.update({who:Progress.learner(),mode:buddyMode(),equipped:wallet().equipped,effect:wallet().look.light?.effect||{}});syncContentVisuals();
  if(view==='quiz'&&currentGame){
    const round=currentRound();
    if(round&&!round.finished&&currentQuestion()){
+     if(replay){
+       const label=app.querySelector('.activity-title');
+       if(label)label.textContent=(replay.sourceIndex+1)+'번 연습';
+       const back=app.querySelector('.activity-head .back');
+       if(back){back.dataset.action='end-replay';back.textContent='결과로';}
+       const next=app.querySelector('[data-action="next"]');
+       if(next)next.textContent='결과로 돌아가기';
+     }
      mountLessonPlay(app,currentGame,currentQuestion(),round,retrying?retryAnswer:round.answers[round.index]);
    }
  }
  installQuestionViewport(app,questionPaneKey);requestAnimationFrame(positionMotion);}
-async function launch(id,strategy='adaptive',purpose=''){const entry=published().find(g=>g.id===id);if(!entry||entry.kind!=='quiz')throw new Error('시작할 놀이를 선택해 주세요.');const generation=++loadGeneration;const who=Progress.learner();loading=true;error='';if(!document.querySelector('#main.loading'))render();document.querySelector('#announcer').textContent='놀이를 불러오고 있어요.';try{const game=await loadGame(entry);if(generation!==loadGeneration||who!==Progress.learner())return;companionMessage='';retrying=false;retryAnswer=null;currentGame={...game,title:entry.title,sourceGroup:entry.sourceGroup,gradeBand:entry.gradeBand};roundOwner=who;learningPurpose=purpose;const rec=Growth.recommendation(entry.subject,catalog);const level=rec.canAdvance?rec.suggestedStage:rec.stage;const questionIds=isBaskets()&&strategy!=='review'?Baskets.buildRoundPlan(currentGame,{level,size:currentLearner().roundSize,records:Progress.gameProgress(currentGame.id).records}):undefined;Progress.beginRound(currentGame,{level,strategy,purpose,...(questionIds?{questionIds}:{})});view='quiz';stopSound();render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('main h1')?.focus({preventScroll:true});}catch(e){if(generation===loadGeneration){error=e.message;render();}}finally{if(generation===loadGeneration)loading=false;}return{game:id,view};}
-function answer(response){if(view!=='quiz'||!currentGame)return;if(roundOwner!==Progress.learner()){move('home');return;}let a;if(retrying){if(retryAnswer)return;a=Progress.recordPracticeRetry(currentGame,currentQuestion().id,response,{sessionId:currentRound().id,shownAt:retryShownAt,hinted:true});retryAnswer=a;if(a.correct){const effort=Rewards.recordEffort({who:Progress.learner(),eventId:'retry-'+currentRound().id+'-'+currentQuestion().id,kind:'retry',gameId:currentGame.id,questionId:currentQuestion().id});retryAnswer.effortEarned=effort.earned;}}else{const before=subjectWallet().available;a=Progress.answerQuestion(currentGame,response,isBaskets()?{purpose:currentQuestion().mission.kind==='transfer'?'transfer':'foundation'}:{});if(a){const after=subjectWallet().available;lastResourceGain=Object.fromEntries(Resources.RESOURCE_SUBJECTS.map(s=>[s,Math.max(0,after[s]-before[s])]));}}if(!a)return;companionMessage='';stopSound();render();motion.burst(a.correct?'success':'retry');document.querySelector('#feedback')?.focus({preventScroll:true});document.querySelector('#announcer').textContent=a.correct?'답을 찾았어요. 풀이를 확인해 봐요.':'해설과 함께 알아봐요.';}
+async function launch(id,strategy='adaptive',purpose=''){replay=null;notice='';const entry=published().find(g=>g.id===id);if(!entry||entry.kind!=='quiz')throw new Error('시작할 놀이를 선택해 주세요.');const generation=++loadGeneration;const who=Progress.learner();loading=true;error='';if(!document.querySelector('#main.loading'))render();document.querySelector('#announcer').textContent='놀이를 불러오고 있어요.';try{const game=await loadGame(entry);if(generation!==loadGeneration||who!==Progress.learner())return;companionMessage='';retrying=false;retryAnswer=null;currentGame={...game,title:entry.title,sourceGroup:entry.sourceGroup,gradeBand:entry.gradeBand};roundOwner=who;learningPurpose=purpose;const rec=Growth.recommendation(entry.subject,catalog);const level=rec.canAdvance?rec.suggestedStage:rec.stage;const questionIds=isBaskets()&&strategy!=='review'?Baskets.buildRoundPlan(currentGame,{level,size:currentLearner().roundSize,records:Progress.gameProgress(currentGame.id).records}):undefined;const opened=Progress.beginRound(currentGame,{level,strategy,purpose,...(questionIds?{questionIds}:{})});learningPurpose=opened.purpose||purpose;view='quiz';stopSound();render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('main h1')?.focus({preventScroll:true});}catch(e){if(generation===loadGeneration){error=e.message;render();}}finally{if(generation===loadGeneration)loading=false;}return{game:id,view};}
+function answer(response){if(view!=='quiz'||!currentGame)return;if(roundOwner!==Progress.learner()){move('home');return;}let a;if(retrying){if(retryAnswer)return;a=Progress.recordPracticeRetry(currentGame,currentQuestion().id,response,{sessionId:currentRound().id,shownAt:retryShownAt,hinted:true});retryAnswer=a;if(a.correct&&replay)practiced.add(replay.sourceIndex);
+ if(a.correct&&!replay){const effort=Rewards.recordEffort({who:Progress.learner(),eventId:'retry-'+currentRound().id+'-'+currentQuestion().id,kind:'retry',gameId:currentGame.id,questionId:currentQuestion().id});retryAnswer.effortEarned=effort.earned;}}else{const before=subjectWallet().available;a=Progress.answerQuestion(currentGame,response,isBaskets()?{purpose:currentQuestion().mission.kind==='transfer'?'transfer':'foundation'}:{});if(a){const after=subjectWallet().available;lastResourceGain=Object.fromEntries(Resources.RESOURCE_SUBJECTS.map(s=>[s,Math.max(0,after[s]-before[s])]));}}if(!a)return;companionMessage='';stopSound();render();motion.burst(a.correct?'success':'retry');document.querySelector('#feedback')?.focus({preventScroll:true});document.querySelector('#announcer').textContent=a.correct?'답을 찾았어요. 풀이를 확인해 봐요.':'해설과 함께 알아봐요.';}
 function speak(mode='question'){
  const q=currentQuestion(),round=currentRound();
  if(!q||!round)return;
@@ -490,15 +555,28 @@ function openImage(kind){
  dialog.className='overlay image-overlay';dialog.id='modal';
  dialog.innerHTML=`<section class="dialog image-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title">${esc(q.title)} · ${label}</h2><button class="close" data-action="close" aria-label="이미지 닫기">×</button></div><div class="image-tools"><button class="secondary" data-action="image-size" aria-pressed="false">원본 크기로 보기</button><span id="image-help">화면에 맞춘 그림이에요.</span></div><div class="image-scroll" tabindex="0" role="region" aria-label="${label} 그림" aria-describedby="image-help"><img src="${path}" alt="${esc(q.title)} ${label} 그림"></div><nav class="scan-pager" aria-label="원본 그림 조각 넘기기" hidden><button class="secondary" data-scan-step="-1">← 이전</button><output></output><button class="secondary" data-scan-step="1">다음 →</button></nav></section>`;
  document.body.append(dialog);app.inert=true;document.body.style.overflow='hidden';
- closeScan=mountScanViewer(dialog);dialog.querySelector('.close').focus();
+ const round=currentRound();
+ const phase=round?.answers?.[round.index]?'review':'solve';
+ closeScan=mountScanViewer(dialog,[questionPaneKey,kind,phase].join(':'));dialog.querySelector('.close').focus();
 }
 function wardrobe(){const w=wallet();return `<div class="parent-text gift-wardrobe">${Rewards.REWARD_CATEGORIES.filter(c=>c.id!=='family').map(c=>{const item=w.look[c.id];return `<div class="wardrobe-row"><div><small>${c.emoji} ${c.title}</small><p>${item?`${nativeRewardArt(nativeGiftArt(item))||item.emoji} ${esc(item.title)}`:'기본 모습'}</p></div>${item?`<button class="secondary" data-action="gift-remove" data-category="${c.id}">빼기</button>`:''}</div>`;}).join('')}<p class="note">종류마다 하나씩 함께 써요. 빼도 내 선물에 남고, 다시 쓰면 무료예요.</p></div>`;}
 function familyRequests(){return `<section id="family-requests"><h3>함께하기 신청</h3>${['tae','se'].map(who=>{const requests=Rewards.wallet(catalog,who).requests.filter(r=>r.completedAt===undefined);return requests.map(r=>`<div class="family-request"><p>${nativeRewardArt('heart')} ${Progress.LEARNERS[who].name} · ${esc(Rewards.REWARD_ITEMS.find(i=>i.id===r.rewardId).title)}</p><button class="secondary" data-action="family-complete" data-request="${r.id}" data-profile="${who}">보호자: 함께했어요</button></div>`).join('');}).join('')||'<p class="note">아직 신청한 가족 활동이 없어요.</p>'}<p class="note">아이와 날짜를 정하고 실제 함께한 뒤 완료해 주세요.</p></section>`;}
 function closeModal(){closeScan?.();closeScan=null;document.querySelector('#modal')?.remove();app.inert=false;document.body.style.overflow='';modal=null;(lastFocus?.isConnected?lastFocus:document.querySelector('#app button'))?.focus({preventScroll:true});}
 function download(){const blob=new Blob([JSON.stringify({...Progress.exportRecords(),familySettings:Settings.getSettings(),rewards:Rewards.exportRewards(),village:VillageState.loadVillage(),growthGoals:Progression.exportGoals(),relationships:RelationshipState.exportRelationships(),ecology:EcologyState.exportEcology(),resources:Resources.exportResources(),career:Careers.exportCareer(),playBalance:PlayBalance.loadBalance()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sparkle-learning-records-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+document.addEventListener('toggle',e=>{
+ const shelf=e.target;
+ if(!shelf.matches?.('.recall-shelf[open]')||!shelf.isConnected||view!=='home')return;
+ const who=Progress.learner();
+ if(shelf.dataset.recall!==who)return move('home');
+ shelf.querySelector('.recall-list').innerHTML=Progress.withRenderSnapshot(()=>renderReviewShelf(published(),who,filter,esc));
+},true);
 document.addEventListener('click',async e=>{
  const external=e.target.closest('[data-external]');if(external){stopSound();Progress.selectLearner(Progress.learner());return;}
  const target=e.target.closest('[data-action]');if(!target)return;
+ const action=target.dataset.action;
+ if(action==='rehearse')return rehearse(Number(target.dataset.index));
+ if(replay&&(action==='end-replay'||action==='next'))return leavePractice();
+ if(action==='retry')return restartPractice();
  if(target.dataset.action.startsWith('basket-')||(target.dataset.action==='buddy-help'&&view==='quiz'&&isBaskets())){
   if(view!=='quiz'||!isBaskets()||roundOwner!==Progress.learner())return;
   const r=currentRound(),q=currentQuestion();if(!r||r.finished||!q||(r.answers[r.index]&&!retrying)||retryAnswer)return;
@@ -524,9 +602,19 @@ document.addEventListener('click',async e=>{
   const r=currentRound(),q=currentQuestion();
   if(view!=='quiz'||roundOwner!==Progress.learner()||!r||r.finished||!q||(r.answers[r.index]&&!retrying)||retryAnswer)return;
   if(target.dataset.action==='cue-transcript'&&!q.cue)return;
-  if(!retrying&&!Progress.markHint(currentGame.id))return;
+  if(!retrying&&!r.hinted&&!Progress.markHint(currentGame.id))return;
   if(target.dataset.action==='thinking-hint'){
-   hintVisible=true;render();focusQuestionControl(document.getElementById('thinking-hint'));return;
+   if(target.getAttribute('aria-busy')==='true')return;
+   target.setAttribute('aria-busy','true');
+   stopSound();
+   const stillHere=()=>target.isConnected&&roundOwner===Progress.learner()&&currentQuestion()?.id===q.id;
+   try{
+    const {showStepHints}=await import('./platform/step-hints.js?v=54');
+    if(stillHere())showStepHints(target,q,currentGame);
+   }catch{
+    if(stillHere()){hintVisible=true;render();focusQuestionControl(document.getElementById('thinking-hint'));}
+   }finally{target.removeAttribute('aria-busy');}
+   return;
   }
   if(target.dataset.action==='cue-transcript'){
    transcriptVisible=true;render();focusQuestionControl(document.getElementById('cue-transcript'));return;
@@ -539,7 +627,7 @@ document.addEventListener('click',async e=>{
    speakNarration([{text,lang}],{onStatus:narrationStatus});
  }updateActivity(q,d);const focusSelector=target.dataset.action==='activity-digit'?`[data-action="activity-digit"][data-index="${target.dataset.index}"]`:target.dataset.action==='activity-left'?'[data-action="activity-right"]':target.dataset.action==='activity-right'?'[data-action="activity-left"]':target.dataset.action==='activity-remember'?'[data-action="activity-tile"]':target.dataset.action==='activity-tile'?(ActivityUI.ready(q,d)?'[data-action="activity-submit"]':'[data-action="activity-tile"]:not([disabled])'):`[data-action="${target.dataset.action}"]`;const preferred=document.querySelector(focusSelector);focusQuestionControl(preferred&&!preferred.disabled?preferred:document.querySelector('.activity button:not([disabled])'));return;}
 
- switch(target.dataset.action){case'wardrobe':openModal('wardrobe');break;case'gift-remove':Rewards.unequipCategory(target.dataset.category);render();app.inert=true;document.querySelector('.gift-wardrobe').outerHTML=wardrobe();document.querySelector('#modal .close')?.focus();break;case'image-open':openImage(target.dataset.imageKind);break;case'workbooks':move('workbooks');break;case'hanja':move('hanja');break;case'hanja-grade':if(hanjaBands.includes(target.dataset.band)){hanjaGrades[Progress.learner()]=target.dataset.band;hanjaShown.clear();render();}break;case'hanja-flip':{const key=target.dataset.glyph;if(key&&key.length<=4){if(hanjaShown.has(key))hanjaShown.delete(key);else hanjaShown.add(key);render();}break;}case'suggested-grade':if(Progress.workbookSuggestion(bookGrades[Progress.learner()])?.next===target.dataset.grade){bookGrades[Progress.learner()]=target.dataset.grade;render();}break;case'buddy-help':{const q=currentQuestion();if(view==='quiz'&&q&&!retrying)Progress.markHint(currentGame.id);companionMessage=view==='quiz'&&q?(Progress.learner()==='se'?'같이 듣고, 하나씩 살펴보자.':q.interaction?.type==='build'?'하나씩 담으며 수를 세어 보자.':q.visual?.kind==='fraction'?'전체와 색칠한 부분을 따로 세어 보자.':q.visual?.kind==='counters'?'그림의 처음 수와 달라지는 수를 하나씩 세어 보자.':'이야기에서 물어본 것을 찾고 보기를 비교해 보자.'):(Progress.learner()==='se'?'세희야, 나는 네 연보라 달 요정이야!':'태희야, 나는 네 분홍 별 요정이야!');render();if(q&&view==='quiz')speak();motion.burst('welcome');break;}case'collection-page':collectionPage=Math.max(0,collectionPage+Number(target.dataset.direction));render();break;case'collection-tab':collectionTab=target.dataset.tab;collectionPage=0;notice='';render();break;case'growth-subject':growthSubject=target.dataset.subject;render();break;case'growth-goal':Progression.setGoal(target.dataset.goal);companionMessage='내가 고른 성장 방향을 기억했어. 배움의 난이도는 실제 풀이 기록으로 맞출게!';render();motion.burst('welcome');break;case'growth-evidence':openModal('evidence');break;case'reward':{const id=target.dataset.reward,w=wallet(),item=w.items.find(i=>i.id===id);if(!item)break;try{if(item.owned){Rewards.equipReward(id);notice='요정이 내가 고른 선물과 함께해!';}else{if(item.kind==='cosmetic'&&!PlayBalance.checkPlay(Progress.learner()).allowed)throw Error('새로운 문제를 하나 만나고 다시 놀러 와요!');const result=Rewards.purchaseReward(id,catalog);if(item.kind==='cosmetic'&&result.ok&&!result.duplicate)PlayBalance.recordPlay(Progress.learner());notice=result.ok?(item.kind==='family'?'함께하기를 신청했어. 어른과 날짜를 정해 보자!':'내가 고른 선물이 요정에게 도착했어!'):result.reason==='storage-unavailable'?'기록을 저장할 수 없어. 보호자와 저장 공간을 확인해 보자.':result.reason==='balance-changed'?'별 기록이 바뀌었어. 다시 확인해 보자.':'별을 조금씩 더 모아 보자.';}companionMessage=notice;document.querySelector('#announcer').textContent=notice;notice='';render();motion.burst('reward');}catch(err){companionMessage=err.message;document.querySelector('#announcer').textContent=err.message;notice='';render();}break;}case'family-complete':Rewards.completeFamilyReward(target.dataset.request,target.dataset.profile);document.querySelector('#family-requests').outerHTML=familyRequests();render();app.inert=true;document.querySelector('#modal .close')?.focus();break;case'retry':retrying=true;retryAnswer=null;retryShownAt=Date.now();draftKey='';companionMessage=Progress.learner()==='se'?'이번에는 네가 다시 골라 볼까?':'풀이에서 찾은 방법으로 다시 연습해 보자.';render();break;case'reflection':{const r=currentRound();Rewards.recordEffort({who:Progress.learner(),eventId:'reflection-'+r.id,kind:'reflection',gameId:currentGame.id,roundId:r.id});notice='오늘의 발견을 나눴어. 네 이야기도 소중해!';companionMessage=target.dataset.reflection==='재도전'?'다시 해 보고 싶은 마음도 소중해. 쉬었다가 만나자.':'네 이야기를 어른에게 들려줘. 함께 기억하자!';render();break;}case'home':if(view==='home'){showAll=false;modeFilter='all';filter='all';}move('home');break;case'collection':move('collection');break;case'growth':move('growth');break;case'all-games':
+ switch(target.dataset.action){case'wardrobe':openModal('wardrobe');break;case'gift-remove':Rewards.unequipCategory(target.dataset.category);render();app.inert=true;document.querySelector('.gift-wardrobe').outerHTML=wardrobe();document.querySelector('#modal .close')?.focus();break;case'image-open':openImage(target.dataset.imageKind);break;case'workbooks':move('workbooks');break;case'hanja':move('hanja');break;case'hanja-grade':if(hanjaBands.includes(target.dataset.band)){hanjaGrades[Progress.learner()]=target.dataset.band;hanjaShown.clear();render();}break;case'hanja-flip':{const key=target.dataset.glyph;if(key&&key.length<=4){if(hanjaShown.has(key))hanjaShown.delete(key);else hanjaShown.add(key);render();}break;}case'suggested-grade':if(Progress.workbookSuggestion(bookGrades[Progress.learner()])?.next===target.dataset.grade){bookGrades[Progress.learner()]=target.dataset.grade;render();}break;case'buddy-help':{const q=currentQuestion();if(view==='quiz'&&q&&!retrying)Progress.markHint(currentGame.id);companionMessage=view==='quiz'&&q?(Progress.learner()==='se'?'같이 듣고, 하나씩 살펴보자.':q.interaction?.type==='build'?'하나씩 담으며 수를 세어 보자.':q.visual?.kind==='fraction'?'전체와 색칠한 부분을 따로 세어 보자.':q.visual?.kind==='counters'?'그림의 처음 수와 달라지는 수를 하나씩 세어 보자.':'이야기에서 물어본 것을 찾고 보기를 비교해 보자.'):(Progress.learner()==='se'?'세희야, 나는 네 연보라 달 요정이야!':'태희야, 나는 네 분홍 별 요정이야!');render();if(q&&view==='quiz')speak();motion.burst('welcome');break;}case'collection-page':collectionPage=Math.max(0,collectionPage+Number(target.dataset.direction));render();break;case'collection-tab':collectionTab=target.dataset.tab;collectionPage=0;notice='';render();break;case'growth-subject':growthSubject=target.dataset.subject;render();break;case'growth-goal':Progression.setGoal(target.dataset.goal);companionMessage='내가 고른 성장 방향을 기억했어. 배움의 난이도는 실제 풀이 기록으로 맞출게!';render();motion.burst('welcome');break;case'growth-evidence':openModal('evidence');break;case'reward':{const id=target.dataset.reward,w=wallet(),item=w.items.find(i=>i.id===id);if(!item)break;try{if(item.owned){Rewards.equipReward(id);notice='요정이 내가 고른 선물과 함께해!';}else{if(item.kind==='cosmetic'&&!PlayBalance.checkPlay(Progress.learner()).allowed)throw Error('새로운 문제를 하나 만나고 다시 놀러 와요!');const result=Rewards.purchaseReward(id,catalog);if(item.kind==='cosmetic'&&result.ok&&!result.duplicate)PlayBalance.recordPlay(Progress.learner());notice=result.ok?(item.kind==='family'?'함께하기를 신청했어. 어른과 날짜를 정해 보자!':'내가 고른 선물이 요정에게 도착했어!'):result.reason==='storage-unavailable'?'기록을 저장할 수 없어. 보호자와 저장 공간을 확인해 보자.':result.reason==='balance-changed'?'별 기록이 바뀌었어. 다시 확인해 보자.':'별을 조금씩 더 모아 보자.';}companionMessage=notice;document.querySelector('#announcer').textContent=notice;notice='';render();motion.burst('reward');}catch(err){companionMessage=err.message;document.querySelector('#announcer').textContent=err.message;notice='';render();}break;}case'family-complete':Rewards.completeFamilyReward(target.dataset.request,target.dataset.profile);document.querySelector('#family-requests').outerHTML=familyRequests();render();app.inert=true;document.querySelector('#modal .close')?.focus();break;case'reflection':{const r=currentRound();Rewards.recordEffort({who:Progress.learner(),eventId:'reflection-'+r.id,kind:'reflection',gameId:currentGame.id,roundId:r.id});notice='오늘의 발견을 나눴어. 네 이야기도 소중해!';companionMessage=target.dataset.reflection==='재도전'?'다시 해 보고 싶은 마음도 소중해. 쉬었다가 만나자.':'네 이야기를 어른에게 들려줘. 함께 기억하자!';render();break;}case'home':if(view==='home'){showAll=false;modeFilter='all';filter='all';}move('home');break;case'collection':move('collection');break;case'growth':move('growth');break;case'all-games':
    showAll=!showAll;modeFilter='all';render();window.scrollTo({top:0,behavior:'instant'});
    document.querySelector('.library-home h1')?.focus({preventScroll:true});break;case'stage':{const subject=target.dataset.subject,stage=Number(target.dataset.stage);Growth.setStage(subject,stage);const entry=published().find(g=>g.growth&&g.subject===subject&&g.stage===stage);if(entry)void launch(entry.id);break;}case'filter':if(target.dataset.subject==='hanja'){move('hanja');break;}filter=target.dataset.subject;modeFilter='all';render();
    document.querySelector('.shelf-subject [aria-pressed=true]')?.focus({preventScroll:true});break;case'play':void launch(target.dataset.game,target.dataset.strategy||'adaptive',target.dataset.purpose||'');break;case'mark-count':{
@@ -548,7 +636,9 @@ document.addEventListener('click',async e=>{
    target.setAttribute('aria-pressed',String(countedObjects.has(token)));break;
  }case'show-choices':choicesVisible=true;render();focusQuestionControl(document.querySelector('.answer'));break;case'answer':selectChoice(target);break;case'confirm-choice':if(selectedChoice!==null&&(!currentRound()?.answers[currentRound().index]||retrying))answer(selectedChoice);break;case'next':if(roundOwner!==Progress.learner()){move(currentGame?.subject==='hanja'?'hanja':'home');break;}if(currentGame){companionMessage='';retrying=false;retryAnswer=null;lastResourceGain=null;stopSound();Progress.nextQuestion(currentGame.id,currentGame);render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('main h1')?.focus({preventScroll:true});}break;case'profiles':openModal('profiles');break;case'parents':cloudMessage='';openModal('parents');break;case'cloud-pair':{if(cloudBusy)break;const code=document.querySelector('#cloud-family-code')?.value||'';cloudBusy=true;target.disabled=true;try{await CloudSync.pairFamily(code);const synced=await CloudSync.syncNow();cloudMessage=synced.uploaded||synced.downloaded?'가족 기록과 이 기기 기록을 합쳤어요.':'가족 마법마을에 연결했어요.';Rewards.syncRewards(catalog,Progress.learner());render();app.inert=true;}catch(err){cloudMessage=err.message;}finally{cloudBusy=false;refreshParentDashboard();}break;}case'cloud-sync':{if(cloudBusy)break;cloudBusy=true;try{const synced=await CloudSync.syncNow();cloudMessage=synced.uploaded||synced.downloaded?'기기 기록을 안전하게 합쳤어요.':'이미 최신 기록이에요.';Rewards.syncRewards(catalog,Progress.learner());render();app.inert=true;}catch(err){cloudMessage=err.message;}finally{cloudBusy=false;refreshParentDashboard();}break;}case'cloud-unpair':{if(cloudBusy)break;cloudBusy=true;try{CloudSync.unpairFamily();cloudMessage='이 기기의 가족 연결을 해제했어요. 이 기기의 학습 기록은 그대로 남아 있어요.';}catch(err){cloudMessage=err.message;}finally{cloudBusy=false;refreshParentDashboard();}break;}case'parent-dashboard-profile':if(Object.hasOwn(Progress.LEARNERS,target.dataset.profile)){parentDashboardWho=target.dataset.profile;refreshParentDashboard();document.querySelector(`[data-action="parent-dashboard-profile"][data-profile="${parentDashboardWho}"]`)?.focus({preventScroll:true});}break;case'parent-guide':closeModal();openModal('parent-guide');break;case'parent-dashboard':closeModal();openModal('parents');break;case'close':closeModal();break;case'select-profile':hanjaShown.clear();Progress.selectLearner(target.dataset.profile);showAll=false;filter='all';modeFilter='all';collectionPage=0;rewardCategory='all';rewardFilter='all';closeModal();move('home');break;case'read':speak();break;case'pronounce':speak('answer');break;case'cue':speak('cue');break;case'explain':speak('explain');break;case'export':download();break;case'import':document.querySelector('#import-file').click();break;case'reload':location.reload();break;}
 });
-document.addEventListener('change',async e=>{if(['gift-category','gift-filter'].includes(e.target.id)){const id=e.target.id,value=e.target.value;if(id==='gift-category')rewardCategory=value;else rewardFilter=value;collectionPage=0;render();document.getElementById(id)?.focus({preventScroll:true});return;}if(e.target.id==='grade-select'){if(BOOK_GRADES.some(([id])=>id===e.target.value)){bookGrades[Progress.learner()]=e.target.value;render();document.querySelector('#grade-select')?.focus({preventScroll:true});}return;}if(e.target.id==='mode-select'){modeFilter=e.target.value;render();document.querySelector('#mode-select')?.focus({preventScroll:true});return;}if(e.target.id!=='import-file'||!e.target.files[0])return;const status=document.querySelector('#import-status');try{if(e.target.files[0].size>10000000)throw new Error('파일이 너무 커요. 배움터에서 내보낸 10MB 이하 기록을 선택해 주세요.');const raw=JSON.parse(await e.target.files[0].text());const family=raw.familySettings?Settings.validateSettings(raw.familySettings):null;const balance=raw.playBalance?PlayBalance.validateBalance(raw.playBalance):null;Progress.importRecords(raw);if(raw.rewards)Rewards.importRewards(raw.rewards);if(family)Settings.saveSettings(family);if(raw.village)VillageState.saveVillage(VillageState.mergeVillage(VillageState.loadVillage(),raw.village));if(raw.growthGoals)Progression.importGoals(raw.growthGoals);if(raw.relationships)RelationshipState.importRelationships(raw.relationships);if(raw.ecology)EcologyState.importEcology(raw.ecology);if(raw.resources)Resources.importResources(raw.resources);if(raw.career)Careers.importCareer(raw.career);if(balance)PlayBalance.importBalance(balance);render();app.inert=Boolean(modal);const freshStatus=document.querySelector("#import-status");if(freshStatus?.isConnected)freshStatus.textContent='기록을 합쳤어요. 원래 모은 별도 그대로예요.';}catch(error){if(status?.isConnected)status.textContent='가져오지 못했어요. '+(error instanceof SyntaxError?'올바른 JSON 기록 파일을 골라 주세요.':error.message);}e.target.value='';});
+document.addEventListener('change',async e=>{
+ if(e.target.id==='recap-range')return showStampGroup(app,e.target.selectedIndex);
+ if(['gift-category','gift-filter'].includes(e.target.id)){const id=e.target.id,value=e.target.value;if(id==='gift-category')rewardCategory=value;else rewardFilter=value;collectionPage=0;render();document.getElementById(id)?.focus({preventScroll:true});return;}if(e.target.id==='grade-select'){if(BOOK_GRADES.some(([id])=>id===e.target.value)){bookGrades[Progress.learner()]=e.target.value;render();document.querySelector('#grade-select')?.focus({preventScroll:true});}return;}if(e.target.id==='mode-select'){modeFilter=e.target.value;render();document.querySelector('#mode-select')?.focus({preventScroll:true});return;}if(e.target.id!=='import-file'||!e.target.files[0])return;const status=document.querySelector('#import-status');try{if(e.target.files[0].size>10000000)throw new Error('파일이 너무 커요. 배움터에서 내보낸 10MB 이하 기록을 선택해 주세요.');const raw=JSON.parse(await e.target.files[0].text());const family=raw.familySettings?Settings.validateSettings(raw.familySettings):null;const balance=raw.playBalance?PlayBalance.validateBalance(raw.playBalance):null;Progress.importRecords(raw);if(raw.rewards)Rewards.importRewards(raw.rewards);if(family)Settings.saveSettings(family);if(raw.village)VillageState.saveVillage(VillageState.mergeVillage(VillageState.loadVillage(),raw.village));if(raw.growthGoals)Progression.importGoals(raw.growthGoals);if(raw.relationships)RelationshipState.importRelationships(raw.relationships);if(raw.ecology)EcologyState.importEcology(raw.ecology);if(raw.resources)Resources.importResources(raw.resources);if(raw.career)Careers.importCareer(raw.career);if(balance)PlayBalance.importBalance(balance);render();app.inert=Boolean(modal);const freshStatus=document.querySelector("#import-status");if(freshStatus?.isConnected)freshStatus.textContent='기록을 합쳤어요. 원래 모은 별도 그대로예요.';}catch(error){if(status?.isConnected)status.textContent='가져오지 못했어요. '+(error instanceof SyntaxError?'올바른 JSON 기록 파일을 골라 주세요.':error.message);}e.target.value='';});
 document.addEventListener('keydown',e=>{
  if(!modal){
    const q=view==='quiz'?currentQuestion():null,r=q&&currentRound();

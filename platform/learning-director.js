@@ -1,7 +1,7 @@
 import * as Progress from './progress.js';
 import * as Growth from './growth.js';
 import * as IRT from './irt.js';
-import * as Retrieval from './retrieval.js?v=parent-v14-20261015';
+import * as Retrieval from './retrieval.js?v=54';
 import * as MemoryModel from './memory-model.js?v=parent-v14-20261015';
 
 const SUBJECTS=['math','korean','english','hanja'];
@@ -20,8 +20,12 @@ function compatible(entry,subject,stage){
 }
 function dueStats(entry,who,now,factor=1){
  const records=Progress.gameProgress(entry.id,who).records;
- const due=(entry.questionIds||[]).filter(id=>Retrieval.isReviewDue(records[id],now,{factor}));
- return {count:due.length,ids:due};
+ let count=0,priority=0;
+ for(const record of Object.values(records)){
+  const status=Retrieval.reviewStatus(record,now,{factor});
+  if(status.due){count++;priority=Math.max(priority,status.priority);}
+ }
+ return {count,priority};
 }
 function skillMatch(entry,skill){
  if(!skill)return 0;
@@ -41,7 +45,7 @@ function subjectState(catalog,who,subject,now,profile){
   if(next&&!games.some(e=>e.id===next.id))games.push(next);
  }
  const due=games.map(entry=>({entry,...dueStats(entry,who,now,memory.factor)})).filter(x=>x.count>0)
-   .sort((a,b)=>b.count-a.count||Progress.gameProgress(a.entry.id,who).lastPlayed-Progress.gameProgress(b.entry.id,who).lastPlayed||a.entry.id.localeCompare(b.entry.id));
+   .sort((a,b)=>b.priority-a.priority||b.count-a.count||Progress.gameProgress(a.entry.id,who).lastPlayed-Progress.gameProgress(b.entry.id,who).lastPlayed||a.entry.id.localeCompare(b.entry.id));
  return {subject,stage,rec,focus,games,due,memory};
 }
 const mission=(order,kind,entry,strategy,reason,skill='')=>({
@@ -56,11 +60,11 @@ export function plan(catalog,{who=Progress.learner(),now=Date.now(),preferredSub
  const states=SUBJECTS.map(subject=>subjectState(catalog,who,subject,now,profile));
  const used=new Set(),missions=[];
 
- // 1) Retrieval first: revisit an independently attempted item only when it is wrong or spaced by >=2 days.
+ // 1) Prefer recent errors and assisted answers before scheduled recall.
  const review=states.flatMap(s=>s.due.map(d=>({state:s,...d})))
-   .sort((a,b)=>b.count-a.count||Number(b.state.subject===preferredSubject)-Number(a.state.subject===preferredSubject)||a.entry.id.localeCompare(b.entry.id))[0];
+   .sort((a,b)=>b.priority-a.priority||b.count-a.count||Number(b.state.subject===preferredSubject)-Number(a.state.subject===preferredSubject)||a.entry.id.localeCompare(b.entry.id))[0];
  if(review){
-  const reason=review.count===1?'전에 만난 문제를 힌트 없이 다시 떠올려 봐요.':
+  const reason=review.priority===3?'지난번에 헷갈린 문제부터 한 번 더 풀어 봐요.':review.priority===2?'힌트를 보며 푼 문제를 이번에는 스스로 떠올려 봐요.':review.count===1?'전에 만난 문제를 힌트 없이 다시 떠올려 봐요.':
     '전에 만난 문제 '+review.count+'개가 다시 떠올릴 때가 되었어요.';
   missions.push(mission(1,'review',review.entry,'review',reason,review.state.focus?.skill||''));
   used.add(review.entry.id);

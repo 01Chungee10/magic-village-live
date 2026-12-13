@@ -10,7 +10,7 @@ import {gardenSnapshot,mutateGarden} from './garden-state.js';
 import * as Rewards from '../platform/rewards.js';
 import * as Settings from '../platform/settings.js';
 import {recommendVillageRoutes} from '../platform/village-adaptive.js';
-import * as LearningDirector from '../platform/learning-director.js?v=irt-v37-20261031';
+import * as LearningDirector from '../platform/learning-director.js?v=54';
 import {retainedMemoryMoment} from '../platform/learning-moments.js?v=relationship-v18-20261015';
 import {preparePlayableGame} from '../platform/catalog.js';
 import {loadLearningData} from '../platform/learning-data.js';
