@@ -6,7 +6,7 @@ let loadingCoach;
 
 function coach() {
   if (!loadingCoach) {
-    loadingCoach = import('./platform/growth-coach.js').then(module => {
+    loadingCoach = import('./platform/growth-coach.js?v=53b').then(module => {
       availableCoach = module.growthChallenge;
       return availableCoach;
     }).catch(() => {
@@ -57,7 +57,23 @@ function openChallenge(trigger, challenge, next, owner) {
   function ask() {
     title.textContent = challenge.prompt;
     body.replaceChildren();
-    if (challenge.context) body.append(make('p', 'skill-context', challenge.context));
+    if (challenge.counters) {
+      const tray = make('div', 'skill-fruit');
+      tray.setAttribute('role','group');
+      tray.setAttribute('aria-label','과일을 누르면 표시하고, 다시 누르면 표시를 지워요.');
+      challenge.counters.forEach((fruit,index) => {
+        const counter = action('fruit-counter',fruit, () => {
+          const marked = counter.getAttribute('aria-pressed') === 'true';
+          counter.setAttribute('aria-pressed',String(!marked));
+        });
+        counter.setAttribute('aria-label', (index+1)+'번째 과일');
+        counter.setAttribute('aria-pressed','false');
+        tray.append(counter);
+      });
+      body.append(tray);
+    } else if (challenge.context) {
+      body.append(make('p', 'skill-context', challenge.context));
+    }
     body.append(title);
     const short = challenge.choices.every(label => [...label].length <= 5);
     const choices = make('div', short ? 'skill-choices short' : 'skill-choices');

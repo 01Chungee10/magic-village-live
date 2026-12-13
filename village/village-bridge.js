@@ -125,7 +125,7 @@ export function createVillageHost(emit) {
       // Only the browser UI receives this callback. The JSON for Unity and
       // the question shown before grading contain no practice answer keys.
       getPractice: item.problemImage ? undefined : async () => {
-        const {growthChallenge} = await import('../platform/growth-coach.js');
+        const {growthChallenge} = await import('../platform/growth-coach.js?v=53b');
         return growthChallenge(item, game.id, answer, game.questions);
       },
       reviewNarration: [answerText(item),...(item.explanation ?? [])],

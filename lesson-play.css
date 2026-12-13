@@ -355,3 +355,8 @@ html.quiz-active #app .lesson-play .basket-feedback-actions .secondary {
 }
 
 html.quiz-active #app .lesson-play h1[tabindex="-1"]:focus {outline:none}
+
+.skill-practice .skill-fruit{display:flex;flex-wrap:wrap;gap:6px;margin-block:10px}
+dialog.skill-practice .fruit-counter{position:relative;font:24px/1 system-ui;width:46px;min-height:46px;padding:2px;border-radius:14px}
+dialog.skill-practice .fruit-counter[aria-pressed=true]{background:#d7f5e5;border-color:#3e8566}
+.fruit-counter[aria-pressed=true]::after{content:"✓";position:absolute;bottom:-2px;right:-1px;background:#256b4e;color:white;border-radius:100%;width:19px;line-height:19px;font-size:14px}

@@ -1569,7 +1569,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
       practiceStyles = new Promise((resolve,reject) => {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = new URL('../lesson-play.css?v=53', import.meta.url).href;
+        link.href = new URL('../lesson-play.css?v=53b', import.meta.url).href;
         link.onload = resolve;
         link.onerror = () => {link.remove();practiceStyles = null;reject(new Error('Practice styles unavailable'));};
         document.head.append(link);
@@ -1581,7 +1581,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     if (typeof result.getPractice !== 'function') return;
     try {
       const [challenge, lesson] = await Promise.all([
-        result.getPractice(), import('../lesson-play.js?v=53'), loadPracticeStyles()
+        result.getPractice(), import('../lesson-play.js?v=53b'), loadPracticeStyles()
       ]);
       if (challenge && phase === 'feedback' && next.isConnected) {
         lesson.addPracticeAction(next, challenge, ui.dialog, stopVoice);

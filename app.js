@@ -1,4 +1,4 @@
-import {mountLessonPlay} from './lesson-play.js?v=53';
+import {mountLessonPlay} from './lesson-play.js?v=53b';
 import {loadLearningData} from './platform/learning-data.js';
 import {installQuestionViewport,revealQuestionControl} from './question-viewport.js';
 import {mountScanViewer} from './scan-viewer.js';

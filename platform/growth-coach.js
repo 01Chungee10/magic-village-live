@@ -150,10 +150,11 @@ function challenge(q, gameId, supported) {
 }
 
 function countFruit(n) {
-  const fruit = ['🍒','🍐','🍎','🍓'][n%4];
-  return amount(Array(n).fill(fruit).join(' '),'그림은 모두 몇 개일까요?',n,'개',
-    '그림 한 개에 손가락 하나씩 짚으면 ' + n + '개예요.',
-    x => x<n ? '아직 짚지 않은 그림이 ' + (n-x) + '개 있어요.' : '같은 그림을 두 번 세지 않게 왼쪽부터 짚어요.', [n-1,n+1]);
+  const fruit = ['🍊','🍐','🍎','🍓'][n%4];
+  const item = amount(Array(n).fill(fruit).join(' '), '과일을 하나씩 짚어 봐요. 모두 몇 개일까요?', n, '개',
+    '과일 하나에 손가락 한 번씩! 마지막에 말한 수가 ' + n + '이에요.',
+    x => x<n ? '고른 수보다 과일이 ' + (n-x) + '개 더 있어요. 표시를 지우고 다시 세어 봐요.' : '표시한 과일은 건너뛰고 왼쪽부터 하나씩 짚어 보세요.', [n-1,n+1]);
+  return {...item, counters: Array(n).fill(fruit)};
 }
 
 function clock(hour) {
