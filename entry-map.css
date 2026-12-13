@@ -1,4 +1,4 @@
-@font-face{font-family:Jua;src:url('./assets/atlas/title.woff2?v=54') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Jua;src:url('./assets/atlas/title.woff2?v=55') format('woff2');font-weight:400;font-display:swap}
 *{box-sizing:border-box}
 body{margin:0;background:#161330;color:#fff9f0;font:400 18px/1.3 Jua,system-ui,sans-serif;word-break:keep-all}
 a,button{color:inherit;font:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -107,4 +107,23 @@ a:active,button:active{translate:0 2px}
   .shortcut-list a{min-height:45px;padding:3px 7px}.shortcut-list small{display:none}
   .shortcut-list img{height:33px;width:33px}
   .panorama{height:52%;min-height:0}
+}
+
+#entry-closet-link{color:#fff7d1;border-color:#ffdf8a;background:#382057ee;box-shadow:inset 0 2px #785f94,0 3px 0 #301946}
+.entry-learner-choice .look-badge{display:block;flex:none;width:46px;height:46px;background-repeat:no-repeat;background-size:300% 300%}
+.entry-learner-choice .look-badge+img{display:none}
+@media(max-width:760px){
+ .entry-learner-choice .look-badge{width:39px;height:39px}
+ .utilities a{gap:5px;padding-inline:9px}
+ .utilities img{width:24px;height:24px}
+}
+@media(max-width:375px){
+ .utilities a{font-size:15px;padding-inline:7px;gap:4px}
+ .utilities img{width:20px;height:20px}
+ .entry-learner-choice .look-badge{width:34px;height:34px}
+}
+@media(max-height:670px) and (orientation:landscape){.entry-learner-choice .look-badge{width:35px;height:35px}}
+@media(max-height:340px) and (orientation:landscape){
+ .village-entry{padding-block:7px 9px;gap:8px}
+ .utilities a{min-height:44px}
 }

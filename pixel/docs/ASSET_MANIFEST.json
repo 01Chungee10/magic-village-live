@@ -1,0 +1,232 @@
+{
+  "version": 55,
+  "scope": "별과 달의 옷장과 꽃길 산책",
+  "identity": {
+    "tae": [
+      "별사탕 마법사",
+      "노을빛 탐험가",
+      "복숭아꽃 요정"
+    ],
+    "se": [
+      "달빛 마법사",
+      "눈고양이 탐험가",
+      "수국 요정"
+    ]
+  },
+  "assets": [
+    {
+      "path": "assets/jua.woff2",
+      "bytes": 48380,
+      "sha256": "131a5230278a1391c20bd1a057af3b56d6ab46cc6749f6c18e0f78f774423161",
+      "source": "../assets/Jua-Regular.ttf",
+      "origin": "Copyright 2018 The Jua Project Authors",
+      "license": "SIL OFL 1.1",
+      "licenseFile": "../assets/OFL-Jua.txt",
+      "processing": "화면 문구에 사용되는 글자만 WOFF2로 추출"
+    },
+    {
+      "path": "assets/se-actions.webp",
+      "bytes": 188030,
+      "sha256": "d3ae1733175f022820ba26efdbfda22b9619cb6f6f14f8caa593bc4ae2f12d14",
+      "origin": "마법마을을 위해 생성한 독자 캐릭터와 풍경",
+      "source": "OpenAI image generation",
+      "rights": "OpenAI 서비스 약관에 따른 생성물 사용",
+      "processing": "WebP 변환과 표시용 해상도 최적화",
+      "profile": "se",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "size": [
+        627,
+        627
+      ],
+      "columns": [
+        "인사",
+        "오른쪽 서기",
+        "점프"
+      ],
+      "rows": [
+        "마법사",
+        "탐험가",
+        "요정"
+      ],
+      "usage": "옷장과 산책, sprites.js의 좌표 사용"
+    },
+    {
+      "path": "assets/se-small.webp",
+      "bytes": 35630,
+      "sha256": "d671d7f6698c8297f6e860ffd1dbd727eedf98815024d36f0a0574ccbb5ab5ff",
+      "origin": "마법마을을 위해 생성한 독자 캐릭터와 풍경",
+      "source": "OpenAI image generation",
+      "rights": "OpenAI 서비스 약관에 따른 생성물 사용",
+      "processing": "WebP 변환과 표시용 해상도 최적화",
+      "profile": "se",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "size": [
+        222,
+        222
+      ],
+      "columns": [
+        "앞",
+        "오른쪽 걷기",
+        "뒤"
+      ],
+      "rows": [
+        "마법사",
+        "탐험가",
+        "요정"
+      ],
+      "usage": "입구 배지"
+    },
+    {
+      "path": "assets/se.webp",
+      "bytes": 220412,
+      "sha256": "387ee0869ca5b4310f7dba6cf6347c0ec946d85c91af1b44ee7d0870923cd608",
+      "origin": "마법마을을 위해 생성한 독자 캐릭터와 풍경",
+      "source": "OpenAI image generation",
+      "rights": "OpenAI 서비스 약관에 따른 생성물 사용",
+      "processing": "WebP 변환과 표시용 해상도 최적화",
+      "profile": "se",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "size": [
+        627,
+        627
+      ],
+      "columns": [
+        "앞",
+        "오른쪽 걷기",
+        "뒤"
+      ],
+      "rows": [
+        "마법사",
+        "탐험가",
+        "요정"
+      ],
+      "usage": "옷장과 산책, sprites.js의 좌표 사용"
+    },
+    {
+      "path": "assets/star.svg",
+      "bytes": 3733,
+      "sha256": "f1e36a08993dbfd4991405d0d704d4b330895b086ca0f9dede9654c4c37efa0e",
+      "source": "icons.js",
+      "origin": "마법마을 전용 도트 아이콘"
+    },
+    {
+      "path": "assets/tae-actions.webp",
+      "bytes": 160374,
+      "sha256": "b7d492356d0875639a3fdee88458f0ee75869add70c405a45f991882267e770f",
+      "origin": "마법마을을 위해 생성한 독자 캐릭터와 풍경",
+      "source": "OpenAI image generation",
+      "rights": "OpenAI 서비스 약관에 따른 생성물 사용",
+      "processing": "WebP 변환과 표시용 해상도 최적화",
+      "profile": "tae",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "size": [
+        627,
+        627
+      ],
+      "columns": [
+        "인사",
+        "오른쪽 서기",
+        "점프"
+      ],
+      "rows": [
+        "마법사",
+        "탐험가",
+        "요정"
+      ],
+      "usage": "옷장과 산책, sprites.js의 좌표 사용"
+    },
+    {
+      "path": "assets/tae-small.webp",
+      "bytes": 31548,
+      "sha256": "1cc8c72e37fbe0e7c1812efdb7733c1a899625503a18173f9be566d67e88aa26",
+      "origin": "마법마을을 위해 생성한 독자 캐릭터와 풍경",
+      "source": "OpenAI image generation",
+      "rights": "OpenAI 서비스 약관에 따른 생성물 사용",
+      "processing": "WebP 변환과 표시용 해상도 최적화",
+      "profile": "tae",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "size": [
+        222,
+        222
+      ],
+      "columns": [
+        "앞",
+        "오른쪽 걷기",
+        "뒤"
+      ],
+      "rows": [
+        "마법사",
+        "탐험가",
+        "요정"
+      ],
+      "usage": "입구 배지"
+    },
+    {
+      "path": "assets/tae.webp",
+      "bytes": 190896,
+      "sha256": "d8e9d96c47ccdf3197b80ed25d20a1c040f640dbc7cbf0dffa86063197e80177",
+      "origin": "마법마을을 위해 생성한 독자 캐릭터와 풍경",
+      "source": "OpenAI image generation",
+      "rights": "OpenAI 서비스 약관에 따른 생성물 사용",
+      "processing": "WebP 변환과 표시용 해상도 최적화",
+      "profile": "tae",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "size": [
+        627,
+        627
+      ],
+      "columns": [
+        "앞",
+        "오른쪽 걷기",
+        "뒤"
+      ],
+      "rows": [
+        "마법사",
+        "탐험가",
+        "요정"
+      ],
+      "usage": "옷장과 산책, sprites.js의 좌표 사용"
+    },
+    {
+      "path": "assets/twilight.webp",
+      "bytes": 220536,
+      "sha256": "de5217c54a81a974cbf4c8f22367a8ba687388f1ba728d84b950e11201f1d909",
+      "origin": "마법마을을 위해 생성한 독자 캐릭터와 풍경",
+      "source": "OpenAI image generation",
+      "rights": "OpenAI 서비스 약관에 따른 생성물 사용",
+      "processing": "WebP 변환과 표시용 해상도 최적화",
+      "sourceSize": [
+        1672,
+        941
+      ],
+      "size": [
+        1440,
+        810
+      ],
+      "usage": "옷장과 둘이 보기 배경"
+    }
+  ],
+  "procedural": {
+    "walk.js": "산책 정원의 지형, 분수, 오브젝트와 꽃",
+    "platform.js": "선택 무대와 빛 효과",
+    "icons.js": "메뉴와 옷장 아이콘"
+  }
+}

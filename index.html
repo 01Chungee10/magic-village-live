@@ -9,8 +9,8 @@
   <meta name="description" content="태희와 세희의 마법마을. 마을을 산책하고 수학, 국어, 영어, 한자 놀이를 골라 보세요.">
   <title>태희와 세희의 마법마을</title>
   <link rel="icon" href="./assets/atlas/star.webp">
-  <link rel="preload" href="./assets/atlas/title.woff2?v=54" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./entry-map.css?v=54">
+  <link rel="preload" href="./assets/atlas/title.woff2?v=55" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./entry-map.css?v=55">
 </head>
 <body>
   <main id="entry-world" class="village-entry" aria-labelledby="entry-title">
@@ -20,6 +20,7 @@
     </picture>
     <nav aria-label="마을 길잡이" class="utilities">
       <a id="entry-explore-link" href="./explore.html?who=tae"><img src="./assets/atlas/map.webp" width="30" height="30" alt="">모험 지도</a>
+      <a id="entry-closet-link" href="./pixel/?who=tae"><img src="./pixel/assets/star.svg" width="26" height="26" alt="">도트 옷장</a>
       <a id="entry-parents" href="./learning.html?view=parents"><img src="./assets/atlas/parent.webp" width="28" height="28" alt="">보호자</a>
     </nav>
     <section class="entry-game-menu">
@@ -68,12 +69,14 @@
   </main>
   <script type="module">
     import {learner,selectLearner} from './platform/learner.js';
+    import {showBadges,selectionKey} from './pixel/preferences.js';
     const choices = document.querySelectorAll('[data-learner]');
     const requested = new URL(location.href).searchParams.get('who');
     function showLearner(who) {
       for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.learner === who));
       document.getElementById('entry-village-link').href = './village/?who=' + who + '&autostart=1&v=54';
       document.getElementById('entry-learning-link').href = './learning.html?who=' + who + '&v=54';
+      document.getElementById('entry-closet-link').href = './pixel/?who=' + who;
       document.getElementById('entry-explore-link').href = './explore.html?who=' + who;
       document.getElementById('entry-post-link').href = './moon-post/?who=' + who;
       document.getElementById('entry-parents').href = './learning.html?view=parents&who=' + who;
@@ -89,8 +92,13 @@
     if (requested === 'tae' || requested === 'se') choose(requested);
     else showLearner(learner());
     if (location.search) history.replaceState(history.state, '', location.pathname + location.hash);
-    window.addEventListener('pageshow', () => showLearner(learner()));
+    showBadges(choices);
+    window.addEventListener('pageshow', () => {
+      showLearner(learner());
+      showBadges(choices);
+    });
     window.addEventListener('storage', event => {
+      if (!event.key || [...choices].some(b=>event.key===selectionKey(b.dataset.learner))) showBadges(choices);
       if (event.key === 'sparkle-learner-v1') showLearner(learner());
     });
   </script>

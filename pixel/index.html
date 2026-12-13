@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#201c48">
+  <title>별과 달의 옷장 · 마법마을</title>
+  <link rel="icon" href="./assets/star.svg">
+  <link rel="preload" href="./assets/twilight.webp" as="image">
+  <link rel="preload" href="./assets/jua.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./closet.css?v=55">
+  <link rel="stylesheet" href="./walk.css?v=55">
+</head>
+<body>
+  <main id="closet">
+    <nav class="bar" aria-label="옷장 메뉴">
+      <a class="gem" id="home" href="../"><i data-icon="prev"></i>마을</a>
+      <button class="gem" id="pair" aria-haspopup="dialog"><i data-icon="pair"></i>둘이 보기</button>
+    </nav>
+    <header class="intro">
+      <h1><i data-icon="glint"></i>별과 달의 옷장<i data-icon="glint"></i></h1>
+      <div class="people" role="group" aria-label="누구의 옷장인가요?">
+        <button data-who="tae" aria-pressed="true"><i data-icon="star"></i>태희</button>
+        <button data-who="se" aria-pressed="false"><i data-icon="moon"></i>세희</button>
+      </div>
+    </header>
+    <section id="stage" aria-label="마음에 드는 모습을 골라 보세요" aria-busy="true">
+      <div id="spot"><canvas width="224" height="262" aria-hidden="true"></canvas></div>
+      <div class="looks" role="group" aria-label="세 가지 모습">
+        <button class="look" data-look="0"><canvas width="224" height="262" aria-hidden="true"></canvas><span></span></button>
+        <button class="look" data-look="1"><canvas width="224" height="262" aria-hidden="true"></canvas><span></span></button>
+        <button class="look" data-look="2"><canvas width="224" height="262" aria-hidden="true"></canvas><span></span></button>
+      </div>
+      <div class="loading" role="status">옷장을 여는 중…</div>
+    </section>
+    <footer>
+      <div class="poses" role="group" aria-label="동작 바꿔 보기">
+        <button class="gem" id="turn"><i data-icon="turn"></i>돌려 보기</button>
+        <button class="gem" id="wave"><i data-icon="heart"></i>인사</button>
+        <button class="gem" id="jump"><i data-icon="jump"></i>점프</button>
+      </div>
+      <div class="actions">
+        <button class="gem path" id="walk" aria-haspopup="dialog"><i data-icon="flower"></i>정원 산책</button>
+        <button class="gem gold" id="save"><i data-icon="heart"></i><span>이 모습 고르기</span></button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </footer>
+    <div class="sr" id="description" role="status"></div>
+  </main>
+  <dialog id="together" aria-labelledby="pairTitle">
+    <button class="gem" id="close"><i data-icon="prev"></i>돌아가기</button>
+    <h2 id="pairTitle">우리 둘이 나란히</h2>
+    <div id="twins"></div>
+    <p>이 기기에서 고른 모습이에요.</p>
+  </dialog>
+  <script type="module" src="./closet.js?v=55"></script>
+</body>
+</html>
