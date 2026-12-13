@@ -1,82 +1,97 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#eef5ef">
-  <meta name="description" content="태희와 세희가 요정을 골라 마법마을을 탐험하고 수학, 국어, 영어, 한자를 배우는 곳.">
+  <meta name="theme-color" content="#171336">
+  <meta name="description" content="태희와 세희의 마법마을. 마을을 산책하고 수학, 국어, 영어, 한자 놀이를 골라 보세요.">
   <title>태희와 세희의 마법마을</title>
-  <link rel="stylesheet" href="./entry-map.css">
-  <link rel="stylesheet" href="./entry-picks.css?v=52">
+  <link rel="icon" href="./assets/atlas/star.webp">
+  <link rel="preload" href="./assets/atlas/title.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./entry-map.css?v=53">
 </head>
 <body>
-<main class="village-entry" id="entry-world" aria-labelledby="entry-title">
-  <section class="entry-game-menu">
-    <h1 id="entry-title"><span>태희와 세희의</span>마법마을</h1>
-    <fieldset id="entry-learner-choices">
-      <legend>누가 들어갈까요?</legend>
-      <div class="entry-learner-choices">
-        <button class="entry-learner-choice" type="button" data-learner="tae" aria-pressed="true">
-          <img src="./assets/cohesive-v46/characters/tae.png" width="60" height="60" alt="">태희
-        </button>
-        <button class="entry-learner-choice" type="button" data-learner="se" aria-pressed="false">
-          <img src="./assets/cohesive-v46/characters/se.png" width="60" height="60" alt="">세희
-        </button>
+  <main id="entry-world" class="village-entry" aria-labelledby="entry-title">
+    <picture class="panorama">
+      <source media="(max-width:800px)" srcset="./assets/atlas/dusk-small.webp">
+      <img class="entry-island-art" src="./assets/atlas/dusk.webp" alt="두 자매가 별 등불을 들고 마법 학교로 향하는 저녁" width="1672" height="941" fetchpriority="high">
+    </picture>
+    <nav aria-label="마을 길잡이" class="utilities">
+      <a id="entry-explore-link" href="./explore.html?who=tae"><img src="./assets/atlas/map.webp" width="30" height="30" alt="">모험 지도</a>
+      <a id="entry-parents" href="./learning.html?view=parents"><img src="./assets/atlas/parent.webp" width="28" height="28" alt="">보호자</a>
+    </nav>
+    <section class="entry-game-menu">
+      <h1 id="entry-title"><span>태희와 세희의</span><strong>마법마을</strong></h1>
+      <fieldset id="entry-learner-choices">
+        <legend>누가 놀러 왔나요?</legend>
+        <div class="entry-learner-choices">
+          <button class="entry-learner-choice" data-learner="tae" type="button" aria-pressed="true">
+            <img src="./assets/atlas/tae.webp" width="54" height="54" alt="">태희<i aria-hidden="true"></i>
+          </button>
+          <button class="entry-learner-choice" data-learner="se" type="button" aria-pressed="false">
+            <img src="./assets/atlas/se.webp" width="54" height="54" alt="">세희<i aria-hidden="true"></i>
+          </button>
+        </div>
+      </fieldset>
+      <div class="entry-game-actions">
+        <a id="entry-village-link" class="entry-path primary" href="./village/?who=tae&amp;autostart=1&amp;v=53">
+          <img src="./assets/atlas/academy.webp" width="50" height="50" alt=""><span>3D 마을 입장</span>
+        </a>
+        <a id="entry-learning-link" class="entry-path" href="./learning.html?who=tae&amp;v=53">
+          <img src="./assets/atlas/book.webp" width="44" height="44" alt=""><span>배움터에서 놀기</span>
+        </a>
       </div>
-    </fieldset>
-    <div class="entry-game-actions">
-      <a id="entry-village-link" class="entry-path primary" href="./village/?who=tae&amp;autostart=1&amp;v=52">
-        <img src="./assets/storybook-v44/icons/plaza.png" width="60" height="60" alt="">
-        <span><strong>3D 마을 입장</strong><small>요정과 함께 마을을 걸어 봐요</small></span>
-      </a>
-      <a id="entry-learning-link" class="entry-path" href="./learning.html?who=tae&amp;v=52">
-        <img src="./assets/storybook-v44/icons/academy.png" width="60" height="60" alt="">
-        <span><strong>배움터에서 놀기</strong><small>문제를 고르거나 하던 놀이를 이어요</small></span>
-      </a>
-    </div>
-    <nav class="entry-picks" aria-label="놀이 바로 시작">
-      <h2>지금 해 볼 놀이</h2>
-      <div>
-        <a data-pick="growth-english-1" href="./learning.html?game=growth-english-1">영어 소리 탐정 <small>첫 영어 듣기</small></a>
-        <a href="./fairy-math-garden/?course=length">리본 재단대 <small>길이와 절반</small></a>
-        <a data-pick="magic-g5-challenge" href="./learning.html?game=magic-g5-challenge">수학 실험실 <small>초등 5학년 도전</small></a>
+    </section>
+    <nav class="entry-picks" aria-labelledby="shortcut-heading">
+      <h2 id="shortcut-heading">바로 놀기</h2>
+      <div class="shortcut-list">
+        <a data-pick="growth-english-1" href="./learning.html?game=growth-english-1">
+          <img src="./assets/atlas/npc_cat.webp" width="70" height="70" alt="">
+          <span><strong>영어 소리 탐정</strong><small>듣고 동물 찾기</small></span>
+        </a>
+        <a data-pick="clue-library" href="./learning.html?game=clue-library">
+          <img src="./assets/atlas/npc_owl.webp" width="70" height="70" alt="">
+          <span><strong>단서 도서관</strong><small>단서 두 장 비교하기</small></span>
+        </a>
+        <a href="./fairy-math-garden/?course=length">
+          <img src="./assets/atlas/balance.webp" width="70" height="70" alt="">
+          <span><strong>리본 재단대</strong><small>절반으로 나누기</small></span>
+        </a>
+        <a data-pick="magic-g5-challenge" href="./learning.html?game=magic-g5-challenge">
+          <img src="./assets/atlas/abacus.webp" width="70" height="70" alt="">
+          <span><strong>수학 실험실</strong><small>초등 5학년 도전</small></span>
+        </a>
       </div>
     </nav>
-  </section>
-  <figure class="entry-landscape">
-    <img class="entry-island-art" src="./assets/cohesive-v46/scenes/entry.webp" width="1200" height="1000" alt="분홍 지붕의 집에서 무지개 배움성까지 길이 이어진 마법마을">
-    <figcaption>
-      <span id="world-kst-badge">마법마을의 오늘</span>
-      <a id="entry-explore-link" href="./explore.html?who=tae">모험 지도 펼치기</a>
-    </figcaption>
-  </figure>
-</main>
-<script type="module">
-import * as Progress from './platform/progress.js?v=concept-baskets-v47-20261108';
-import {koreaScene, applyKoreaScene} from './village/korea-season-clock.js?v=world-v26-20261019';
-
-const requested = new URLSearchParams(location.search).get('who');
-const choices = document.querySelectorAll('[data-learner]');
-function selectLearner(who) {
-  if (who !== 'tae' && who !== 'se') return;
-  Progress.selectLearner(who);
-  for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.learner === who));
-  document.getElementById('entry-village-link').href = './village/?who=' + who + '&autostart=1&v=52';
-  document.getElementById('entry-learning-link').href = './learning.html?who=' + who + '&v=52';
-  for (const link of document.querySelectorAll('[data-pick]')) {
-    link.href = './learning.html?who=' + who + '&game=' + link.dataset.pick;
-  }
-  document.getElementById('entry-explore-link').href = './explore.html?who=' + who;
-}
-for (const button of choices) button.addEventListener('click', () => selectLearner(button.dataset.learner));
-selectLearner(requested === 'tae' || requested === 'se' ? requested : Progress.learner());
-if (location.search) history.replaceState(history.state, '', location.pathname + location.hash);
-window.addEventListener('pageshow', () => selectLearner(Progress.learner()));
-function updateClock() { applyKoreaScene(koreaScene()); }
-updateClock();
-setInterval(updateClock, 60000);
-</script>
+  </main>
+  <script type="module">
+    import {learner,selectLearner} from './platform/learner.js';
+    const choices = document.querySelectorAll('[data-learner]');
+    const requested = new URL(location.href).searchParams.get('who');
+    function showLearner(who) {
+      for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.learner === who));
+      document.getElementById('entry-village-link').href = './village/?who=' + who + '&autostart=1&v=53';
+      document.getElementById('entry-learning-link').href = './learning.html?who=' + who + '&v=53';
+      document.getElementById('entry-explore-link').href = './explore.html?who=' + who;
+      document.getElementById('entry-parents').href = './learning.html?view=parents&who=' + who;
+      for (const link of document.querySelectorAll('[data-pick]')) {
+        link.href = './learning.html?who=' + who + '&game=' + link.dataset.pick;
+      }
+    }
+    function choose(who) {
+      selectLearner(who);
+      showLearner(who);
+    }
+    for (const button of choices) button.addEventListener('click', () => choose(button.dataset.learner));
+    if (requested === 'tae' || requested === 'se') choose(requested);
+    else showLearner(learner());
+    if (location.search) history.replaceState(history.state, '', location.pathname + location.hash);
+    window.addEventListener('pageshow', () => showLearner(learner()));
+    window.addEventListener('storage', event => {
+      if (event.key === 'sparkle-learner-v1') showLearner(learner());
+    });
+  </script>
 </body>
 </html>

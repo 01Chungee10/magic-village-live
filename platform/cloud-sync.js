@@ -3,7 +3,7 @@ import * as Progress from './progress.js';
 import * as ResponseLog from './response-log.js';
 import * as Rewards from './rewards.js?v=unified-20261013';
 import * as Settings from './settings.js?v=unified-20261013';
-import * as Progression from './progression.js?v=parent-v14-20261015';
+import * as Progression from './progression.js?v=pond-v22-20261017';
 import * as VillageState from '../village/village-state.js?v=unified-20261013';
 import * as Relationships from '../village/relationship-state.js?v=ecology-v19-20261015';
 import * as Ecology from '../village/ecology-state.js?v=ecology-v19-20261015';

@@ -1,0 +1,162 @@
+/* The library and its trail of subjects share the same entry artwork. */
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"])[data-learner]{background:#fbf8f3 var(--gift-background,none)!important;--room-green:#493483;--room-ink:#292142;--room-border:#e6deee;color:#292142}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]):before,body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]):after{display:none}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app{display:flex;min-height:100svh;width:min(1170px,100%);padding:0 clamp(14px,3vw,36px) 12px;gap:0}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app #main.shell{padding:22px 0 10px;display:block}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:16px 0;margin:0;min-height:0;height:auto;border-bottom:1px solid #dfd9e7;box-shadow:none;border-radius:0;background:transparent}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .brand{display:flex;align-items:center;gap:7px;color:#39276a;font:400 27px/1.2 Jua,sans-serif;min-height:44px;background:none}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) .header .brand img{width:39px;height:39px;object-fit:contain}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .nav{display:flex;gap:4px;padding:0;flex-wrap:nowrap;border:0;background:none;box-shadow:none;overflow:visible}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .nav button{color:#59506d;min-height:44px;padding:6px 16px;font:400 19px Jua,sans-serif;background:transparent;box-shadow:none;border:0;border-radius:15px}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .nav .active{color:white;background:#6240ab}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .user-controls{display:flex;align-items:center;gap:8px}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .user-controls button{background:#fff;border:1px solid #e3dbe7;color:#3d305b;box-shadow:0 2px #eae3ee;min-height:44px;font:400 19px Jua,sans-serif;border-radius:22px;flex-direction:row;white-space:nowrap;padding:3px 11px;display:flex;align-items:center;gap:6px}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .user-controls button img{display:block;object-fit:contain;width:29px;height:31px}
+.library-home{display:block;text-align:left;min-width:0;color:#2d2346}
+.library-home h1,.library-home h2,.library-home p{margin:0}
+.library-home .owl-lesson{background:#271831 url("./assets/atlas/owl-library.webp") right center / cover no-repeat;border-radius:28px;padding:clamp(25px,3.25vw,46px);isolation:isolate;position:relative;overflow:hidden;display:grid;align-items:center;min-height:clamp(254px,21vw,320px);box-shadow:0 5px 0 #e6def0}
+.owl-lesson:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#2115398c,transparent 67%);z-index:-1}
+.library-home .owl-lesson>div{width:54%;color:white}
+.owl-lesson small{display:block;color:#ffe3a4;font:400 clamp(17px,1.6vw,21px)/1.2 Jua,sans-serif}
+#app .library-home .owl-lesson h1{font:400 clamp(34px,3.8vw,54px)/1.13 Jua,sans-serif;color:#fff9e5;letter-spacing:-.035em;margin:8px 0}
+#app .library-home .owl-lesson p{font:500 clamp(16px,1.4vw,20px)/1.5 system-ui,sans-serif;color:#fbf3ff;word-break:keep-all}
+#app .library-home .owl-go{margin-top:24px;padding:8px 24px;min-height:54px;min-width:166px;background:linear-gradient(#ffeca1,#ffcd5b);border:1px solid #ffedaa;color:#3b2954;border-radius:15px;font:400 23px/1.2 Jua,sans-serif;box-shadow:0 4px #ab683b}
+.owl-go span,.shelf-heading span{padding-left:8px}
+.shelf-heading,.shelf-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.shelf-heading{margin:22px 0 6px}.library-home>h1+.shelf-heading{margin-top:6px}
+#app .library-home h2{font:400 26px/1.2 Jua,sans-serif;color:#302547}
+#app .shelf-heading button{min-height:44px;color:#5c3e9b;font:400 18px Jua,sans-serif;background:transparent;border:0;padding:0 2px}
+.shelf-subject{display:flex;gap:7px}
+#app .shelf-subject button{background:#fff;min-height:44px;min-width:58px;padding:4px 20px;border-radius:25px;color:#473767;border:1px solid #dbd1e2;font:400 18px Jua,sans-serif}
+#app .shelf-subject button[aria-pressed=true]{background:#6243a8;border-color:#54358c;color:white}
+.shelf-tools{margin-bottom:16px}.shelf-tools label{font:500 15px system-ui,sans-serif}
+.shelf-tools select{margin:0 5px;min-height:44px;border:1px solid #bfb3cf;border-radius:12px;font:inherit;color:inherit;padding:4px 8px}
+.shelf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#app .shelf-story{min-height:148px;text-align:left;display:flex;align-items:center;gap:14px;padding:18px 15px;background:#fffeff;border:1px solid #e6deeb;border-radius:22px;box-shadow:0 3px 0 #e6dfec;cursor:pointer;text-decoration:none;color:inherit;font-weight:400;min-width:0;white-space:normal}
+#app .shelf-story:active,#app .owl-go:active{translate:0 2px;box-shadow:none}
+.shelf-graphic{flex:0 0 auto;display:grid;place-items:center;width:78px;height:92px;border-radius:44px 44px 23px 23px;background:#eee7ff}
+.shelf-graphic img{object-fit:contain;max-width:86%;height:74px;filter:drop-shadow(0 3px 2px #38244022)}
+.shelf-copy{display:grid;gap:4px;min-width:0}.shelf-copy small{color:#614099;font:400 16px/1.25 Jua,sans-serif}
+.shelf-copy strong{color:#302347;font:400 clamp(21px,1.85vw,26px)/1.24 Jua,sans-serif;letter-spacing:-.035em}
+.shelf-copy>span{font:500 15px/1.45 system-ui,sans-serif;word-break:keep-all;color:#59546b}
+.shelf-story.math .shelf-graphic{background:#e0f4e9}.shelf-story.math small{color:#1e745f}
+.shelf-story.korean .shelf-graphic{background:#ffebdf}.shelf-story.korean small{color:#a6482f}
+.shelf-story.english .shelf-graphic{background:#e3eeff}.shelf-story.english small{color:#2d5d9f}
+.library-extras{margin-top:20px}
+.library-inventory{margin-top:18px;border-block:1px solid #ded6e7;font:400 17px Jua,sans-serif}
+.library-inventory summary{padding-block:14px;cursor:pointer}.library-inventory .secondary{margin-bottom:12px}
+#app .library-home .worked-example{background:#f0eaf6;border-color:#9674c0;color:#412e60}
+@media(hover:hover){#app .shelf-story:hover{background:#fffaf2;border-color:#a792d0;box-shadow:0 4px 0 #d7c9e9}#app .owl-go:hover{filter:brightness(1.08)}}
+@media(max-width:950px){
+  .shelf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .nav button{padding-inline:10px}
+}
+@media(max-width:780px){
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .nav{order:3;width:100%;justify-content:space-between}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .nav button{flex:1;min-width:0;padding:5px 4px;white-space:nowrap}
+  .owl-lesson:before{background:linear-gradient(90deg,#261838e6,#261838a3 42%,transparent 72%)}
+  .library-home .owl-lesson{background-position:72% center}
+}
+@media(max-width:620px){
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header{padding:8px 0 6px;gap:6px}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .brand{font-size:22px;gap:4px;padding:0}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) .header .brand img{width:31px;height:31px}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .nav button{font-size:17px}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .user-controls button{padding:2px 8px;font-size:17px}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .user-controls button img{height:28px;width:23px}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app #main.shell{padding:12px 0}
+  .library-home .owl-lesson{background-position:83% center;min-height:228px;padding:20px;border-radius:22px}
+  .library-home .owl-lesson>div{width:64%}
+  #app .library-home .owl-lesson h1{font-size:30px;line-height:1.15}
+  #app .library-home .owl-lesson p{font-size:15px}.owl-lesson small{font-size:16px}
+  .owl-lesson:before{background:linear-gradient(90deg,#251737fa,#251737db 35%,#2517374a 70%,transparent)}
+  #app .library-home .owl-go{font-size:20px;padding:7px 14px;min-width:133px;min-height:48px;margin-top:16px}
+  .shelf-grid{grid-template-columns:1fr;gap:11px}
+  .shelf-heading{margin-top:18px}#app .library-home h2{font-size:23px}
+  .shelf-tools{margin-bottom:12px}.shelf-subject{width:100%;gap:4px}
+  #app .shelf-subject button{flex:1;min-width:0;padding:4px;font-size:17px}
+  #app .shelf-story{padding:11px 14px;gap:15px;min-height:104px;border-radius:18px}
+  .shelf-graphic{width:65px;height:72px}.shelf-graphic img{height:58px}
+  .shelf-copy{gap:2px}.shelf-copy strong{font-size:21px}.shelf-copy small{font-size:14px}.shelf-copy>span{font-size:14px}
+}
+@media(max-width:355px){
+  #app .library-home .owl-lesson h1{font-size:27px}.library-home .owl-lesson{padding:16px}.owl-lesson small{font-size:15px}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .brand{font-size:19px}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .header .nav button{font-size:16px}
+  body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .user-controls{gap:3px}
+}
+
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .user-controls button.header-star{display:flex!important;flex-direction:row;width:auto;min-width:54px;height:44px;flex-wrap:nowrap}
+body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .user-controls button.header-star img{position:static;transform:none;width:24px;height:24px}
+#app .library-home h1:focus{outline:none}
+@media(max-width:359px){body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .user-controls button.header-star{min-width:40px;gap:2px}body:is([data-view="home"],[data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app .user-controls button.header-star img{width:17px;height:17px}}
+
+/* The bookcase, growth record and collection use a single document flow. */
+body:is([data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]){height:auto;overflow:auto}
+body:is([data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app{height:auto;max-height:none;overflow:visible;max-width:1170px;display:flex;flex-direction:column}
+body:is([data-view="growth"],[data-view="collection"],[data-view="workbooks"],[data-view="hanja"]) #app #main.shell{height:auto;max-height:none;overflow:visible;display:block;flex:1;width:100%}
+#app #main :is(.study-page,.collection-screen,.hanja-screen){display:flex;flex-direction:column;height:auto;max-height:none;overflow:visible;gap:18px;color:#2e244a}
+#app #main .study-page :is(h1,h2,h3,p){margin:0;word-break:keep-all}
+#app #main :is(.study-page,.collection-screen,.hanja-screen) h1{color:#39275b;line-height:1.25;font:400 clamp(26px,3vw,36px)/1.25 Jua,sans-serif;letter-spacing:-.03em}
+#app #main .study-page h2{font:400 clamp(22px,2vw,28px)/1.25 Jua,sans-serif}
+#app #main .study-page h3{font:400 22px/1.25 Jua,sans-serif}
+#app #main .study-page p{font:500 16px/1.55 system-ui,sans-serif;color:#504958}
+.study-heading,.trail-progress,.study-book{display:flex;align-items:center;gap:16px}
+.study-heading{justify-content:space-between;flex-wrap:wrap;gap:2px 12px}
+.study-heading label{display:flex;align-items:center;gap:10px}
+.study-heading select{min-height:46px;padding:6px 12px;border-radius:14px;border:1px solid #b7a8cf;background:white;color:#433269;font:400 19px Jua,sans-serif}
+.study-books,.trail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.trail-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.study-book,.trail-stop,.village-growth,.trail-progress{background:#fff;border:1px solid #e1d9eb;border-radius:23px;padding:22px;box-shadow:0 3px 0 #eae3f0}
+.trail-progress{background:#eee7fc;border-color:#cdbce8}
+.trail-progress img,.study-book img{object-fit:contain;flex:none}
+.trail-progress>div,.study-book>div{display:grid;gap:6px;flex:1}
+.study-book{display:grid;grid-template-columns:64px 1fr;align-content:start}
+.study-book:first-child:last-child{grid-column:1/-1}
+.study-book .trail-button{grid-column:1/-1}
+.study-book small{color:#69489f}
+.trail-stop,.village-growth{display:flex;flex-direction:column;align-items:start;gap:10px}
+.trail-stop.current{background:#f3edff;border:2px solid #9e83d8}
+.trail-stop small{display:inline-block;background:#ded0fa;border-radius:20px;font-size:14px;margin-left:7px;padding:3px 8px}
+#app .study-page .trail-button{display:block;position:static;width:100%;border:0;border-radius:14px;min-height:46px;padding:9px 12px;box-shadow:0 3px 0 #3f277b;background:#6a47ad!important;color:#fff;font:400 18px Jua,sans-serif;margin-top:auto}
+#app .study-page .trail-progress .trail-button{margin:0;width:auto;max-width:240px}
+#app .study-page .trail-stop:not(.current) button{background:#efeafb!important;color:#473371;box-shadow:0 2px #d4c8e7}
+.trail-goals{display:flex;flex-wrap:wrap;gap:8px}
+.trail-goals button{font:400 18px Jua,sans-serif;padding:8px 14px;background:#f6f2fd;border-radius:13px;border:1px solid #d7cce8;color:#403354;min-height:44px}
+.trail-goals button[aria-pressed=true]{background:#6445a9;color:white}
+.village-growth progress{accent-color:#6840ac;vertical-align:middle;width:min(45vw,200px)}
+#app #main .village-growth h3{margin-top:12px}
+#app #main .hanja-grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(79px,1fr));height:auto;overflow:visible;gap:7px}
+#app #main .hanja-grades .hanja-grade-tab{min-width:0;width:100%;padding:7px 3px;white-space:nowrap;min-height:46px;border-radius:14px}
+#app #main .hanja-grades .hanja-grade-tab small{font-size:12px}
+#app #main .hanja-lesson,#app #main .hanja-heading{border-color:#e6deee;border-radius:22px;background:#fff}
+#app #main .hanja-start{background:#6243a8}
+#app #main .collection-screen .reward-grid{height:auto;min-height:0}
+#app #main .collection-screen .reward-card{min-height:165px;border-color:#e1d9eb!important;box-shadow:0 3px 0 #e8e1ee!important;background:#fff!important}
+#app #main .collection-screen .collection-tabs{gap:6px}
+#app #main .collection-screen .collection-tabs button{min-height:44px;background:#fff!important;border:1px solid #dbd1e2!important}
+#app #main .collection-screen .collection-tabs button[aria-pressed=true]{background:#6243a8!important;color:#fff!important}
+@media(max-width:880px){
+  .trail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trail-progress{flex-wrap:wrap}
+  .trail-progress img{width:70px;height:78px}
+}
+@media(max-width:610px){
+  #app #main :is(.study-page,.collection-screen,.hanja-screen){gap:14px;padding:6px 0}
+  .study-books{grid-template-columns:1fr}
+  .study-heading label,.study-heading select{flex:1}
+  .study-book,.trail-progress,.trail-stop,.village-growth{padding:15px;gap:10px;border-radius:18px}
+  .study-heading{gap:6px}.study-heading .text-button{font-size:16px;color:#5b3990}
+  .study-heading h1{width:100%}
+  #app .study-page .trail-progress .trail-button{width:100%;max-width:none}
+  .trail-grid{gap:9px}
+  .trail-progress img{width:58px;height:64px}
+  #app #main .study-page p{font-size:15px}
+  #app #main .trail-stop h3{font-size:19px}
+  #app .study-page .trail-stop button{font-size:16px;padding:6px 3px}
+  .trail-goals{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .trail-goals button{padding:7px 4px;font-size:16px}
+  #app #main .hanja-grades{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #app #main .hanja-grades .hanja-grade-tab small{display:none}
+  #app #main .hanja-grades .hanja-grade-tab span{font-size:18px}
+}

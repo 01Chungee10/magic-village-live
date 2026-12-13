@@ -38,7 +38,7 @@ export function initMotion(host) {
   let state = {who: 'tae', mode: 'welcome', equipped: [],effect: {}};
   let equipped = cosmetics(state.equipped);
   let scene, camera, renderer, stars, gems, particles, orbit, halo, comet;
-  let stopped = false, unavailable = false, frame = 0;
+  let stopped = false, unavailable = false, loading = false, frame = 0;
   let width = 0, height = 0, halfWidth = 1, halfHeight = 1.4;
   let clock = 0, previousTick = 0, lastRendered = 0;
   let burstAge = Infinity, queuedBurst = null;
@@ -193,7 +193,8 @@ export function initMotion(host) {
     const bounds = host.getBoundingClientRect();
     width = Math.round(bounds.width);
     height = Math.round(bounds.height);
-    if (!renderer || !width || !height) {cancelFrame(); return;}
+    if (!width || !height || !intersects || document.hidden) {cancelFrame(); return;}
+    if (!renderer) {loadRenderer(); return;}
     // Avoid high-resolution mobile canvases and keep the view local to its host.
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height, false);
@@ -224,7 +225,7 @@ export function initMotion(host) {
   observer?.observe(host);
   const intersection = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(entries => {
     intersects = entries.some(entry => entry.isIntersecting);
-    resume();
+    resize();
   }) : null;
   intersection?.observe(host);
   document.addEventListener('visibilitychange', onVisibility);
@@ -232,8 +233,16 @@ export function initMotion(host) {
   if (motionPreference.addEventListener) motionPreference.addEventListener('change', onPreference);
   else motionPreference.addListener(onPreference);
 
-  import('../vendor/three.module.min.js').then(THREE => {
-    if (stopped) return;
+  // Home and active questions have no portrait. Create no WebGL context or
+  // network request until a visible portrait has actual dimensions.
+  async function loadRenderer() {
+    if (loading || renderer || stopped || unavailable) return;
+    loading = true;
+    let THREE;
+    try { THREE = await import('../vendor/three.module.min.js'); }
+    catch { fallback(); return; }
+    finally { loading = false; }
+    if (stopped || !intersects || document.hidden || !width || !height) return;
     try {
       scene = new THREE.Scene();
       camera = new THREE.OrthographicCamera(-1, 1, halfHeight, -halfHeight, 0.1, 20);
@@ -308,11 +317,13 @@ export function initMotion(host) {
       geometries.forEach(geometry => geometry.dispose());
       materials.forEach(material => material.dispose());
     }
-  }).catch(fallback);
+  }
+  resize();
 
   return {
     update(next = {}) {
       if (stopped) return;
+      if (!observer && !renderer) requestAnimationFrame(resize);
       const previousMode = state.mode;
       const previousWho = state.who;
       state = {

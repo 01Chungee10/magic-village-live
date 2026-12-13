@@ -1,0 +1,357 @@
+/* The lesson lives inside a measured viewport. Intrinsic sizing keeps the
+   problem, editable draft and action buttons together whenever they fit. */
+html.quiz-active #app {
+  --ink:#292444;
+  --muted-ink:#635d78;
+  --violet:#6341c5;
+  --dark-violet:#4b2b9d;
+  --edge:#ded8eb;
+  --paper:#fffefb;
+  --mint:#dcf4e9;
+  --gold:#ffd26a;
+  background:radial-gradient(ellipse at 95% 7%,#ede8ff 0,transparent 46%),
+             radial-gradient(ellipse at 3% 95%,#ffefd5 0,transparent 47%),#faf8f1;
+  color:var(--ink);
+}
+html.quiz-active #app .lesson-play{
+  --studio-ink:var(--ink);
+  --studio-forest:var(--violet);
+  --studio-line:var(--edge);
+  --studio-muted:var(--muted-ink);
+  font-family:Jua,'Apple SD Gothic Neo',sans-serif;
+  color:var(--ink);
+}
+html.quiz-active #app .lesson-play .activity-head {
+  padding:0;
+  color:var(--ink);
+  min-height:44px;
+}
+html.quiz-active #app .lesson-play .activity-head .back {
+  border:1px solid var(--edge);
+  background:#ffffffcd;
+  color:var(--ink);
+  font-size:1rem;
+  line-height:1.15;
+  padding:6px 10px;
+  box-shadow:0 2px 0 #dcd5e680;
+}
+html.quiz-active #app .lesson-play .activity-head .back::before {
+  content:"";
+  display:inline-block;
+  width:4px;
+  height:12px;
+  border-inline:3px solid var(--violet);
+  vertical-align:-1px;
+  margin-right:6px;
+}
+html.quiz-active #app .lesson-play .activity-title {
+  font:400 clamp(1.03rem,2.1vw,1.4rem)/1.2 Jua,sans-serif;
+  color:var(--ink);
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+html.quiz-active #app .lesson-play .activity-head > span:last-of-type {
+  color:var(--dark-violet);
+  font:400 1.03rem/1.3 Jua,sans-serif;
+  padding:5px 10px;
+  background:#eee9fd;
+  border-radius:16px;
+  white-space:nowrap;
+}
+html.quiz-active #app .lesson-play .studio-progress {gap:0;padding-block:3px 5px}
+html.quiz-active #app .lesson-play .studio-progress .step {height:7px;background:#e4deeb}
+html.quiz-active #app .lesson-play .studio-progress .step.done {background:#4aa989}
+html.quiz-active #app .lesson-play .studio-progress .step.current {background:#805bd9}
+html.quiz-active #app .lesson-play .studio-progress .round-growth {display:none}
+html.quiz-active #app .lesson-play .quiz-window {display:flex;flex-direction:column;justify-content:flex-start}
+html.quiz-active #app .lesson-play .quiz-window > .panel {
+  flex:none;
+  background:var(--paper)!important;
+  color:var(--ink);
+  border:1px solid var(--edge)!important;
+  border-radius:22px!important;
+  box-shadow:0 5px 0 #d9cced70!important;
+}
+html.quiz-active #app .lesson-play:not(.paged-question) .quiz-window > .panel {margin-block:auto}
+html.quiz-active #app .lesson-play .quiz-window > .studio-feedback,
+html.quiz-active #app .lesson-play .quiz-window > .baskets-panel:not([data-basket-question]){
+  max-width:800px;
+  margin-inline:auto;
+}
+html.quiz-active #app .lesson-play .studio-response {
+  border-color:#e4ddef;
+  background:#f5f2fc;
+  align-self:stretch;
+}
+html.quiz-active #app .lesson-play .question-head .studio-title,
+html.quiz-active #app .lesson-play .basket-eyebrow {
+  color:var(--dark-violet);
+  font:400 1.06rem/1.28 Jua,sans-serif;
+}
+html.quiz-active #app .lesson-play .question-body .prompt,
+html.quiz-active #app .lesson-play .baskets-panel :is(h1,h2) {
+  font-family:Jua,sans-serif;
+  font-weight:400;
+  color:var(--ink);
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  text-wrap:pretty;
+}
+html.quiz-active #app .lesson-play :is(.question-body .story,.basket-story,.worksheet-direction,.response-prompt,.voice-status){color:#4e4962}
+html.quiz-active #app .lesson-play :is(.studio-read,.basket-read,.cue-button) {
+  padding:6px 13px;
+  color:var(--dark-violet);
+  background:#f1edff;
+  border:1px solid #dcd1fa;
+  box-shadow:none;
+  border-radius:16px;
+  min-height:44px;
+  font:400 1.05rem/1.2 Jua,sans-serif;
+}
+html.quiz-active #app .lesson-play .cue-button {background:var(--gold);color:#4c350d;border-color:#e6b94b}
+html.quiz-active #app .lesson-play :is(.studio-read,.basket-read,.cue-button)::before {
+  content:"";
+  display:inline-block;
+  width:1em;
+  height:1em;
+  margin-right:.35em;
+  vertical-align:-.14em;
+  background:currentColor;
+  clip-path:polygon(0 40%,15% 40%,15% 62%,0 62%,0 40%,28% 40%,28% 15%,43% 15%,43% 86%,28% 86%,28% 40%,56% 40%,56% 3%,71% 3%,71% 98%,56% 98%,56% 40%,84% 40%,84% 26%,100% 26%,100% 74%,84% 74%,84% 40%);
+}
+html.quiz-active #app .lesson-play :is(.question-support,.basket-help,.activity-tools) .text-button,
+html.quiz-active #app .lesson-play .listening-cue .text-button {
+  color:var(--dark-violet);
+  text-decoration:none;
+  min-height:44px;
+  margin:0;
+  padding:6px 10px;
+}
+html.quiz-active #app .lesson-play :is(#thinking-hint,.basket-help p:not(:empty)) {
+  font:500 1rem/1.48 system-ui,sans-serif;
+  text-align:start;
+  background:#fff3c8;
+  color:#584018;
+  padding:9px 12px;
+  margin:2px 0;
+  border-radius:12px;
+}
+html.quiz-active #app .lesson-play .activity-zone .answer,
+html.quiz-active #app .lesson-play .basket-answers button,
+html.quiz-active #app .lesson-play .activity :is(.sequence-tiles button,.match-tile,.numeric-keypad button,.build-controls button) {
+  color:var(--ink);
+  background:#fff;
+  border:2px solid var(--edge);
+  border-radius:14px;
+  box-shadow:0 2px 0 #d9d2e4;
+  font-family:Jua,sans-serif;
+  transition:border-color .14s,background-color .14s,transform .14s;
+}
+html.quiz-active #app .lesson-play .activity-zone .answer .answer-num {
+  background:#f1edfa;
+  color:#564b72;
+}
+html.quiz-active #app .lesson-play .activity-zone .compact-answers .answer .answer-num {
+  color:#6a6081;
+  background:none;
+}
+html.quiz-active #app .lesson-play .activity-zone .answer[aria-pressed=true],
+html.quiz-active #app .lesson-play .basket-answers button[aria-pressed=true],
+html.quiz-active #app .lesson-play .activity .match-tile.picked {
+  border-color:var(--violet);
+  background:#eae2ff;
+  color:#382373;
+  box-shadow:0 2px 0 var(--violet);
+}
+html.quiz-active #app .lesson-play .activity-zone .answer[aria-pressed=true] .answer-num {color:#fff;background:var(--violet)}
+html.quiz-active #app .lesson-play .activity-zone .compact-answers .answer[aria-pressed=true] .answer-num {color:var(--violet);background:none}
+html.quiz-active #app .lesson-play .activity-zone .answer .choice-mark {color:var(--violet)}
+html.quiz-active #app .lesson-play .activity .match-tile.linked,
+html.quiz-active #app .lesson-play .activity .sequence-slots .filled {background:var(--mint);border-color:#6bbca4;color:#125443}
+html.quiz-active #app .lesson-play .activity .numeric-answer {background:#fff;color:var(--ink);border:1px solid var(--edge)}
+html.quiz-active #app .lesson-play .activity .numeric-answer output {color:var(--dark-violet)}
+html.quiz-active body[data-content-room] #app .lesson-play .primary:not(:disabled),
+html.quiz-active #app .lesson-play .quiz-pager button:last-child:not(:disabled),
+dialog.skill-practice .skill-go {
+  background:var(--violet)!important;
+  color:#fff!important;
+  border:1px solid #5635b3!important;
+  border-radius:15px!important;
+  box-shadow:0 3px 0 var(--dark-violet)!important;
+}
+html.quiz-active #app .lesson-play .primary:disabled {background:#e5e0ef;color:#69617d;border:1px solid #dbd5e9;box-shadow:none;opacity:1}
+html.quiz-active #app .lesson-play .quiz-pager {padding-block:1px 3px}
+html.quiz-active #app .lesson-play .quiz-pager button {background:white;border-color:var(--edge);color:var(--dark-violet)}
+html.quiz-active #app .lesson-play .quiz-pager span {font-family:Jua,sans-serif;font-size:1rem;font-weight:400;color:var(--muted-ink)}
+html.quiz-active #app .lesson-play .quiz-pager button:disabled {visibility:hidden}
+html.quiz-active #app .lesson-play .feedback-head {align-items:center;justify-content:space-between;gap:10px}
+html.quiz-active #app .lesson-play #feedback h1 {font:400 clamp(1.53rem,3vw,2rem)/1.25 Jua,sans-serif;margin:0;color:var(--ink)}
+html.quiz-active #app .lesson-play #feedback[data-outcome=correct] h1 {color:#105c49}
+html.quiz-active #app .lesson-play .earned {background:#fff0b7;color:#60410d;padding:5px 12px;border-radius:20px}
+html.quiz-active #app .lesson-play dl.answer-comparison {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:8px;color:var(--ink);margin:0}
+html.quiz-active #app .lesson-play dl.answer-comparison div {padding:9px 13px;background:var(--mint);color:#185441}
+html.quiz-active #app .lesson-play dl.answer-comparison div:first-child:not(:last-child) {background:#fff0df;color:#724220}
+html.quiz-active #app .lesson-play dl.answer-comparison dd {font:400 1.28rem/1.35 Jua,sans-serif;margin:2px 0 0}
+html.quiz-active #app .lesson-play :is(.explanation-page,.basket-explanation) {background:#f5f2fc;color:var(--ink);line-height:1.46;text-align:start}
+html.quiz-active #app .lesson-play .explanation-page .choice-reason {border-left-color:#d99b3d}
+html.quiz-active #app .lesson-play .review-stem summary {color:var(--dark-violet);padding:8px 2px;min-height:42px}
+html.quiz-active #app .lesson-play :is(.basket-feedback-actions,.feedback-actions) {
+  display:flex;
+  flex-flow:row wrap;
+  justify-content:stretch;
+  gap:7px;
+  margin:0;
+}
+html.quiz-active #app .lesson-play :is(.basket-feedback-actions,.feedback-actions) button {
+  border:1px solid var(--edge);
+  color:var(--dark-violet);
+  background:#fff;
+  box-shadow:none;
+  border-radius:13px;
+  font:400 1.06rem/1.27 Jua,sans-serif;
+  padding:7px;
+  flex:1 1 112px;
+  min-width:0;
+  min-height:46px;
+  margin:0;
+  white-space:normal;
+  word-break:keep-all;
+}
+html.quiz-active #app .lesson-play :is(.basket-feedback-actions,.feedback-actions) .skill-launch {
+  background:#fff1be;
+  color:#613d07;
+  border-color:#efc869;
+}
+html.quiz-active #app .lesson-play .skill-launch::before {content:'✦';margin-right:5px}
+html.quiz-active #app .lesson-play .basket-help {margin:6px 0 0;padding-top:3px;border-color:var(--edge)}
+html.quiz-active #app .lesson-play .basket-feedback .basket-note {margin-bottom:9px}
+html.quiz-active #app .lesson-play .basket-heading {flex-wrap:nowrap;align-items:center;gap:6px}
+html.quiz-active #app .lesson-play .basket-vessel {border-color:#af7746;background:repeating-linear-gradient(0deg,#ffe2b0 0 10px,#f3c990 11px 14px)}
+html.quiz-active #app .lesson-play .basket-vessel.is-covered {background:#f1ecff;border-color:var(--violet)}
+html.quiz-active #app .lesson-play .basket-answers button {padding:6px 3px}
+html.quiz-active #app .lesson-play .basket-answers.is-choice button {padding-inline:10px}
+html.quiz-active #app .lesson-play .basket-move-controls button {color:var(--dark-violet);border:1px solid #d7ccf1;background:#f2edff;box-shadow:none}
+dialog.skill-practice {
+  --ink:#292444;
+  --violet:#6341c5;
+  --dark-violet:#4b2b9d;
+  --edge:#ded8eb;
+  font-family:Jua,'Apple SD Gothic Neo',sans-serif;
+  box-sizing:border-box;
+  pointer-events:auto;
+  width:min(490px,calc(100vw - 24px));
+  max-width:none;
+  max-height:calc(100dvh - 20px);
+  margin:auto;
+  padding:clamp(13px,4vw,24px);
+  border:1px solid var(--edge);
+  color:var(--ink);
+  background:#fffdf7;
+  border-radius:23px;
+  box-shadow:0 8px 0 #49347930,0 18px 65px #24114532;
+  text-align:start;
+}
+dialog.skill-practice::backdrop {background:#23174784}
+.skill-practice .skill-top,.skill-practice .skill-foot {display:flex;gap:9px;align-items:center}
+.skill-practice .skill-top strong {font:400 1.23rem/1.3 Jua,sans-serif;color:#4a318c;flex:1}
+.skill-practice .skill-title {font:400 clamp(1.26rem,5vw,1.56rem)/1.4 Jua,sans-serif;letter-spacing:-.02em;margin:14px 0;text-wrap:pretty}
+.skill-practice .skill-title:focus {outline:0}
+.skill-practice p {font:500 1.04rem/1.45 system-ui,sans-serif;margin:12px 0}
+.skill-practice .skill-picked,.skill-practice .skill-context {padding:10px 12px;background:#efeafb;border-radius:13px;color:#423667}
+.skill-practice .skill-choices {display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(105px,100%),1fr))}
+dialog.skill-practice button {
+  padding:8px 11px;
+  min-height:46px;
+  background:white;
+  color:var(--dark-violet);
+  font:400 1.1rem/1.32 Jua,sans-serif;
+  border-radius:13px;
+  border:1px solid #dbd2f4;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+dialog.skill-practice .skill-pick {box-shadow:0 2px 0 #d5caeb;color:var(--ink);font-size:1.21rem}
+.skill-practice .skill-foot {margin-top:15px;justify-content:center;color:#675f75;font:500 .91rem/1.35 system-ui,sans-serif}
+.skill-practice .skill-foot button {flex:1}
+@media(hover:hover) {
+  html.quiz-active #app .lesson-play button:not(:disabled):hover {filter:brightness(.96)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html.quiz-active #app .lesson-play button:enabled:active {transform:translateY(2px)}
+  .skill-practice[open] {animation:enter-practice .18s ease-out}
+  @keyframes enter-practice {from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+@media(max-width:540px){
+  html.quiz-active #app .lesson-play .activity-head > span:last-of-type {padding:5px 7px;font-size:.98rem}
+  html.quiz-active #app .lesson-play .activity-head .back {padding:5px 8px;font-size:.96rem}
+  html.quiz-active #app .lesson-play .baskets-panel .basket-story {font-size:1.07rem;line-height:1.44}
+  html.quiz-active #app .lesson-play .basket-feedback .basket-explanation {padding:9px;font-size:1.08rem;gap:5px}
+  html.quiz-active #app .lesson-play .basket-play .basket-move-controls button {font-size:1rem;line-height:1.32;padding:7px 5px}
+  html.quiz-active #app .lesson-play .basket-feedback-actions button {flex-basis:104px}
+  html.quiz-active #app .lesson-play .basket-answers:not(.is-choice){grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:6px}
+}
+@media(max-height:480px) and (min-width:520px) {
+  dialog.skill-practice {width:min(690px,calc(100vw - 20px));padding:10px 17px}
+  .skill-practice .skill-title {font-size:1.19rem;line-height:1.28;margin:7px 0}
+  .skill-practice .skill-top img {width:36px;height:38px}
+  .skill-practice p {font-size:.97rem;line-height:1.38;margin:7px 0}
+  .skill-practice .skill-picked,.skill-practice .skill-context {padding:6px 10px}
+  .skill-practice .skill-foot {margin-top:9px}
+  dialog.skill-practice button {font-size:1rem;min-height:42px;padding:6px 9px}
+  dialog.skill-practice .skill-pick {font-size:1.05rem}
+  html.quiz-active #app .lesson-play .feedback-actions button {flex-basis:100px;font-size:1rem}
+}
+@media(min-height:760px) and (min-width:370px) {
+  html.quiz-active #app .lesson-play .activity-head {padding-block:4px}
+  html.quiz-active #app .lesson-play .studio-problem,html.quiz-active #app .lesson-play .studio-response {padding:clamp(15px,3vw,30px)}
+  html.quiz-active #app .lesson-play .question-body .prompt {font-size:clamp(1.44rem,3.5vw,2rem)}
+  html.quiz-active #app .lesson-play .activity-zone .answers {gap:9px}
+  html.quiz-active #app .lesson-play .activity-zone .answer {min-height:55px;font-size:1.3rem}
+}
+/* Leave the layout to the controls. A guide can occupy unused space above
+   the card, but never takes a row from the question. */
+html.quiz-active #app .lesson-play .quiz-window > .panel {position:relative}
+html.quiz-active #app .lesson-play:not(.paged-question) .quiz-window > .panel::before {
+  content:"";
+  position:absolute;
+  inset:auto 0 100%;
+  margin-inline:auto;
+  height:clamp(0px,calc(var(--guide-space, 0px) - 5px),106px);
+  aspect-ratio:1.1;
+  background:var(--guide) center bottom/contain no-repeat;
+  pointer-events:none;
+}
+dialog.skill-practice .skill-choices.short {grid-template-columns:repeat(var(--choice-count), minmax(0,1fr))}
+dialog.skill-practice .skill-choices.short .skill-pick {padding-inline:4px}
+dialog.skill-practice .skill-context {white-space:pre-wrap}
+html.quiz-active #app .lesson-play .basket-heading .basket-read,
+html.quiz-active #app .lesson-play .basket-move-controls .secondary,
+html.quiz-active #app .lesson-play .basket-feedback-actions .secondary {
+  border:1px solid #d9d0f1!important;
+  background:#f2edff!important;
+  color:var(--dark-violet)!important;
+}
+@media (max-height:480px) and (min-width:620px) {
+  html.quiz-active #app .lesson-play .quiz-window > .baskets-panel {padding:8px 12px}
+  html.quiz-active #app .lesson-play .baskets-panel .basket-story {font-size:1rem;line-height:1.3}
+  html.quiz-active #app .lesson-play .baskets-panel .basket-play {gap:0 12px}
+  html.quiz-active #app .lesson-play .baskets-panel .basket-vessel {min-height:55px}
+  html.quiz-active #app .lesson-play .baskets-panel .basket-note {font-size:.95rem;line-height:1.3}
+  html.quiz-active #app .lesson-play .baskets-panel :is(.basket-count,.basket-note,.basket-story,.basket-primary,.basket-scene,.basket-equation) {margin-block:3px}
+  html.quiz-active #app .lesson-play:not(.paged-question) .basket-feedback {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:auto auto 1fr auto;
+    gap:2px 14px;
+    align-items:center;
+  }
+  html.quiz-active #app .lesson-play .basket-feedback .basket-eyebrow {display:none}
+  html.quiz-active #app .lesson-play:not(.paged-question) .basket-feedback > :is(h1,.basket-story,.basket-scene) {grid-column:1;width:100%}
+  html.quiz-active #app .lesson-play:not(.paged-question) .basket-feedback .basket-explanation {grid-area:1/2/3/3;align-self:start}
+  html.quiz-active #app .lesson-play:not(.paged-question) .basket-feedback .basket-note {grid-area:3/2/4/3;align-self:start}
+  html.quiz-active #app .lesson-play:not(.paged-question) .basket-feedback-actions {grid-column:1/-1}
+  html.quiz-active #app .lesson-play .basket-feedback .basket-explanation {gap:4px;padding:9px;font-size:1.06rem;line-height:1.33}
+  html.quiz-active #app .lesson-play .basket-feedback .basket-explanation p {margin:0}
+}
+
+html.quiz-active #app .lesson-play h1[tabindex="-1"]:focus {outline:none}

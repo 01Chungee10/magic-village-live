@@ -111,7 +111,12 @@ function createDeck(panel, area, key) {
     pager.hidden=true;
     area.classList.remove('paged-question');
     const fits = () => Math.max(panel.offsetHeight,panel.scrollHeight) <= host.clientHeight + 1;
-    if (fits()) { savedPage=0; return; }
+    if (fits()) {
+      const space = Math.floor((host.clientHeight - panel.offsetHeight) / 2);
+      host.style.setProperty('--guide-space', (space >= 55 ? space : 0) + 'px');
+      savedPage=0;
+      return;
+    }
     pager.hidden=false;
     area.classList.add('paged-question');
     const wanted = savedPage;

@@ -146,7 +146,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     voiceRun++;stopNarration();window.speechSynthesis?.cancel();reading=false;
     const status=ui.dialog.querySelector('.vh-voice-status');
     if(status)status.textContent='';
-    ui.listen.textContent=narrationParts?'AI 읽어주기':'읽어줘';
+    ui.listen.textContent=narrationParts?'읽어주기':'읽어줘';
   }
   function readLesson(parts) {
     if(!parts?.length)return;
@@ -169,7 +169,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     const status=label('span','','vh-voice-status');
     status.setAttribute('role','status');
     ui.dialog.querySelector('.vh-dialog-title').append(status);
-    ui.listen.textContent='AI 읽어주기';
+    ui.listen.textContent='읽어주기';
   }
   let revealOrder=null;
   let reducedMotion=Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -655,6 +655,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     Promise.resolve().then(()=>sendRequest({action:'CANCEL',requestId:nextId(),gameId})).catch(()=>{});
     stopVoice();questionPages?.destroy();questionPages=null;
     document.querySelector('.vh-sheet-reader[open]')?.close();
+    ui.dialog.querySelector('dialog.skill-practice[open]')?.close();
     ui.dialog.hidden = true;
     ui.controls.hidden = false;
     ui.help.hidden = false;
@@ -691,6 +692,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     ui.title.focus({preventScroll:true});
   }
   function resetBody() {
+    ui.dialog.querySelector('dialog.skill-practice[open]')?.close();
     narrationParts=null;stopVoice();questionPages?.destroy();questionPages=null;
     document.querySelector('.vh-sheet-reader[open]')?.close();
     ui.dialog.querySelector('.vh-voice-status')?.remove();
@@ -1561,6 +1563,33 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     img.src=contentArt('props',id.includes('star')?'star':id==='bloom'?'flower':id==='sprout'?'sprout':'chest'); img.alt=''; img.width=88; img.height=88;
     holder.append(img);ui.body.append(holder);
   }
+  let practiceStyles;
+  function loadPracticeStyles() {
+    if (!practiceStyles) {
+      practiceStyles = new Promise((resolve,reject) => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = new URL('../lesson-play.css?v=53', import.meta.url).href;
+        link.onload = resolve;
+        link.onerror = () => {link.remove();practiceStyles = null;reject(new Error('Practice styles unavailable'));};
+        document.head.append(link);
+      });
+    }
+    return practiceStyles;
+  }
+  async function offerPractice(result, next) {
+    if (typeof result.getPractice !== 'function') return;
+    try {
+      const [challenge, lesson] = await Promise.all([
+        result.getPractice(), import('../lesson-play.js?v=53'), loadPracticeStyles()
+      ]);
+      if (challenge && phase === 'feedback' && next.isConnected) {
+        lesson.addPracticeAction(next, challenge, ui.dialog, stopVoice);
+      }
+    } catch {
+      // Graded feedback and navigation can still be used when offline.
+    }
+  }
   function showFeedback(result) {
     phase='feedback'; open();resetBody();
     theme(question?.total===25?'tome':gameId==='kind-dialogue'?'scroll':'crystal');
@@ -1588,7 +1617,9 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     voiceText=[result.correct?'맞았어요.':'풀이를 함께 봐요.',result.expectedText?'알맞은 답은 '+result.expectedText+'입니다.':'',result.explanation].filter(Boolean).join(' ');
     if(result.reviewNarration)narrationParts=[result.correct?'맞았어요.':'풀이를 함께 봐요.',...result.reviewNarration];
     if(result.pondGuided)showPondLearningProgress(result.pondSession);
-    ui.body.append(button(result.pondGuided&&result.pondSession?.allowed?'연못에 다시 가기 →':'다음 이야기 →',()=>request('NEXT'),'vh-wide'));
+    const next = button(result.pondGuided&&result.pondSession?.allowed?'연못에 다시 가기 →':'다음 이야기 →',()=>request('NEXT'),'vh-wide');
+    ui.body.append(next);
+    offerPractice(result, next);
     ui.note.hidden=true;
     ui.listen.hidden = !voiceText;
     pageLesson();

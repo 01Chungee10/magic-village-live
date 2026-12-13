@@ -1,9 +1,9 @@
-import {mountBlenderWorld,blenderDestinations} from './blender-v41-world.js?v=visual-v48-20261112';
-import * as Progress from './progress.js?v=concept-baskets-v47-20261108';
+import {mountBlenderWorld,blenderDestinations} from './blender-v41-world.js?v=53';
+import * as Profile from './learner.js';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const requested=params.get('who');
-let learner=requested==='se'||requested==='tae'?requested:Progress.learner();
+let learner=requested==='se'||requested==='tae'?requested:Profile.learner();
 let selected='math',viewer=null;
 const descriptions={
   math:'열매를 옮겨 보며 전체와 부분의 관계를 배워요.',
@@ -31,7 +31,7 @@ function choose(place){
   $('explore-place-description').textContent=descriptions[place];
   const whom=encodeURIComponent(learner);
   const routable=!['garden','plaza'].includes(place);
-  $('explore-go-village').href='./village/?who='+whom+'&autostart=1&v=50'+(routable?'&go='+encodeURIComponent(place):'');
+  $('explore-go-village').href='./village/?who='+whom+'&autostart=1&v=53'+(routable?'&go='+encodeURIComponent(place):'');
   $('explore-go-village').textContent=routable?'3D 마을에서 '+blenderDestinations[place]+'로 이동하기':'3D 마을 입장하기';
   const subject=['math','korean','english','hanja'].includes(place)?'&subject='+place:'';
   $('explore-go-learning').href='./learning.html?who='+whom+subject;
@@ -49,7 +49,7 @@ for(const [items,container] of [[mainPlaces,buttonContainer],[extraPlaces,moreCo
 function selectLearner(who){
   if(who!=='tae'&&who!=='se')return;
   learner=who;
-  Progress.selectLearner(who);
+  Profile.selectLearner(who);
   document.querySelector('.explore-home').href='./?who='+who;
   for(const b of document.querySelectorAll('[data-who]'))b.setAttribute('aria-pressed',String(b.dataset.who===who));
   choose(selected);
@@ -69,4 +69,13 @@ try{
   stage.dataset.blenderReady='false';
   status.textContent='이 기기에서는 3D 지도를 열 수 없어요. 그림과 장소 버튼으로 계속 이용할 수 있어요.';
 }
-window.addEventListener('pagehide',()=>viewer?.destroy(),{once:true});
+window.addEventListener('pagehide', event => {
+  if (event.persisted) viewer?.setActive(false);
+  else viewer?.destroy();
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    selectLearner(Profile.learner());
+    viewer?.setActive(true);
+  }
+});

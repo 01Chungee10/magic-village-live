@@ -1,6 +1,3 @@
-import * as THREE from '../vendor/three.module.min.js';
-import {GLTFLoader} from '../vendor/GLTFLoader-v41.js';
-
 /**
  * An independent, read-only Blender world renderer.
  * Never reads or writes learning records. Existing Unity remains the game host.
@@ -20,6 +17,11 @@ export async function mountBlenderWorld(host,{
 }={}){
  if(!(host instanceof HTMLElement)||typeof modelUrl!=='string'||!/^\.\.?\/assets\/blender-v(41|48)\/sparkle-magic-world-v\1\.glb$/.test(modelUrl))
    throw new TypeError('Invalid Blender world host or model path');
+ // Build the destination buttons first, even if GPU modules take time or fail.
+ const [THREE,{GLTFLoader}] = await Promise.all([
+   import('../vendor/three.module.min.js'),
+   import('../vendor/GLTFLoader-v41.js')
+ ]);
  const canvas=document.createElement('canvas');
  canvas.className='blender-v41-canvas';canvas.tabIndex=0;
  canvas.setAttribute('aria-label','입체 마법마을: 좌우로 움직여 둘러보고 장소를 선택하세요');
@@ -29,13 +31,14 @@ export async function mountBlenderWorld(host,{
  const hints=document.createElement('p');hints.className='blender-v41-hints';
  hints.textContent='손가락으로 회전 · 반짝이는 건물을 눌러 선택';
  host.append(hints);
- let renderer,root,mixer,scene,camera,clock,sunlight,hemilight,active=true,raf=0,resizeObserver;
+ let renderer,root,mixer,scene,camera,clock,sunlight,hemilight,active=false,raf=0,resizeObserver;
+ let wanted=true, visible=true, disposed=false;
  let yaw=0,targetYaw=0,dragging=false,dragStart=0,pointerStart=null,loaded=false;
  const poiMap=new Map(),markers=new Map(),raycaster=new THREE.Raycaster();
  const pointer=new THREE.Vector2(),worldPoint=new THREE.Vector3();
  const worldBox=new THREE.Box3();
  const isReduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const now=()=>performance.now();
+ const animated=autoAnimate&&!isReduced;
  try{
    renderer=new THREE.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'low-power'});
    renderer.setPixelRatio(Math.min(MAX_PIXEL_RATIO,window.devicePixelRatio||1));
@@ -111,6 +114,7 @@ export async function mountBlenderWorld(host,{
    camera.aspect=width/height;
    camera.fov=width<450?35:33;
    camera.updateProjectionMatrix();
+   requestDraw();
  }
  resize();
  resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host);
@@ -156,7 +160,7 @@ export async function mountBlenderWorld(host,{
    if(!downPoint)return;
    const dx=event.clientX-downPoint.x;
    if(Math.abs(dx)>7)dragging=true;
-   if(dragging)targetYaw=clamp(downPoint.yaw+dx*.006,-.8,.8);
+   if(dragging){targetYaw=clamp(downPoint.yaw+dx*.006,-.8,.8);requestDraw();}
  };
  const up=event=>{
    if(!downPoint)return;
@@ -167,6 +171,7 @@ export async function mountBlenderWorld(host,{
  const keyboard=event=>{
    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
      targetYaw=clamp(targetYaw+(event.key==='ArrowLeft'?.22:-.22),-.8,.8);
+     requestDraw();
      event.preventDefault();
    }else if(event.key==='Enter'||event.key===' '){
      highlight('math');onDestination('math');event.preventDefault();
@@ -216,33 +221,45 @@ export async function mountBlenderWorld(host,{
  }
  syncEnvironment();
  let lastFrame=0;
+ function requestDraw(){
+   if(active&&!raf)raf=requestAnimationFrame(tick);
+ }
  function tick(t){
+   raf=0;
    if(!active||!renderer)return;
-   raf=requestAnimationFrame(tick);
-   const interval=(window.innerWidth<700?33:16);
-   if(t-lastFrame<interval)return;lastFrame=t;
+   if(animated){
+     requestDraw();
+     if(t-lastFrame<(window.innerWidth<700?33:16))return;
+     lastFrame=t;
+   }
    syncEnvironment();
-   const dt=Math.min(clock.getDelta(),.05);
-   if(mixer&&!isReduced&&autoAnimate)mixer.update(dt);
-   yaw+=(targetYaw-yaw)*.12;
+   if(mixer&&animated)mixer.update(Math.min(clock.getDelta(),.05));
+   yaw=animated?yaw+(targetYaw-yaw)*.12:targetYaw;
    root.rotation.y=yaw;
-   if(!isReduced&&!downPoint)root.rotation.y+=Math.sin(t*.00033)*.02;
+   if(animated&&!downPoint)root.rotation.y+=Math.sin(t*.00033)*.02;
    renderer.render(scene,camera);
    positionLabels();
  }
- raf=requestAnimationFrame(tick);
- function setActive(value){
-   if(!renderer)return;
-   if(value===active)return;
-   active=Boolean(value);
-   if(active){clock.start();raf=requestAnimationFrame(tick);}
-   else{cancelAnimationFrame(raf);clock.stop();}
+ function syncPlayback(){
+   const next=!disposed&&wanted&&visible&&!document.hidden;
+   if(next===active)return;
+   active=next;
+   if(active){clock.start();requestDraw();}
+   else{cancelAnimationFrame(raf);raf=0;clock.stop();}
  }
- const visibility=()=>setActive(!document.hidden);
- document.addEventListener('visibilitychange',visibility);
+ function setActive(value){wanted=Boolean(value);syncPlayback();}
+ const intersection=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+   visible=entries.some(entry=>entry.isIntersecting);
+   syncPlayback();
+ });
+ intersection?.observe(host);
+ document.addEventListener('visibilitychange',syncPlayback);
+ syncPlayback();
  function destroy(){
-   active=false;cancelAnimationFrame(raf);
-   document.removeEventListener('visibilitychange',visibility);
+   disposed=true;
+   syncPlayback();
+   intersection?.disconnect();
+   document.removeEventListener('visibilitychange',syncPlayback);
    canvas.removeEventListener('pointerdown',down);
    canvas.removeEventListener('pointermove',move);
    canvas.removeEventListener('pointerup',up);

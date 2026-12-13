@@ -1,0 +1,116 @@
+import * as Progress from './progress.js';
+import {SUBJECTS} from './catalog.js';
+import {MODE_LABELS} from './activity-ui.js';
+import {featuredGame,lessonFor,renderWorkedExample} from './lesson-book.js';
+
+const art = {
+  'clue-library':'npc_owl', 'kind-dialogue':'npc_fox', 'growth-english-1':'npc_cat',
+  'fairy-baskets':'strawberry', 'sharing-kitchen':'npc_bunny','snack-count':'strawberry',
+  'unit-garden':'balance','school-shop':'chest','word-forest':'npc_squirrel',
+  'measure-lab':'balance','time-day':'hourglass','day-order':'hourglass','classroom-bag':'book',
+  'listening-missions':'listen','phonics-train':'globe','word-builder':'scroll',
+  'number-picnic':'abacus','block-patterns':'crystal','story-sequence':'book',
+  'sound-workshop':'listen','picture-pairs':'rabbit','english-rainbow':'globe'
+};
+const pickArt = game => art[game.id] || game.subject;
+const description = game => ({
+  'clue-library':'두 단서를 골라 사건을 해결해요.',
+  'kind-dialogue':'내가 한 말에 친구가 뭐라고 답할까요?',
+  'unit-garden':'리본을 자르고 과일의 무게를 재요.',
+  'fairy-baskets':'딸기를 옮기면 모두 몇 개가 될까요?',
+  'sharing-kitchen':'친구마다 똑같이 간식을 나눠요.',
+  'growth-english-1':'소리를 듣고 숨어 있는 동물을 찾아요.'
+})[game.id] || lessonFor(game.id)?.goal || game.description;
+
+export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,library,esc,resources,loading}) {
+  const learner = Progress.LEARNERS[who];
+  const stats = new Map(summary.games.map(record => [record.id,record]));
+  const byId = new Map(games.map(game => [game.id,game]));
+  const matches = entry => entry && (filter==='all' || entry.subject===filter);
+  const active = summary.games.filter(record => record.resume && matches(record))
+    .map(record => ({game:byId.get(record.id), history:Progress.gameProgress(record.id,who)}))
+    .filter(({game,history}) => game?.kind==='quiz' && history.round && !history.round.finished)
+    .sort((a,b)=>b.history.lastPlayed-a.history.lastPlayed)[0];
+  const missions = plan.missions.filter(matches);
+  const review = missions.find(m => m.kind==='review');
+  const subject = filter==='all' ? 'math' : filter;
+  const lesson = byId.get(featuredGame(subject,filter==='all'?1:Progress.stageSelection(subject,who)));
+  const firstLesson = lesson && !stats.get(lesson.id)?.started ? lesson : null;
+  const spotlight = active?.game || byId.get(review?.gameId) || firstLesson ||
+    byId.get(missions[0]?.gameId) || lesson || library.find(matches);
+  const current = active?.history.round;
+  const mission = missions.find(m=>m.gameId===spotlight?.id);
+  const playProps = (game,task) => {
+    const purpose = task?.kind || (game.id==='fairy-baskets'?'foundation':'');
+    return 'data-action="play" data-game="'+esc(game.id)+'" data-strategy="'+esc(task?.strategy||'adaptive')+'" data-purpose="'+esc(purpose)+'" '+(loading?'disabled':'');
+  };
+  function tile(game) {
+    const task = missions.find(m=>m.gameId===game.id);
+    const pending = stats.get(game.id)?.resume;
+    const image = '<img data-art46="atlas" src="./assets/atlas/'+pickArt(game)+'.webp" width="68" height="68" loading="lazy" alt="">';
+    const label = pending?'이어서 하기':task?.kind==='review'?'다시 떠올리기':SUBJECTS[game.subject].name;
+    const body = '<span class="shelf-graphic">'+image+'</span><span class="shelf-copy"><small>'+label+'</small><strong>'+esc(game.title)+'</strong><span>'+esc(description(game))+'</span></span>';
+    const attrs = 'class="shelf-story '+game.subject+'"';
+    return game.kind==='external'
+      ? '<a '+attrs+' href="'+esc(game.url)+'" data-external="'+esc(game.id)+'">'+body+'</a>'
+      : '<button '+attrs+' '+playProps(game,task)+'>'+body+'</button>';
+  }
+
+  const controls = Object.entries(SUBJECTS).map(([id,sub]) =>
+    '<button type="button" data-action="filter" data-subject="'+id+'" aria-pressed="'+(filter===id)+'">'+sub.name+'</button>').join('');
+  const hero = () => {
+    if (!spotlight) return '';
+    const roundSize = current?.ids.length || learner.roundSize;
+    const eyebrow = current ? '하던 놀이 · '+(current.index+1)+' / '+roundSize :
+      (mission?.kind==='review'?'기억을 깨우는 복습':'오늘의 추천')+' · '+roundSize+'문제';
+    const copy = current?.answers?.[current.index] ? '방금 푼 문제의 풀이부터 이어 봐요.' :
+      mission?.kind==='review' && !current ? '지난번에 풀었던 문제예요. 이번에는 혼자 떠올려 볼까요?' : description(spotlight);
+    return '<section class="owl-lesson"><div><small>'+eyebrow+'</small><h1 tabindex="-1">'+esc(spotlight.title)+'</h1>'+
+      '<p>'+esc(copy)+'</p><button class="owl-go" '+playProps(spotlight,current?{kind:current.purpose,strategy:current.strategy}:mission)+'>'+
+      (current?'이어서 하기':mission?.kind==='review'?'다시 풀기':'놀이 시작')+' <span aria-hidden="true">›</span></button></div></section>';
+  };
+
+  const eligible = library.filter(matches);
+  const modes = [['all','모든 방법'],...Object.entries(MODE_LABELS).filter(([id])=>eligible.some(g=>g.modes?.includes(id)))];
+  const selected = modes.some(([id])=>modeFilter===id)?modeFilter:'all';
+  const catalog = eligible.filter(g=>selected==='all'||g.modes?.includes(selected));
+  const display = new Map();
+  const add = game => {
+    if (matches(game) && game.id!==spotlight?.id) display.set(game.id,game);
+  };
+
+  const lastVisit = new Map(eligible.map(game=>[game.id,stats.get(game.id)?.started ? Progress.gameProgress(game.id,who).lastPlayed : 0]));
+  const byStage = eligible.filter(g=>g.adventure && Progress.stageSelection(g.subject,who)>=g.minStage &&
+      Progress.stageSelection(g.subject,who)<=g.maxStage)
+    .sort((a,b)=>lastVisit.get(a.id)-lastVisit.get(b.id));
+  // One option per subject on the mixed shelf. Review keeps priority over new material.
+  if(filter==='all'){
+    const subjects=['korean','english','math','hanja'].filter(id=>id!==spotlight?.subject);
+    const wanted = review && review.gameId!==spotlight?.id ? [review.subject,...subjects] : subjects;
+    for(const id of new Set(wanted)){
+      const task=missions.find(m=>m.subject===id && m.gameId!==spotlight?.id);
+      const stage=Progress.stageSelection(id,who);
+      const starter=id==='korean'?(stage>=3?'clue-library':'kind-dialogue'):featuredGame(id,stage);
+      const activity = byId.get(starter);
+      const fresh=activity && !stats.get(starter)?.started;
+      const next=task?.kind==='review' ? byId.get(task.gameId) :
+        (fresh?activity:byId.get(task?.gameId)||byStage.find(g=>g.subject===id)||activity);
+      add(next);
+    }
+  }
+  for(const task of missions) add(byId.get(task.gameId));
+  if(filter==='math') add(byId.get('fairy-baskets'));
+  for(const game of byStage) add(game);
+  for(const game of eligible) add(game);
+  const tiles = showAll?catalog:[...display.values()].slice(0,3);
+  const options = modes.map(([id,name])=>'<option value="'+id+'" '+(selected===id?'selected':'')+'>'+name+'</option>').join('');
+  return '<section class="library-home">'+(showAll?'<h1 tabindex="-1">놀이 도서관</h1>':hero())+
+    '<div class="shelf-heading"><h2>'+(showAll?'놀이 고르기':'다른 놀이')+'</h2>'+
+    '<button data-action="all-games">'+(showAll?'오늘의 추천으로':'모두 보기')+' <span aria-hidden="true">›</span></button></div>'+
+    '<div class="shelf-tools"><div role="group" class="shelf-subject" aria-label="과목 고르기">'+controls+'</div>'+
+    (showAll?'<label>놀이 방법 <select id="mode-select">'+options+'</select> · '+catalog.length+'가지</label>':'')+'</div>'+
+    '<div class="shelf-grid">'+tiles.map(tile).join('')+'</div>'+
+    (!showAll?'<div class="library-extras">'+renderWorkedExample(spotlight?.id,esc)+(spotlight?.id==='fairy-baskets'?'<number-lab></number-lab>':'')+'</div>':'')+
+    '<details class="library-inventory"><summary>내 별과 배움 재료</summary>'+resources+
+    '<button type="button" class="secondary" data-action="collection">별 선물 고르기</button></details></section>';
+}

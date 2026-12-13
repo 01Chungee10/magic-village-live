@@ -12,7 +12,8 @@ import * as Settings from '../platform/settings.js';
 import {recommendVillageRoutes} from '../platform/village-adaptive.js';
 import * as LearningDirector from '../platform/learning-director.js?v=irt-v37-20261031';
 import {retainedMemoryMoment} from '../platform/learning-moments.js?v=relationship-v18-20261015';
-import {validateCatalog, preparePlayableGame} from '../platform/catalog.js';
+import {preparePlayableGame} from '../platform/catalog.js';
+import {loadLearningData} from '../platform/learning-data.js';
 import {addVillageCompletion, loadVillage, saveVillage, villageSummary} from './village-state.js';
 import * as Relationships from './relationship-state.js?v=ecology-v19-20261015';
 import * as Ecology from './ecology-state.js?v=ecology-v19-20261015';
@@ -67,30 +68,27 @@ export function createVillageHost(emit) {
     return preparation;
   }
 
+  async function fetchPapers(file, message) {
+    const response = await fetch(new URL('../games/' + file + '?v=child-safe-v32-20261019', import.meta.url));
+    if (!response.ok) throw new Error(message);
+    return response.json();
+  }
+
   async function initialize() {
-    const url = new URL('../games/catalog.json?v=concept-baskets-v47-20261108', import.meta.url);
-    const result = await fetch(url);
-    if (!result.ok) throw new Error('학습 게임 목록을 불러오지 못했어요.');
-    const entries = validateCatalog(await result.json());
-    Progress.configureCatalog(entries);
-    for(const item of entries)if(item.kind==='quiz'&&item.status==='published')ALLOWED.add(item.id);
-    try {
-      const bankResponse = await fetch(new URL('../games/irt-bank.json?v=concept-baskets-v47-20261108', import.meta.url));
-      if (!bankResponse.ok) throw new Error('문항 색인을 불러오지 못했어요.');
-      Progress.configureIrtBank(await bankResponse.json());
-    } catch (error) {
-      console.warn('마법마을 기본 출제 방식 사용:', error);
-    }
-    const challengeResponse = await fetch(new URL('../games/bebsu-challenges.json?v=child-safe-v32-20261019', import.meta.url));
-    if (!challengeResponse.ok) throw new Error('경시대회 25문항 시험지 목록을 불러오지 못했어요.');
-    challenges = await challengeResponse.json();
-    if (challenges?.version !== 1 || !Array.isArray(challenges.grades) || challenges.grades.length !== 9)
+    const [learning, examPapers, practicePapers] = await Promise.all([
+      loadLearningData(),
+      fetchPapers('bebsu-challenges.json', '경시대회 25문항 시험지 목록을 불러오지 못했어요.'),
+      fetchPapers('magic-practice-challenges.json', '마법 연습장 시험지 목록을 불러오지 못했어요.')
+    ]);
+    const entries = learning.catalog;
+    if (learning.bankError) console.warn('마법마을 기본 출제 방식 사용:', learning.bankError);
+    if (examPapers?.version !== 1 || !Array.isArray(examPapers.grades) || examPapers.grades.length !== 9)
       throw new Error('경시대회 문제은행 구성을 확인해 주세요.');
-    const practiceResponse=await fetch(new URL('../games/magic-practice-challenges.json?v=child-safe-v32-20261019',import.meta.url));
-    if(!practiceResponse.ok)throw new Error('마법 연습장 시험지 목록을 불러오지 못했어요.');
-    practiceChallenges=await practiceResponse.json();
-    if(practiceChallenges.publicPractice!==true||practiceChallenges.grades?.length!==9)
+    if (practicePapers?.publicPractice !== true || practicePapers.grades?.length !== 9)
       throw new Error('마법 연습장 문제은행을 확인해 주세요.');
+    challenges = examPapers;
+    practiceChallenges = practicePapers;
+    for (const item of entries) if (item.kind === 'quiz' && item.status === 'published') ALLOWED.add(item.id);
     Rewards.syncRewards(entries, Progress.learner());
     Resources.configure(entries);
     PondSession.configure(entries);
@@ -122,7 +120,14 @@ export function createVillageHost(emit) {
 
   function reviewedAnswer(item, answer, who) {
     const response = answer.response ?? answer.choice;
+    const game = currentGame;
     return {
+      // Only the browser UI receives this callback. The JSON for Unity and
+      // the question shown before grading contain no practice answer keys.
+      getPractice: item.problemImage ? undefined : async () => {
+        const {growthChallenge} = await import('../platform/growth-coach.js');
+        return growthChallenge(item, game.id, answer, game.questions);
+      },
       reviewNarration: [answerText(item),...(item.explanation ?? [])],
       submittedText: response == null ? '' : decorate(responseText(item,response),who),
       expectedText: decorate(answerText(item),who),

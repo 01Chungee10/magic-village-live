@@ -1,4 +1,4 @@
-@font-face{font-family:VillageJua;src:url("./assets/Jua-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:VillageJua;src:url("./assets/Jua-Regular.woff2") format("woff2");font-display:swap}
 :root{--sky-top:#538edb;--sky-mid:#a5d7fc;--sky-bottom:#e8f7ff;--sea:#3184ba;--sea-light:#86d8ec;--sun:#ffeed0;--glass:rgba(18,46,101,.79);--glass-border:#e8c6fa;--text:#fff}
 html[data-season="spring"]{--flower:#fbe1f5;--island-glow:#ffcce3}
 html[data-season="summer"]{--flower:#89e6d1;--island-glow:#e0f9ae}

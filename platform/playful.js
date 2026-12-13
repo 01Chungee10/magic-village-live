@@ -151,13 +151,15 @@ class PlayfulScene extends (globalThis.HTMLElement || class {}) {
       const card = s.cards[this.chosen];
       this.heading(s.title);
       const acting = card && this.acted;
+      const instruction = s.theme === 'post' ? '보낼 그림 카드를 골라요.'
+        : s.theme === 'flag' ? '깃발을 물들일 색을 골라요.' : '보기를 골라 무대에 올려요.';
       const set = acting && card[2]==='inside'?'🎒':s.set;
       let backdrop='<span class="set" aria-hidden="true">'+escape(set)+'</span>';
       if (s.theme==='flag') {
         const color=acting ? ({'🔴':'#dc4552','🔵':'#3981c7','🟢':'#47a05c','🟡':'#efbe38'}[card[0]] || '#fff') : '#fff';
         backdrop='<span class="flag" aria-hidden="true" style="--dye:'+color+'"></span>';
       }
-      this.stage.innerHTML = backdrop+'<span class="puppet '+(acting?card[2]:'')+'" aria-hidden="true">'+escape(card?.[0] || '✦')+'</span><span class="line">'+escape(acting?card[1]:card?s.options[this.chosen]:'보기를 골라 무대에 올려요.')+'</span>';
+      this.stage.innerHTML = backdrop+'<span class="puppet '+(acting?card[2]:'')+'" aria-hidden="true">'+escape(card?.[0] || '✦')+'</span><span class="line">'+escape(acting?card[1]:card?s.options[this.chosen]:instruction)+'</span>';
       this.footer.innerHTML = control('run',s.action,this.chosen < 0);
       return;
     }

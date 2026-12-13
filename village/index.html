@@ -27,7 +27,7 @@ button:disabled{opacity:.5;cursor:wait}button:focus-visible,a:focus-visible{outl
 #learner-choices button:focus-visible{outline:3px solid #af79d0}
 @media(max-width:420px){#learner-choices button{min-width:90px}}
 </style>
-<link rel="stylesheet" href="./village-ui.css?v=unified-20261013">
+<link rel="stylesheet" href="./village-ui.css?v=53">
 <link rel="stylesheet" href="./major-patch.css?v=unified-20261013">
 <link rel="stylesheet" href="./unified-world.css?v=fish-v24-20261018">
 <link rel="stylesheet" href="./mobile-art-polish.css?v=headerless-20261013">
@@ -60,7 +60,7 @@ button:disabled{opacity:.5;cursor:wait}button:focus-visible,a:focus-visible{outl
 </style>
 <link rel="stylesheet" href="./ordered-activity.css">
 <link rel="stylesheet" href="./response-workshop.css">
-<link rel="stylesheet" href="./question-pages.css">
+<link rel="stylesheet" href="./question-pages.css?v=53">
 </head>
 <body>
 <div id="page">
@@ -128,11 +128,11 @@ button:disabled{opacity:.5;cursor:wait}button:focus-visible,a:focus-visible{outl
     </section>
   </main>
 </div>
-<script type="importmap">{"imports":{"../platform/progress.js":"../platform/progress.js?v=concept-baskets-v47-20261108","../platform/rewards.js":"../platform/rewards.js?v=unified-20261013","../platform/growth.js":"../platform/growth.js?v=unified-20261013","../platform/settings.js":"../platform/settings.js?v=unified-20261013","../platform/activities.js":"../platform/activities.js?v=unified-20261013","../platform/activity-ui.js":"../platform/activity-ui.js?v=refactor-v39-20261102","../platform/catalog.js":"../platform/catalog.js?v=learning-play-v52","../platform/irt.js":"../platform/irt.js?v=refactor-v39-20261102","../platform/legacy.js":"../platform/legacy.js?v=unified-20261013","../platform/reward-catalog.js":"../platform/reward-catalog.js?v=unified-20261013","../platform/village-adaptive.js":"../platform/village-adaptive.js?v=unified-20261013","../platform/motion.js":"../platform/motion.js?v=unified-20261013","./garden-state.js":"./garden-state.js?v=unified-20261013","./village-state.js":"./village-state.js?v=unified-20261013","../platform/resource-economy.js":"../platform/resource-economy.js?v=pond-v34-20261021","../platform/response-log.js":"../platform/response-log.js?v=pond-v34-20261021","../platform/pond-session.js":"../platform/pond-session.js?v=pond-v34-20261021","../platform/pond-learning-guide.js":"../platform/pond-learning-guide.js?v=pond-v34-20261021"}}</script>
+<script type="importmap">{"imports":{"../platform/progress.js":"../platform/progress.js?v=53","../platform/rewards.js":"../platform/rewards.js?v=unified-20261013","../platform/growth.js":"../platform/growth.js?v=unified-20261013","../platform/settings.js":"../platform/settings.js?v=unified-20261013","../platform/activities.js":"../platform/activities.js?v=unified-20261013","../platform/activity-ui.js":"../platform/activity-ui.js?v=refactor-v39-20261102","../platform/catalog.js":"../platform/catalog.js?v=53","../platform/irt.js":"../platform/irt.js?v=refactor-v39-20261102","../platform/legacy.js":"../platform/legacy.js?v=unified-20261013","../platform/reward-catalog.js":"../platform/reward-catalog.js?v=unified-20261013","../platform/village-adaptive.js":"../platform/village-adaptive.js?v=unified-20261013","../platform/motion.js":"../platform/motion.js?v=unified-20261013","./garden-state.js":"./garden-state.js?v=unified-20261013","./village-state.js":"./village-state.js?v=unified-20261013","../platform/resource-economy.js":"../platform/resource-economy.js?v=pond-v34-20261021","../platform/response-log.js":"../platform/response-log.js?v=pond-v34-20261021","../platform/pond-session.js":"../platform/pond-session.js?v=pond-v34-20261021","../platform/pond-learning-guide.js":"../platform/pond-learning-guide.js?v=pond-v34-20261021"}}</script>
 <script type="module">
-import { createVillageHost } from './village-bridge.js?v=learning-play-v52';
+import { createVillageHost } from './village-bridge.js?v=53';
 import * as Progress from '../platform/progress.js';
-import { createVillageUI } from './village-ui.js?v=learning-play-v52';
+import { createVillageUI } from './village-ui.js?v=53';
 import { createStartupTask } from './startup-task.js?v=entry-recovery-v47-20261108';
 import * as CloudSync from '../platform/cloud-sync.js?v=canonical-v35-20261023';
 import {koreaScene,applyKoreaScene,SEASONS,DAYPARTS} from './korea-season-clock.js?v=world-v26-20261019';
@@ -412,19 +412,25 @@ start.addEventListener('click', async () => {
   const task=beginStartup('3d');
   try {
     status.textContent = '기존 학습 기록을 확인하는 중이에요. 가벼운 2D 모험으로 바꿔도 좋아요.';
-    await task.waitFor(prepareData());
-    const build = await task.waitFor(discoverBuild(task.signal),{timeoutMs:15000});
-    if (!build)throw new Error('3D 웹 빌드를 불러오지 못했어요.');
+    // Profile sync and static Unity boot probes are independent. Keep both
+    // under the same cancellable attempt, then start the engine exactly once.
+    const [build] = await Promise.all([
+      task.waitFor(discoverBuild(task.signal), {timeoutMs:15000}),
+      task.waitFor(prepareData())
+    ]);
+    if (!build) throw new Error('3D 웹 빌드를 불러오지 못했어요.');
+    task.assertActive();
     status.textContent = '마법마을을 준비하고 있어요. 기다리는 동안 다른 방법을 골라도 좋아요.';
     meter.hidden = false;
-    await task.waitFor(script(build.loaderUrl,task.signal),{timeoutMs:15000});
+    const base = './Build/' + build.name;
+    const [compressed] = await Promise.all([
+      task.waitFor(fetch(base + '.data.unityweb',{method:'HEAD',signal:task.signal})
+        .then(r=>r.ok).catch(error=>{if(task.signal.aborted)throw error;return false;}),
+        {timeoutMs:15000}),
+      task.waitFor(script(build.loaderUrl,task.signal),{timeoutMs:15000})
+    ]);
     if (typeof createUnityInstance !== 'function')
       throw new Error('Unity 실행 모듈을 찾지 못했어요.');
-    const base = './Build/' + build.name;
-    const compressed = await task.waitFor(
-      fetch(base + '.data.unityweb',{method:'HEAD',signal:task.signal})
-        .then(r=>r.ok).catch(error=>{if(task.signal.aborted)throw error;return false;}),
-      {timeoutMs:15000});
     const suffix=compressed ? '.unityweb' : '';
     task.assertActive();
     canvas.style.display = 'block';

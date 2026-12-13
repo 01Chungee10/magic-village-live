@@ -1,6 +1,6 @@
 import * as Progress from './progress.js';
 import * as Rewards from './rewards.js?v=unified-20261013';
-import * as VillageState from '../village/village-state.js';
+import * as VillageState from '../village/village-state.js?v=unified-20261013';
 
 export const GOAL_KEY='sparkle-growth-goal-v1';
 export const GOALS=Object.freeze({

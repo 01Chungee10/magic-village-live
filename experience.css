@@ -124,9 +124,9 @@ body{background-image:var(--gift-background,none);background-size:cover;backgrou
 .round-growth>.native-art{width:22px;height:22px}
 .round-progress>.round-earned{display:inline-flex;align-items:center;gap:3px}
 .round-progress .round-earned>.native-art{width:22px;height:22px}
-.header-star,.earned{background-image:url('./village/assets/ui_star_pill.png');background-size:100% 100%;background-repeat:no-repeat;background-position:center;background-blend-mode:soft-light}
-.question-panel,.feedback-panel,.result,.dialog{background-image:url('./village/assets/ui_mission_panel.png');background-size:100% 100%;background-repeat:no-repeat;background-position:center;background-blend-mode:soft-light}
-.nav button,.primary,.secondary,.back,.profile-button,.pager button{background-image:url('./village/assets/ui_button.png');background-size:100% 100%;background-repeat:no-repeat;background-position:center;background-blend-mode:soft-light}
+.header-star,.earned{background-image:url('./village/assets/ui_star_pill.webp');background-size:100% 100%;background-repeat:no-repeat;background-position:center;background-blend-mode:soft-light}
+.question-panel,.feedback-panel,.result,.dialog{background-image:url('./village/assets/ui_mission_panel.webp');background-size:100% 100%;background-repeat:no-repeat;background-position:center;background-blend-mode:soft-light}
+.nav button,.primary,.secondary,.back,.profile-button,.pager button{background-image:url('./village/assets/ui_button.webp');background-size:100% 100%;background-repeat:no-repeat;background-position:center;background-blend-mode:soft-light}
 .fairy-portrait,.fairy-portrait.tiny{background-image:url('./village/assets/taehee_original.png');background-size:contain;background-position:center bottom;mix-blend-mode:normal}
 .fairy-portrait.se,.fairy-portrait.se.tiny{background-image:url('./village/assets/sehee_original.png');background-size:contain;background-position:center bottom}
 @media(max-width:699px){.reward-symbol>.native-art{width:40px;height:40px}.success-card>span>.native-art{width:30px;height:30px}.round-progress{gap:8px}.round-growth{font-size:11px;gap:2px}.round-growth>.native-art{width:18px;height:18px}}

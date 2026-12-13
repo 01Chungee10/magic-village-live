@@ -76,3 +76,26 @@
  #village-ui .vh-page-flow .vh-spatial-controls button {min-height:44px!important;padding:3px 8px!important}
 }
 #village-ui .vh-page-flow .vh-play-activity:has(playful-language) {break-inside:avoid-column}
+
+/* The extra practice is offered only after the original response is recorded. */
+#village-ui[data-mode=feedback] .vh-page-flow .skill-launch {
+  display:block;
+  box-sizing:border-box;
+  min-height:46px;
+  width:100%;
+  margin:8px 0;
+  padding:8px 12px;
+  border:1px solid #e7c76b;
+  border-radius:14px;
+  background:#fff0ba;
+  box-shadow:0 2px 0 #eccc73;
+  color:#5a3e0c;
+  font:400 19px/1.35 Jua,sans-serif;
+  break-inside:avoid-column;
+}
+#village-ui[data-mode=feedback] .vh-page-flow .skill-launch::before {content:'✦';margin-right:6px}
+#village-ui[data-mode=feedback] .vh-page-flow .skill-launch:focus-visible {outline:3px solid #6743be;outline-offset:-3px}
+#village-ui[data-mode=feedback] .vh-page-flow .vh-wide {background:#6341c5!important;color:white!important;border:1px solid #4b2b9d!important;border-radius:14px!important;box-shadow:0 3px 0 #4b2b9d!important}
+#village-ui[data-mode=feedback] .vh-page-flow .vh-answer-comparison {color:#292444}
+#village-ui[data-mode=feedback] .vh-page-flow .vh-reviewed-answer:last-child {background:#def5ec;color:#175646}
+#village-ui[data-mode=feedback] .vh-page-flow .vh-reviewed-answer:not(:last-child){background:#fff1df;color:#714123}
