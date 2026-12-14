@@ -100,7 +100,7 @@ export function submit(r,item){
  r.feedback={ok,solo};
  r.results.push({stage,solo,ok});
  // Insert a concrete scaffold right after an assisted core, only once.
- if(!solo&&stage!==0&&!r.queue.includes(0)&&!r.practice)r.queue.splice(r.i+1,0,0);
+ if(!solo&&stage!==0&&!r.queue.includes(0)&&!r.practice&&!r.roaming)r.queue.splice(r.i+1,0,0);
  return ok?'ok':'explain';
 }
 export function advance(r,n){

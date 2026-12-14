@@ -1,4 +1,6 @@
 // Oral or typed practice is intentionally separate from scored recognition items.
+import {recordTrace,sessionId} from './trace.js?v=59';
+import {learner} from './learner.js';
 import {loadCatalog,loadGame} from './catalog.js';
 class HanjaRecall extends (globalThis.HTMLElement ?? class {}) {
   connectedCallback(){
@@ -18,11 +20,13 @@ class HanjaRecall extends (globalThis.HTMLElement ?? class {}) {
       <section hidden><p class="solution" tabindex="-1"></p><div class="actions"><button class="repeat">다시 연습할래요</button><button class="next primary">다른 글자</button></div></section></div></div></details>`;
     const el=selector=>root.querySelector(selector);
     const details=el('details'),status=el('[role=status]'),turn=el('.turn'),word=el('.word'),form=el('form'),input=el('input'),solution=el('.solution'),section=el('section');
-    let cards=[],queue=[],current,loading=false;
+    let cards=[],queue=[],current,shownAt,loading=false;
+    const who=this.dataset.who||learner(), seen=new Set();
+    const session='recall-'+sessionId();
     const normalize=value=>value.trim().normalize('NFC');
     const next=(focus=true)=>{
       if (!queue.length)queue=[...cards];
-      current=queue.shift();word.textContent=current.glyph;el('.context').textContent=current.context||'';
+      current=queue.shift();shownAt=Date.now();word.textContent=current.glyph;el('.context').textContent=current.context||'';
       form.hidden=false;section.hidden=true;input.value='';
       if(focus)input.focus();
     };
@@ -37,6 +41,7 @@ class HanjaRecall extends (globalThis.HTMLElement ?? class {}) {
           if(!q.hanjaCharacter)continue;
           const card=byGlyph.get(q.hanjaCharacter)||{glyph:q.hanjaCharacter};
           card[q.hanjaTask]=q.choices[q.answer];
+          if(q.hanjaTask==='sound')card.questionId=q.id;
           if(q.hanjaTask==='sound'&&q.story!=='글자를 보고 한 음절로 읽어 보세요.')card.context=q.story;
           byGlyph.set(card.glyph,card);
         }
@@ -49,9 +54,26 @@ class HanjaRecall extends (globalThis.HTMLElement ?? class {}) {
       finally{loading=false;}
     };
     form.onsubmit=e=>{
-      e.preventDefault();if(!current)return;
+      e.preventDefault();if(!current||form.hidden||!this.isConnected)return;
+      if(learner()!==who){status.textContent='아이가 바뀌었어요. 한자 수련관을 다시 열어 주세요.';return;}
       const own=normalize(input.value);
-      solution.textContent=(own?(own===normalize(current.sound)?'읽는 소리가 같아요. ':'내가 적은 소리 '+own+' · '):'')+current.glyph+'의 훈음은 ‘'+current.meaning+'’예요.';
+      // The bank has only single-syllable readings. Never persist free text or
+      // infer a wrong answer when a child spoke aloud or only revealed the card.
+      const typed=/^[가-힣]$/u.test(own), retry=seen.has(current.questionId);
+      try {
+        recordTrace({who,source:'practice',subject:'hanja',skill:'보기 없이 한자 읽기',
+          itemId:'recall-'+current.questionId,session,
+          prompt:current.glyph+'의 독음',context:current.context,
+          response:typed?own:'훈음 확인',solution:current.sound,
+          event:typed?(retry?'retry':'answer'):'hint',correct:typed?own===normalize(current.sound):null,
+          assisted:!typed||retry,practice:true,shownAt,b:0,c:0});
+      } catch {
+        status.textContent='기록을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 눌러 주세요.';
+        return;
+      }
+      seen.add(current.questionId);
+      status.textContent='혼자 떠올려 보는 연습이에요. 점수에는 들어가지 않아요.';
+      solution.textContent=(typed?(own===normalize(current.sound)?'읽는 소리가 같아요. ':'내가 적은 소리 '+own+' · '):'')+current.glyph+'의 훈음은 ‘'+current.meaning+'’예요.';
       form.hidden=true;section.hidden=false;solution.focus();
     };
     el('.repeat').onclick=()=>{queue.splice(Math.min(2,queue.length),0,current);next();};

@@ -1,7 +1,7 @@
 import { mathWorkshop } from './playful-math.js';
 import { languageTransfer } from './transfer-language.js';
 
-// These short second attempts never enter progress, IRT or the reward ledger.
+// The optional transfer task gets a practice history, separate from scores, IRT and rewards.
 const numberInId = q => Number(q.id.match(/-(\d+)(?:-[a-z]+)?$/)?.[1] || 1);
 function hash(text) {
   let n = 0;
@@ -429,7 +429,7 @@ function reading(q, questions, prior) {
   return card(context,prompt,target.glyph,reason,contrast(first),contrast(second));
 }
 
-export function growthChallenge(q, gameId, answer, gameQuestions) {
+export function growthChallenge(q, gameId, answer, gameQuestions, origin={}) {
   if (!q || !gameId || q.problemImage) return null;
   let item;
   if (q.hanjaCharacter) item=reading(q,gameQuestions,answer);
@@ -441,5 +441,9 @@ export function growthChallenge(q, gameId, answer, gameQuestions) {
   // Rotate the answers together with their own explanations, consistently across re-renders.
   const offset = hash(q.id) % item.choices.length;
   const order = item.choices.map((_,i)=>(i+offset)%item.choices.length);
-  return {...item,choices:order.map(i=>item.choices[i]),feedback:order.map(i=>item.feedback[i]),answer:order.indexOf(item.answer)};
+  // A single source question can produce different tasks after different responses.
+  const variant = hash(JSON.stringify([item.context,item.counters,item.prompt,item.choices,item.answer])).toString(36);
+  const practice = {who:origin.who, subject:origin.subject, session:origin.session,
+    skill:q.skill||gameId, itemId:'transfer-'+gameId+'-'+q.id+'-'+variant};
+  return {...item,practice,choices:order.map(i=>item.choices[i]),feedback:order.map(i=>item.feedback[i]),answer:order.indexOf(item.answer)};
 }

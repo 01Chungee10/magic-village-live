@@ -1,3 +1,4 @@
+import {showItem,logPost,suggest} from './post-trace.js?v=59';
 import { learner, read, write, LEARNER_KEY } from '../platform/learner.js';
 import { speakNarration, stopNarration } from '../platform/narration.js';
 import { stamp, frame, sheets } from '../pixel/sprites.js';
@@ -11,7 +12,7 @@ const levels={easy:'그림 찾기',hard:'두 조건'};
 const saved=read(key);
 let level=Object.hasOwn(levels,saved?.level)?saved.level:who==='se'?'easy':'hard';
 let color='',family='',secret=[],deck=[],chosen=new Set(),canSave=true;
-let drafts={},d,ruleID,rule;
+let drafts={},d,ruleID,rule,familyRound=null;
 const button=(label,act,css='')=>`<button class="${css}" data-act="${act}">${label}</button>`;
 const blank=(turn=0)=>({phase:0,turn,chosen:[],solved:false,help:0,miss:0,example:false,extraDone:false});
 
@@ -20,9 +21,39 @@ function loadDraft(savedDraft){
   if(!savedDraft||!valid(savedDraft.phase,5)||!valid(savedDraft.turn,9999)||
     !valid(savedDraft.help,2)||!valid(savedDraft.miss,2)||!Array.isArray(savedDraft.chosen))return blank();
   const {phase,turn,help,miss,chosen,solved,extraDone}=savedDraft;
-  return {phase,turn,help,miss,chosen,example:savedDraft.example===true,solved:solved===true,extraDone:extraDone===true};
+  return {phase,turn,help,miss,chosen,trace:savedDraft.trace,example:savedDraft.example===true,solved:solved===true,extraDone:extraDone===true};
 }
 for(const id of Object.keys(levels))drafts[id]=loadDraft(saved?.drafts?.[id]);
+
+function sortItem(id,phase){
+  const hard=id==='hard', code=stage(hard,phase);
+  const size=cards(hard,phase,0).length;
+  const location={rose:-1.55,moon:-1.15,bottle:-.65,both:.25,counter:.8,either:1.2};
+  // One named counterexample, or one of all nonempty subsets of the deck.
+  return {level:id,skill:'post-sort',subject:'math',itemId:'post-sort-'+code+'-'+size,
+    b:location[code]+(hard&&phase<2 ? .4 : 0),c:code==='counter'?1/size:1/(2**size-1)};
+}
+function item(){
+  if(!family)return sortItem(level,d.phase);
+  const code=family==='make'?'make':'guess-'+[...secret].sort().join('-');
+  return {skill:'post-family',subject:'math',itemId:'post-family-'+code,b:0,c:0};
+}
+function describe(ids){
+  return [...ids].map(id=>deck.indexOf(id)).sort((a,b)=>a-b).map(i=>{
+    const id=deck[i];
+    return (i+1)+'번 '+(id[0]==='p'?'분홍':'민트')+' '+(id[1]==='m'?'달':'별');
+  }).join(', ')||'선택 없음';
+}
+function logSort(correct,help=''){
+  const prompt=el('sortQuestion').textContent;
+  const familyTask=family==='make'?'규칙 만들기':'가족이 푼 답';
+  const solution=family?(family==='make'?'자유 규칙 · 한 통에서 세 통':describe(secret)):describe(deck.filter(rule.accepts));
+  logPost(who,family?familyRound:d,item(),{
+    context:family?'가족 참여':'편지 분류 · '+levels[level],options:deck.map(id=>describe([id])),practice:!!family,
+    event:help?'hint':'answer',prompt:family?familyTask+' · '+prompt:prompt,
+    response:(help?help+' / ':'')+describe(chosen),solution,correct,assisted:!!family
+  });
+}
 
 function save(){
   if(!write(key,{level,drafts})){
@@ -99,6 +130,7 @@ function render(){
       label=d.phase<3?'바뀐 배달 규칙 · '+(d.phase+1)+' / 3':'더 해보기 · '+(d.phase-2)+' / 2';
       question=rule.question;
     }
+    if(family||!d.solved)showItem(family?familyRound:d,item().itemId);
     const bottle=['bottle','either'].includes(ruleID);
     const tip=family?(make?'한 통에서 세 통까지 몰래 골라 줘.':'편지 자리가 달라졌어.'):d.help?rule.hints[d.help-1]:'한 번 더 누르면 뺄 수 있어.';
     body=`<div id="mailGrid" class="slots-${deck.length}" role="group" aria-label="${bottle?'물병':'편지'}">
@@ -179,12 +211,17 @@ function finish(animate){
 function notify(){
   if(!chosen.size)return;
   if(family==='make'){
+    logSort(null);
     if(chosen.size>3)return note('한 통은 남기고 골라 보자.');
     secret=[...chosen];family='pass';render();return;
   }
-  if(family==='guess')return finish(false);
+  if(family==='guess'){
+    logSort(secret.length===chosen.size&&secret.every(id=>chosen.has(id)));
+    return finish(false);
+  }
   const wrong=[...chosen].find(id=>!rule.accepts(id));
   const missing=deck.some(id=>rule.accepts(id)&&!chosen.has(id));
+  logSort(!wrong&&!missing);
   if(!wrong&&!missing)return finish(true);
   d.miss=Math.min(2,d.miss+1);
   mark();
@@ -220,18 +257,22 @@ scene.onclick=e=>{
   else if(act==='reset'){
     d=drafts[level]=blank((d.turn+1)%10000);save();render();
   }else if(['make','guess','return'].includes(act)){
+    if(act==='make')familyRound={};
     family=act==='return'?'':act;
     if(!family)secret=[];
     render();
   }
 };
 el('hint').onclick=()=>{
+  if(family||d.solved||d.phase===5)return;
   stop();
   if(d.miss>=2||d.help>=2){
+    logSort(null,'함께 보기 · 정답 예시');
     d.example=true;
     chosen=new Set(deck.filter(rule.accepts));
     mark();finish(true);return;
   }
+  logSort(null,rule.hints[d.help]);
   note(rule.hints[d.help++]);mark();
 };
 el('speak').onclick=()=>{
@@ -246,7 +287,9 @@ el('speak').onclick=()=>{
   }});
 };
 el('level').onclick=()=>{
-  stop();el('levels').returnValue='';el('levels').showModal();
+  stop();
+  suggest(el('levels'),who,Object.keys(levels).map(id=>sortItem(id,2)));
+  el('levels').returnValue='';el('levels').showModal();
 };
 el('levels').onclose=()=>{
   const id=el('levels').returnValue;

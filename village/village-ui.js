@@ -1601,7 +1601,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     if (typeof result.getPractice !== 'function') return;
     try {
       const [challenge, lesson] = await Promise.all([
-        result.getPractice(), import('../lesson-play.js?v=53b'), loadPracticeStyles()
+        result.getPractice(), import('../lesson-play.js?v=59'), loadPracticeStyles()
       ]);
       if (challenge && phase === 'feedback' && next.isConnected) {
         lesson.addPracticeAction(next, challenge, ui.dialog, stopVoice);

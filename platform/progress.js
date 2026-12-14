@@ -261,11 +261,12 @@ function responseEvidence({gameId,q,subject,profile,who,attempt,eventType='answe
  return ResponseLog.appendEvent({version:1,eventId:attempt.id,learnerKey:who,eventType,sessionId:attempt.roundId,
   gameId,questionId:q.id,subject,skill:item?.skill||subject,
   itemVersion:'content-'+fingerprint(JSON.stringify(questionDefinitions.get(gameId+':'+q.id)||q)),submittedAt:attempt.at,
-  presentedAt:attempt.shownAt??null,responseMs:attempt.durationMs??null,
+  presentedAt:attempt.shownAt??null,responseMs:attempt.durationMs??(attempt.shownAt?Math.max(0,Math.min(600000,attempt.at-attempt.shownAt)):null),
   attemptIndex:ResponseLog.attemptIndex(who,gameId,q.id,{hint:eventType==='hint',minimum:profile.games[gameId]?.records[q.id]?.seen||0}),
-  isCorrect:eventType==='hint'?null:attempt.correct,hintUsed:attempt.assisted===true,
+  isCorrect:eventType==='hint'?null:attempt.correct,hintUsed:attempt.hintUsed??(attempt.assisted===true),
   assistanceUsed:attempt.assisted===true||eventType==='retry',
-  independentFirst:eventType==='answer'&&!profile.games[gameId]?.records[q.id]&&!attempt.assisted,
+  independentFirst:eventType==='answer'&&!profile.games[gameId]?.records[q.id]&&!attempt.assisted&&
+   IRT.evidenceFor(next,subject).some(e=>e.id===gameId+':'+q.id),
   difficulty:item?.b??null,guessing:item?.c??null,difficultySource:'editorial_provisional',
   thetaBefore:before.theta,thetaAfter:after.theta,modelVersion:'provisional-1pl-guessing-v'+IRT.MODEL_VERSION,
   ...(response!==undefined?{response}:{})});
@@ -328,12 +329,19 @@ export function recordGuidedHint(game,questionId,{sessionId,shownAt}={}){
  guidedHints.add(key);return true;
 }
 /** Feedback practice is retained but never counted again as independent IRT evidence. */
+export function recordPracticeHint(game,questionId,{sessionId,shownAt}={}){
+ const q=game.questions.find(item=>item.id===questionId);
+ if(!q||!sessionId)throw Error('연습 문제를 다시 열어 주세요.');
+ questionDefinitions.set(game.id+':'+q.id,q);
+ return responseEvidence({gameId:game.id,q,subject:game.subject,profile:load().profiles[learner()],who:learner(),
+  eventType:'hint',attempt:{id:uniqueId('hint'),roundId:sessionId,at:Date.now(),shownAt:shownAt||null,assisted:true}});
+}
 export function recordPracticeRetry(game,questionId,response,{sessionId,shownAt,hinted=true}={}){
  const q=game.questions.find(q=>q.id===questionId);if(!q)throw Error('연습 문제를 다시 열어 주세요.');
  const p=load().profiles[learner()],graded=gradeResponse(q,response),roundId=sessionId||p.games[game.id]?.round?.id||'round-practice-'+fingerprint(Date.now());
  const at=Date.now();
  responseEvidence({gameId:game.id,q,subject:game.subject,profile:p,who:learner(),eventType:'retry',response:graded.response,
-  attempt:{id:uniqueId('retry'),roundId,correct:graded.correct,at,shownAt:shownAt||null,assisted:true,
+  attempt:{id:uniqueId('retry'),roundId,correct:graded.correct,at,shownAt:shownAt||null,assisted:true,hintUsed:!!hinted,
   ...(shownAt?{durationMs:Math.min(600000,Math.max(0,at-shownAt))}:{})}});
  return {id:questionId,response:graded.response,correct:graded.correct,earned:0};
 }

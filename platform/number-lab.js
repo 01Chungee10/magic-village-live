@@ -1,3 +1,5 @@
+import {recordTrace,sessionId} from './trace.js?v=59';
+import {learner} from './learner.js';
 // Original, unscored problem strings. Each changes the unknown while preserving
 // the same addition relationship, then invites the learner to transfer it.
 const tasks=[
@@ -23,12 +25,22 @@ class NumberLab extends (globalThis.HTMLElement ?? class {}) {
       <div class="tokens" aria-hidden="true">${'<i></i>'.repeat(10)}</div><div class="tools"><button class="less">돌 하나 빼기</button><output aria-live="polite"></output><button class="more">돌 하나 놓기</button></div>
       <form class="submit"><label>내 답 <input aria-label="내 답" inputmode="numeric" pattern="[0-9０-９]{1,2}" maxlength="2" required></label><button class="primary">확인</button></form>
       <button class="tip">생각할 단서</button> <button class="work">풀이 보기</button><p class="status" role="status"></p><button class="next" hidden>다음 문제</button></article></details>`;
-    const el=s=>root.querySelector(s);let step=0,count=0;
+    const el=s=>root.querySelector(s);let step=0,count=0,tries=0,helped=false,shownAt=0,session=sessionId();
+    const who=learner();
+    el('details').addEventListener('toggle',()=>{if(!shownAt&&el('details').open)shownAt=Date.now()});
+    function log(event,response,correct){
+      const t=tasks[step];
+      recordTrace({who,subject:'math',source:'practice',skill:'같은 수로 다른 문제 풀기',itemId:'number-lab-'+step,session,
+       event,prompt:t[1]+' '+t[2],solution:String(t[3+t[6]]),response,correct,practice:true,assisted:helped,shownAt:shownAt||Date.now(),
+       context:'돌 '+count+'개',b:null,c:0});
+    }
     function draw(){
       [...root.querySelectorAll('.tokens i')].forEach((token,i)=>token.classList.toggle('on',i<count));
       el('output').value=count+'개';el('.less').disabled=count===0;el('.more').disabled=count===10;
     }
     function render(focus){
+      tries=0;helped=false;shownAt=focus?Date.now():0;
+      if(step===0)session=sessionId();
       const t=tasks[step];count=0;draw();el('.progress').textContent=(step+1)+' / '+tasks.length+' · 점수 없는 연습';
       el('h3').textContent=t[0];el('.story').textContent=t[1];el('.ask').textContent=t[2];
       el('.status').textContent='';el('input').value='';el('.next').hidden=true;el('.next').textContent=step===tasks.length-1?'처음부터 다시':'다음 문제';
@@ -39,10 +51,11 @@ class NumberLab extends (globalThis.HTMLElement ?? class {}) {
       return (unknown===2?a+' + '+b+' = '+sum:unknown===1?sum+' − '+a+' = '+b:sum+' − '+b+' = '+a)+'. '+t[7];
     }
     el('.less').onclick=()=>{if(count>0)count--;draw();};el('.more').onclick=()=>{if(count<10)count++;draw();};
-    el('.tip').onclick=()=>{el('.status').textContent=tasks[step][7];};
-    el('.work').onclick=()=>{el('.status').textContent=solution(tasks[step]);el('.next').hidden=false;};
+    el('.tip').onclick=()=>{helped=true;log('hint','생각할 단서',null);el('.status').textContent=tasks[step][7];};
+    el('.work').onclick=()=>{helped=true;log('hint','풀이 보기',null);el('.status').textContent=solution(tasks[step]);el('.next').hidden=false;};
     el('form').onsubmit=e=>{
       e.preventDefault();const t=tasks[step],n=Number(el('input').value.normalize('NFKC'));
+      log(tries++?'retry':'answer',String(n),n===t[3+t[6]]);shownAt=Date.now();
       if(n===t[3+t[6]]){el('.status').textContent='맞았어요. '+solution(t);el('.next').hidden=false;}
       else{el('.status').textContent='다시 살펴봐요. '+t[7];el('input').select();}
     };

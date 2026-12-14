@@ -193,3 +193,11 @@ footer img{width:25px;height:25px}
  #scene[data-step="1"] .picture{height:62px}
  #scene[data-step="1"] #reaction{font-size:15px}
 }
+
+#levels .post-fit{display:inline-block;padding:2px 7px;margin-right:7px;font-size:15px;color:#382044;background:#ffdf88;border:1px solid #9e5941;border-radius:5px;vertical-align:middle}
+@media(max-height:360px){
+ #levels{margin:auto;padding:8px;max-height:96dvh}
+ #levels form{gap:6px}#levels h2{font-size:20px;margin:0}
+ #levels button{min-height:42px;padding:6px 8px;font-size:18px}
+ #levels small{font-size:14px}
+}

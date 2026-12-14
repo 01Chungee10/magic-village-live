@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>풀이 기록 · 마법마을</title>
+  <link rel="icon" href="../pixel/assets/star.svg">
+  <link rel="stylesheet" href="./review.css?v=59">
+</head>
+<body>
+  <header><nav aria-label="기록 메뉴"><a id="back" href="../learning.html?view=parents">‹ 돌아가기</a><b>마법마을</b><button id="reload">새로 고침</button></nav></header>
+  <main>
+    <div class="intro">
+      <div><p class="eyebrow">보호자용</p><h1>문제 풀이 기록</h1></div>
+      <div class="profiles" role="group" aria-label="기록을 볼 아이">
+        <button data-who="tae" aria-pressed="false"><i></i>태희</button>
+        <button data-who="se" aria-pressed="false"><i></i>세희</button>
+      </div>
+    </div>
+    <p class="sub">이 브라우저에 저장된 기록입니다. 여기서 아이를 바꿔도 놀이 중인 캐릭터는 그대로입니다.</p>
+    <p id="status" role="status">기록을 불러오는 중입니다.</p>
+    <noscript>기록을 보려면 자바스크립트를 허용해 주세요.</noscript>
+    <div id="content" hidden>
+      <details class="panel dark" id="irt">
+        <summary>과목별 난이도 추정 <small>문항반응이론 · IRT</small></summary>
+        <div class="pad">
+          <p>문제를 스스로 푼 결과와 문항 난이도를 함께 봅니다. 힌트와 도움을 받은 답, 다시 풀기, 별도 연습은 기록에 남기고 추정에서 제외합니다.</p>
+          <p>θ는 다음 문제를 고를 때 참고하는 값입니다. 문항 난이도는 문제의 구성에 따라 정한 초기값입니다. 아이의 발달 수준이나 지능을 진단하는 점수로 쓸 수 없습니다. 자료와 과목마다 척도가 달라 서로 비교하거나 합산하지 않습니다. 자료가 적거나 불확실성이 높으면 추정값이 크게 달라질 수 있습니다.</p>
+          <div id="models"></div>
+          <small>모든 기간 기준입니다. 배움터는 마지막으로 기록된 θ를, 다른 자료는 현재 추정값을 표시합니다.</small>
+        </div>
+      </details>
+      <section class="panel paper" aria-labelledby="filter-title">
+        <div class="section-top"><h2 id="filter-title">기록 찾기</h2><button id="reset">조건 지우기</button></div>
+        <div id="filters">
+          <label>자료<select id="source"></select></label>
+          <label>과목<select id="subject"></select></label>
+          <label class="result">결과<select id="result">
+            <option value="">모든 결과</option>
+            <option value="wrong">오답</option>
+            <option value="correct">정답</option>
+            <option value="help">힌트·도움</option>
+            <option value="hint">힌트만</option>
+            <option value="retry">다시 풀기</option>
+            <option value="independent">혼자 풀기</option>
+            <option value="practice">별도 연습</option>
+          </select></label>
+          <label>시작일<input type="date" id="from"></label>
+          <label>종료일<input type="date" id="to"></label>
+          <label class="query">검색<input type="search" id="query" autocomplete="off" spellcheck="false" placeholder="문제, 답, 개념, 문항 번호"></label>
+        </div>
+        <p id="date-note">날짜와 시간은 한국 기준입니다.</p>
+        <div id="stats"></div>
+        <details id="daily"><summary>날짜별 요약</summary><div id="days"></div></details>
+      </section>
+      <section class="panel paper records" aria-labelledby="list-title">
+        <div class="section-top"><h2 id="list-title">풀이 내역</h2><p id="total" role="status"></p></div>
+        <div id="history"></div>
+        <div class="pager" hidden><button id="prev">‹ 이전</button><b id="page"></b><button id="next">다음 ›</button></div>
+      </section>
+      <div class="exports">
+        <div><h2>기록 내려받기</h2><p id="export-note"></p></div>
+        <div><button id="json" disabled>전체 JSON</button><button id="csv" disabled>조회 결과 CSV</button></div>
+      </div>
+      <p class="sub">내려받은 파일에는 아이의 풀이 내용이 들어 있습니다. 공유 기기에 파일을 남기지 않도록 주의해 주세요.</p>
+    </div>
+  </main>
+  <script type="module" src="./review.js?v=59"></script>
+</body>
+</html>

@@ -1,3 +1,5 @@
+import {recordTrace,sessionId} from './platform/trace.js?v=59';
+import {learner} from './platform/learner.js';
 import {schoolArt} from './pixel/school-art.js';
 import {stopNarration} from './platform/narration.js';
 
@@ -7,7 +9,7 @@ let loadingCoach;
 
 function coach() {
   if (!loadingCoach) {
-    loadingCoach = import('./platform/growth-coach.js?v=53b').then(module => {
+    loadingCoach = import('./platform/growth-coach.js?v=59').then(module => {
       availableCoach = module.growthChallenge;
       return availableCoach;
     }).catch(() => {
@@ -33,9 +35,9 @@ function action(className, label, handler) {
   return button;
 }
 
-// This short practice lives outside the graded response flow. Its only connection
-// to the stored round is the existing, explicit "next" control on completion.
-function openChallenge(trigger, challenge, next, owner) {
+// Keep repeat attempts on the same card together, including closing and reopening it.
+function openChallenge(trigger, challenge, next, owner, run) {
+  let shownAt;
   stopNarration();
   const dialog = make('dialog', 'skill-practice');
   dialog.setAttribute('aria-labelledby', 'skill-title');
@@ -56,6 +58,7 @@ function openChallenge(trigger, challenge, next, owner) {
   dialog.append(header, body, footer);
 
   function ask() {
+    shownAt=Date.now();
     title.textContent = challenge.prompt;
     body.replaceChildren();
     if (challenge.counters) {
@@ -82,7 +85,7 @@ function openChallenge(trigger, challenge, next, owner) {
     choices.setAttribute('role', 'group');
     choices.setAttribute('aria-labelledby', title.id);
     challenge.choices.forEach((label, index) => {
-      choices.append(action('skill-pick', label, () => reveal(index)));
+      choices.append(action('skill-pick', label, () => { if(choices.isConnected) reveal(index); }));
     });
     body.append(choices);
     footer.replaceChildren(make('span', '', '연습이라 점수는 그대로예요.'));
@@ -91,6 +94,20 @@ function openChallenge(trigger, challenge, next, owner) {
 
   function reveal(index) {
     const success = index === challenge.answer;
+    const {who,subject,skill,itemId} = challenge.practice;
+    if(learner()!==who){dialog.close();return;}
+    try {
+      recordTrace({who,source:'practice',subject,skill,itemId,session:run.session,
+        prompt:challenge.prompt,context:[challenge.context,challenge.counters?.join(' ')].filter(Boolean).join(' '),
+        options:challenge.choices,
+        response:challenge.choices[index],solution:challenge.choices[challenge.answer],
+        event:run.answered?'retry':'answer',correct:success,assisted:run.answered,practice:true,shownAt,b:0,c:0});
+    } catch {
+      footer.replaceChildren(make('p','skill-reason','기록을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 선택해 주세요.'));
+      footer.setAttribute('role','alert');
+      return;
+    }
+    run.answered=true;
     title.textContent = success ? '새 문제도 해결했어요!' : '여기서 한 번 더 생각해 봐요';
     const reasoning = success ? challenge.explanation : challenge.feedback?.[index] || challenge.explanation;
     body.replaceChildren(title, make('p', 'skill-picked', '내가 고른 답  ·  ' + challenge.choices[index]),
@@ -117,9 +134,11 @@ function openChallenge(trigger, challenge, next, owner) {
 }
 
 export function addPracticeAction(next, challenge, owner, stopVoice) {
+  const run = {answered:false, session:challenge.practice?.session||
+    'transfer-'+sessionId()};
   const trigger = action('skill-launch', '바꿔서 풀기', () => {
     stopVoice?.();
-    openChallenge(trigger, challenge, next, owner);
+    openChallenge(trigger, challenge, next, owner, run);
   });
   trigger.setAttribute('aria-haspopup', 'dialog');
   next.before(trigger);
@@ -154,9 +173,10 @@ export function mountLessonPlay(app, game, question, round, answer) {
   }
   const next = card.querySelector('[data-action="next"]');
   if (!next) return;
+  const origin={who:learner(),subject:game.subject,session:round.id};
   function attachPractice(build) {
     if (!build || !next.isConnected) return;
-    const challenge = build(question, game.id, answer, game.questions);
+    const challenge = build(question, game.id, answer, game.questions, origin);
     if (!challenge) return;
     addPracticeAction(next, challenge, area);
   }

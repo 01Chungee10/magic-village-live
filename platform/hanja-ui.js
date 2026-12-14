@@ -1,4 +1,4 @@
-import './hanja-recall.js';
+import './hanja-recall.js?v=59';
 import {renderWorkedExample} from './lesson-book.js';
 import * as Progress from './progress.js';
 
@@ -60,7 +60,7 @@ export function renderHanjaHome({catalog,who,selected,flipped}){
     '<div class="hanja-flash-lesson"><h3>🔮 글자 탐험 · 터치해서 훈음 보기</h3>'+
     '<div class="hanja-flash-grid">'+previews+'</div>'+
     '<p>먼저 글자를 보고 생각한 뒤 뒤집어 보아요. 카드를 뒤집는 것은 시험 점수에 포함되지 않아요.</p></div></div>'+
-    '<hanja-recall data-game="'+escapeHTML(active.id)+'"></hanja-recall>'+
+    '<hanja-recall data-who="'+escapeHTML(who)+'" data-game="'+escapeHTML(active.id)+'"></hanja-recall>'+
     renderWorkedExample(active.id, escapeHTML)+
     '<div class="hanja-bottom-nav">'+(previous?'<button type="button" class="secondary" data-action="hanja-grade" data-band="'+escapeHTML(previous.gradeBand)+'">← 이전 급수</button>':'')+
     (next?'<button type="button" class="secondary" data-action="hanja-grade" data-band="'+escapeHTML(next.gradeBand)+'">다음 급수 살펴보기 →</button>':'')+

@@ -1,0 +1,245 @@
+import {learner} from '../platform/learner.js';
+import {readAll,ability} from '../platform/trace.js?v=59';
+
+const $=id=>document.getElementById(id);
+const names={tae:'태희',se:'세희'};
+const sources={school:'배움터',early:'배움 나무',garden:'단위 정원',post:'달빛 우체국',practice:'보충 연습'};
+const subjects={math:'수학',korean:'국어',english:'영어',life:'통합생활',hanja:'한자'};
+const kinds={answer:'첫 풀이',retry:'다시 풀기',hint:'힌트'};
+const lookup=(obj,key)=>Object.hasOwn(obj,key)?obj[key]:String(key||'기타');
+const params=new URLSearchParams(location.search);
+const active=()=>learner()==='se'?'se':'tae';
+const initial=params.get('who');
+let who=Object.hasOwn(names,initial)?initial:active();
+if(params.get('from')==='early') $('back').href='../early/#map';
+const count=n=>n.toLocaleString('ko-KR');
+const fixed=n=>Number.isFinite(n)?n.toFixed(2):'—';
+const pct=n=>Number.isFinite(n)?Math.round(100*n)+'%':'—';
+const stamp=t=>{
+  if(!Number.isFinite(t))return '';
+  const d=new Date(t+9*3600000);
+  return Number.isFinite(+d)?d.toISOString().slice(0,19).replace('T',' '):'';
+};
+const day=e=>stamp(e.at).slice(0,10);
+const practice=e=>e.source==='practice'||e.practice===true;
+const helped=e=>e.event==='hint'||e.assisted===true;
+const counted=e=>e.event==='answer'&&!!e.independent&&!helped(e)&&!practice(e)&&typeof e.correct==='boolean';
+const outcome=e=>e.event==='hint'?'힌트':e.correct===true?'정답':e.correct===false?'오답':'미판정';
+const duration=e=>Number.isFinite(e.ms)&&e.ms>=0?(e.ms/1000).toFixed(1)+'초':'—';
+const match={
+  wrong:e=>outcome(e)==='오답',correct:e=>outcome(e)==='정답',help:helped,
+  hint:e=>e.event==='hint',retry:e=>e.event==='retry',independent:counted,practice
+};
+const controls=['source','subject','result','query','from','to'];
+let all=[],rows=[],page=0,request=0,ready=false;
+const pageSize=18;
+function el(tag,text,cls){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+}
+function options(id,list){
+  const select=$(id),old=select.value;
+  const seen=new Set([...Object.keys(list),...all.map(e=>e[id]).filter(v=>typeof v==='string'&&v)]);
+  select.replaceChildren(new Option(id==='source'?'모든 자료':'모든 과목',''));
+  for(const val of seen)select.add(new Option(lookup(list,val),val));
+  select.value=seen.has(old)?old:'';
+}
+function measures(){
+  // Keep scales separate. Only genuine attempts are counted as evidence.
+  const groups=new Map();
+  for(const e of all){
+    if(practice(e)||!e.subject||!e.source)continue;
+    const key=JSON.stringify([e.source,e.subject]);
+    if(!groups.has(key))groups.set(key,{source:e.source,subject:e.subject,theta:null,n:0});
+    const g=groups.get(key);
+    if(counted(e))g.n++;
+    if(g.theta===null&&Number.isFinite(e.thetaAfter))g.theta=e.thetaAfter;
+  }
+  const box=$('models');
+  box.replaceChildren();
+  for(const g of groups.values()){
+    let m=g;
+    if(g.source!=='school'){
+      try{m=ability(who,g.source,g.subject)||{}}catch{m={}}
+    }
+    const item=el('div',undefined,'model');
+    item.append(el('b',lookup(sources,g.source)+' · '+lookup(subjects,g.subject)));
+    const enough=Number.isFinite(m.theta)&&(g.source==='school'||m.n>0);
+    item.append(el('strong',enough?'θ '+fixed(m.theta):'추정 전'));
+    const note=g.source==='school'?'배움터의 최근 기록값':(Number.isFinite(m.n)?'반영 '+count(m.n)+'건':'자료 확인 필요');
+    item.append(el('small',note+(enough&&Number.isFinite(m.uncertainty)?' · 불확실성 '+fixed(m.uncertainty):'')));
+    box.append(item);
+  }
+  if(!box.childElementCount)box.append(el('p','아직 추정에 사용할 자료가 없습니다.'));
+}
+function stats(){
+  const sums={answer:0,correct:0,wrong:0,hints:0,retry:0};
+  const days=new Map();
+  for(const e of rows){
+    const d=day(e)||'날짜 없음';
+    if(!days.has(d))days.set(d,{...sums,answer:0,correct:0,wrong:0,hints:0,retry:0});
+    for(const s of [sums,days.get(d)]){
+      if(e.event==='hint'){s.hints++;continue}
+      s.answer++;
+      if(e.correct===true)s.correct++;
+      if(e.correct===false)s.wrong++;
+      if(e.event==='retry')s.retry++;
+    }
+  }
+  const tiles=[['답 제출',sums.answer],['정답',sums.correct],['오답',sums.wrong],['힌트',sums.hints]];
+  $('stats').replaceChildren(...tiles.map(([name,n])=>{
+    const tile=el('div',undefined,'stat');
+    tile.append(el('strong',count(n)),el('span',name));
+    return tile;
+  }));
+  $('daily').hidden=!days.size;
+  $('days').replaceChildren();
+  for(const [date,s] of days){
+    const line=el('div',undefined,'day');
+    line.append(el('b',date),el('span','제출 '+count(s.answer)+'건 (정답 '+count(s.correct)+' · 오답 '+count(s.wrong)+') · 힌트 '+count(s.hints)+' · 재풀이 '+count(s.retry)));
+    $('days').append(line);
+  }
+}
+function expand(e){
+  const panel=el('div',undefined,'detail'),dl=el('dl');
+  function pair(label,val){dl.append(el('dt',label),el('dd',val==null||val===''?'—':val))}
+  pair('문제',e.prompt);
+  if(e.context)pair('지문·그림',e.context);
+  if(e.options?.length)pair('보기 순서',e.options.join('  /  '));
+  if(e.attempt!=null)pair('누적 제출',e.attempt+'회');
+  pair('내가 낸 답',e.response);
+  pair('정답',e.solution);
+  pair('개념',e.skill);
+  pair('문항 번호',e.itemId);
+  pair('회차',e.session);
+  pair('시작 시각',stamp(e.shownAt));
+  pair('기록 시각',stamp(e.at));
+  pair('풀이 시간',duration(e));
+  if(!practice(e)){
+    pair('문항 난이도 b',fixed(e.b));
+    pair('추측률 c',pct(e.c));
+    pair('예상 정답률',pct(e.expected));
+    pair('추정값 θ',fixed(e.thetaBefore)+' → '+fixed(e.thetaAfter));
+  }
+  panel.append(dl);
+  const reason=practice(e)?'별도 연습':e.event==='hint'?'힌트 확인':e.event==='retry'?'다시 푼 답':helped(e)?'도움을 받은 답':'독립 풀이 아님';
+  panel.append(el('p',counted(e)?'혼자 푼 첫 답입니다. 같은 자료와 과목 안에서 추정값을 살펴보세요.':reason+' · 난이도 추정에서 제외됩니다.','note'));
+  const id=e.source==='early'&&String(e.itemId||'').match(/^([a-z]{2}-[a-z0-9-]+-[012]):([0-3])$/);
+  if(id){
+    const link=el('a','이 문제 연습하기 ›','practice');
+    link.href='../early/#try/'+id[1]+'/'+id[2];
+    panel.append(link);
+    if(active()!==who)panel.append(el('p','연습은 현재 놀이 중인 '+names[active()]+'의 화면에서 열립니다.','note'));
+  }
+  return panel;
+}
+function record(e){
+  const wrap=el('details',undefined,'record'),summary=el('summary'),body=el('div',undefined,'summary-text'),meta=el('div',undefined,'meta');
+  const result=outcome(e),label=result==='정답'?'ok':result==='오답'?'wrong':'';
+  const time=el('span',stamp(e.at)||'날짜 없음','time');
+  meta.append(el('span',result,'badge '+label),el('span',lookup(sources,e.source)+' · '+lookup(subjects,e.subject)),time);
+  if(e.event==='retry')meta.append(el('span','다시 풀기','badge'));
+  if(e.event!=='hint'&&e.assisted)meta.append(el('span','도움 받음','badge'));
+  if(e.practice&&e.source!=='practice')meta.append(el('span','별도 연습','badge'));
+  body.append(meta,el('span',e.prompt||e.itemId||'문제 내용 없음','prompt'));
+  summary.append(body);
+  wrap.append(summary);
+  wrap.addEventListener('toggle',()=>{if(wrap.open&&wrap.childElementCount===1)wrap.append(expand(e))});
+  return wrap;
+}
+function showPage(focus=false){
+  const max=Math.max(1,Math.ceil(rows.length/pageSize));
+  page=Math.min(max-1,Math.max(page,0));
+  const start=page*pageSize;
+  $('history').replaceChildren(...rows.slice(start,start+pageSize).map(record));
+  if(!rows.length){
+    const msg=$('date-note').classList.contains('invalid')?'날짜 범위를 확인해 주세요.':
+      all.length?'이 조건에 맞는 기록이 없습니다.':'아직 이 아이의 기록이 없습니다. 문제를 풀면 여기에 표시됩니다.';
+    $('history').append(el('p',msg,'empty'));
+  }
+  $('total').textContent=count(rows.length)+'건 / 전체 '+count(all.length)+'건';
+  $('page').textContent=(page+1)+' / '+max;
+  $('prev').disabled=page===0;
+  $('next').disabled=page>=max-1;
+  document.querySelector('.pager').hidden=max===1;
+  if(focus){$('list-title').tabIndex=-1;$('list-title').focus({preventScroll:true});$('list-title').scrollIntoView({block:'start'})}
+}
+function filter(){
+  if(!ready)return;
+  const [source,subject,result,q,from,to]=controls.map(id=>$(id).value);
+  const query=q.trim().normalize().toLowerCase();
+  const invalid=Boolean(from&&to&&from>to);
+  $('date-note').classList.toggle('invalid',invalid);
+  $('date-note').textContent=invalid?'종료일은 시작일보다 빠를 수 없습니다.':'한국 시간 기준 · 답 제출에는 다시 푼 답도 포함됩니다.';
+  rows=invalid?[]:all.filter(e=>{
+    if((source&&e.source!==source)||(subject&&e.subject!==subject))return false;
+    if(result&&Object.hasOwn(match,result)&&!match[result](e))return false;
+    if(from||to){const d=day(e);if(!d||(from&&d<from)||(to&&d>to))return false}
+    return !query||[e.prompt,e.context,e.response,e.solution,e.skill,e.itemId,e.session].some(v=>String(v??'').normalize().toLowerCase().includes(query));
+  });
+  page=0;
+  stats();showPage();
+  $('csv').disabled=!rows.length;
+  $('json').disabled=!all.length;
+  $('export-note').textContent=names[who]+'의 전체 '+count(all.length)+'건 또는 조회 결과 '+count(rows.length)+'건을 저장합니다.';
+}
+function download(content,type,ext){
+  const file=new Blob([content],{type});
+  const url=URL.createObjectURL(file);
+  const a=el('a');
+  a.href=url;
+  a.download='magic-village-'+who+'-'+stamp(Date.now()).slice(0,10)+'.'+ext;
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function cell(v){
+  let s=String(v??'');
+  // Quoting alone does not neutralize spreadsheet formulas, including after hidden prefixes.
+  if(typeof v==='string'&&/^(?:[\t\r\n]|[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠])/u.test(s))s="'"+s;
+  return '"'+s.replaceAll('"','""')+'"';
+}
+function exportCsv(){
+  const header=['아이','자료','과목','개념','문항 번호','회차','문제','내가 낸 답','정답','기록 종류','결과','도움','독립 풀이','별도 연습','시작 시각(KST)','기록 시각(KST)','풀이 시간(ms)','문항 난이도 b','추측률 c','이전 θ','이후 θ','예상 정답확률','기록 ID'];
+  const values=rows.map(e=>[names[who],lookup(sources,e.source),lookup(subjects,e.subject),e.skill,e.itemId,e.session,e.prompt,e.response,e.solution,lookup(kinds,e.event),outcome(e),helped(e),counted(e),practice(e),stamp(e.shownAt),stamp(e.at),e.ms,e.b,e.c,e.thetaBefore,e.thetaAfter,e.expected,e.id]);
+  download('\uFEFF'+[header,...values].map(a=>a.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8','csv');
+}
+function reset(){
+  for(const id of controls)$(id).value='';
+  filter();
+}
+async function load(profile){
+  const ticket=++request;
+  who=profile;ready=false;all=[];rows=[];
+  $('json').disabled=$('csv').disabled=true;
+  $('status').hidden=false;
+  $('status').textContent=names[who]+'의 기록을 불러오고 있습니다.';
+  $('content').hidden=true;
+  for(const b of document.querySelectorAll('[data-who]'))b.setAttribute('aria-pressed',String(b.dataset.who===who));
+  try{
+    const events=await readAll(profile);
+    if(ticket!==request)return;
+    if(!Array.isArray(events))throw Error('Unavailable');
+    all=events.filter(e=>e&&e.who===profile).sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
+    options('source',sources);options('subject',subjects);
+    measures();ready=true;filter();
+    $('status').hidden=true;$('content').hidden=false;
+  }catch{
+    if(ticket!==request)return;
+    ready=false;
+    $('status').textContent='이 브라우저에서 기록을 읽지 못했습니다. 저장 공간 사용이 허용되어 있는지 확인하고 새로 고침을 눌러 주세요.';
+  }
+}
+for(const b of document.querySelectorAll('[data-who]'))b.onclick=()=>{
+  if(b.dataset.who!==who){ready=false;reset();load(b.dataset.who)}
+};
+$('filters').addEventListener('input',filter);
+$('reset').onclick=reset;
+$('reload').onclick=()=>load(who);
+$('prev').onclick=()=>{page--;showPage(true)};
+$('next').onclick=()=>{page++;showPage(true)};
+$('json').onclick=()=>{if(ready&&all.length)download(JSON.stringify(all,null,2),'application/json;charset=utf-8','json')};
+$('csv').onclick=()=>{if(ready&&rows.length)exportCsv()};
+window.addEventListener('pageshow',e=>{if(e.persisted)load(who)});
+load(who);

@@ -1,4 +1,4 @@
-import './number-lab.js';
+import './number-lab.js?v=59';
 import {createBaskets, moveCounter, createMissionState, revealHint, demonstrateMission, GAME_ID} from './concept-baskets.js';
 
 const PHASES = {predict:'먼저 예상하기', hidden:'가려진 부분 찾기', transfer:'다른 곳에 써보기', represent:'다른 그림으로 보기', explain:'설명 살펴보기'};

@@ -4,6 +4,7 @@ import {speakNarration,stopNarration} from '../platform/narration.js';
 import {looks} from '../pixel/sprites.js';
 import {readPick,selectionKey} from '../pixel/preferences.js';
 import { QUESTIONS } from './questions.js';
+import {newSessionId,recommendedCourse,planNext,traceGarden} from './garden-irt.js?v=59';
 
 const COURSES = {
   length:{name:'길이 놀이터',emoji:'🎀',units:'cm · m',desc:'리본을 잘라 봐요',title:'길이를 재는 마법',intro:'cm는 작은 길이, m는 더 긴 길이를 잴 때 써요.',rule:'100 cm = 1 m',total:100,unit:'cm',factor:100,big:'m',label:'남은 리본'},
@@ -50,7 +51,7 @@ function sanitize(raw){
     const s=source.active;
     if(s&&COURSES[s.course]&&[1,2].includes(s.level)&&Array.isArray(s.ids)&&s.ids.length===5&&new Set(s.ids).size===5&&s.ids.every(id=>QUESTIONS.some(q=>q.id===id&&q.course===s.course&&q.level===s.level))&&Number.isInteger(s.index)&&s.index>=0&&s.index<=5&&Array.isArray(s.answers)){
       const answers=s.answers.slice(0,5).filter((a,i)=>a&&a.id===s.ids[i]&&Number.isInteger(a.choice)&&a.choice>=0&&a.choice<3&&Number.isInteger(a.earned)&&a.earned>=0&&a.earned<=10).map(a=>({...a,correct:a.choice===QUESTIONS.find(q=>q.id===a.id).answer}));
-      if(answers.length>=s.index&&answers.length<=Math.min(s.index+1,5))p.active={course:s.course,level:s.level,ids:[...s.ids],index:s.index,answers,finished:s.finished===true&&s.index===5};
+      if(answers.length>=s.index&&answers.length<=Math.min(s.index+1,5))p.active={traceId:typeof s.traceId==='string'&&/^garden-[a-z0-9-]{8,70}$/.test(s.traceId)?s.traceId:newSessionId(),course:s.course,level:s.level,ids:[...s.ids],index:s.index,answers,finished:s.finished===true&&s.index===5};
     }
   }
   for(const id of ['tae','se']){const paused=raw.profiles[id].paused;if(paused&&typeof paused==='object')for(const [key,session] of Object.entries(paused)){if(!/^(length|weight|distance|mix)-[12]$/.test(key))continue;const temp=blank();temp.profiles[id].active=session;const valid=sanitize(temp).profiles[id].active;if(valid&&!valid.finished&&key===valid.course+'-'+valid.level)next.profiles[id].paused[key]=valid;}}
@@ -68,11 +69,12 @@ function stopSpeech(){
   const node=document.getElementById('garden-voice');
   if(node)node.textContent='';
 }
-function go(next){stopSpeech();if(next!=='quiz'){reviewingQuestion=false;retryMode=false;retryChoice=null;}view=next;render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('main h1,main h2')?.focus({preventScroll:true});}
+let shownAt=0;
+function go(next){stopSpeech();if(next==='quiz')shownAt=Date.now();if(next!=='quiz'){reviewingQuestion=false;retryMode=false;retryChoice=null;}view=next;render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('main h1,main h2')?.focus({preventScroll:true});}
 function header(){return `<header class="header"><button class="brand" data-action="home" aria-label="반짝 단위 정원 처음으로"><b class="brand-mark" aria-hidden="true">✦</b><span>단위 정원</span></button><div class="userbar"><span class="score-pill" aria-label="단위 정원의 누적 별 ${score()}개">⭐ ${score()}</span><button class="profile-button" data-action="profiles" aria-label="아이 바꾸기, 현재 ${names[state.selected]}">${avatar()}${names[state.selected]}<span class="chevron" aria-hidden="true">⌄</span></button></div><nav class="nav" aria-label="주 메뉴"><a class="hub-link" href="../village/?who=${state.selected}">‹ 마을로</a><button data-action="home" class="${view!=='collection'?'active':''}" ${view!=='collection'?'aria-current="page"':''}>놀이하기</button><button data-action="collection" class="${view==='collection'?'active':''}" ${view==='collection'?'aria-current="page"':''}>별 보관함</button></nav></header>`;}
 function footer(){return `<footer class="footer"><a class="garden-exit" href="../village/?who=${state.selected}">‹ 마법마을</a><button data-action="parents">보호자 안내</button></footer>`;}
 function nextAward(){return AWARDS.find(a=>a.score>score());}
-function home(){const p=profile(),next=nextAward();return `<div class="home-screen"><section class="welcome"><div class="welcome-copy"><h1 tabindex="-1">${names[state.selected]}야, <em>같이 발견해 볼까?</em></h1><p>재고, 나누고, 얼마나 남았는지 알아봐요.</p></div>${companion('idle','무엇부터 재 볼까?')}</section><div class="section-head"><div class="section-title"><h2>오늘의 놀이</h2><span>한 번에 5문제</span></div><div class="segmented" aria-label="난이도"><button data-action="level" data-level="1" aria-pressed="${p.level===1}">🌱 새싹</button><button data-action="level" data-level="2" aria-pressed="${p.level===2}">✨ 반짝</button></div></div><div class="course-grid">${Object.entries(COURSES).map(([id,c])=>`<button class="course ${id}" data-action="lesson" data-course="${id}"><span class="course-icon" aria-hidden="true">${courseArt(id)}</span><span class="course-copy"><span class="units">${c.units}</span><h3>${c.name}</h3><p>${c.desc}</p></span><span class="play-dot" aria-hidden="true">▶</span></button>`).join('')}</div><p class="level-note">${p.level===1?'전체와 절반부터 차근차근 배워요.':'10%, 25%, 75%처럼 여러 비율을 만나요.'}</p>${p.active&&!p.active.finished?`<div class="resume"><span>${COURSES[p.active.course].emoji} 하던 놀이가 있어요</span><button data-action="resume">이어서 풀기</button></div>`:''}<section class="reward-preview"><span class="gift-icon" aria-hidden="true">${next?next.emoji:'👑'}</span><div class="reward-copy"><h3>${next?`‘${next.name}’까지 별 ${next.score-score()}개`:'단위 요정의 정원이 반짝여요!'}</h3><p>모든 놀이의 별은 배움터 보상 정원에서 함께 써요.</p><div class="reward-track" role="progressbar" aria-label="다음 단위 정원 선물까지 누적 별" aria-valuenow="${Math.min(score(),next?.score||240)}" aria-valuemin="0" aria-valuemax="${next?.score||240}"><span style="width:${Math.min(100,score()/(next?.score||240)*100)}%"></span></div></div><a class="text-button" href="../learning.html?view=collection">보상 정원 →</a></section></div>`;}
+function home(){const p=profile(),next=nextAward(),suggested=recommendedCourse(state.selected,p);return `<div class="home-screen"><section class="welcome"><div class="welcome-copy"><h1 tabindex="-1">${names[state.selected]}야, <em>같이 발견해 볼까?</em></h1><p>재고, 나누고, 얼마나 남았는지 알아봐요.</p></div>${companion('idle','무엇부터 재 볼까?')}</section><div class="section-head"><div class="section-title"><h2>오늘의 놀이</h2><span>한 번에 5문제</span></div><div class="segmented" aria-label="난이도"><button data-action="level" data-level="1" aria-pressed="${p.level===1}">🌱 새싹</button><button data-action="level" data-level="2" aria-pressed="${p.level===2}">✨ 반짝</button></div></div><div class="course-grid">${Object.entries(COURSES).map(([id,c])=>`<button class="course ${id}" data-action="lesson" data-course="${id}"><span class="course-icon" aria-hidden="true">${courseArt(id)}</span><span class="course-copy"><span class="units">${suggested===id?'추천 · ':''}${c.units}</span><h3>${c.name}</h3><p>${c.desc}</p></span><span class="play-dot" aria-hidden="true">▶</span></button>`).join('')}</div><p class="level-note">${p.level===1?'전체와 절반부터 차근차근 배워요.':'10%, 25%, 75%처럼 여러 비율을 만나요.'}</p>${p.active&&!p.active.finished?`<div class="resume"><span>${COURSES[p.active.course].emoji} 하던 놀이가 있어요</span><button data-action="resume">이어서 풀기</button></div>`:''}<section class="reward-preview"><span class="gift-icon" aria-hidden="true">${next?next.emoji:'👑'}</span><div class="reward-copy"><h3>${next?`‘${next.name}’까지 별 ${next.score-score()}개`:'단위 요정의 정원이 반짝여요!'}</h3><p>모든 놀이의 별은 배움터 보상 정원에서 함께 써요.</p><div class="reward-track" role="progressbar" aria-label="다음 단위 정원 선물까지 누적 별" aria-valuenow="${Math.min(score(),next?.score||240)}" aria-valuemin="0" aria-valuemax="${next?.score||240}"><span style="width:${Math.min(100,score()/(next?.score||240)*100)}%"></span></div></div><a class="text-button" href="../learning.html?view=collection">보상 정원 →</a></section></div>`;}
 function bar(percent,{grid=false}={}){const count=grid?100:20;return `<div class="${grid?'grid100':'bar'}" role="img" aria-label="전체 중 ${percent}%가 남아 있는 그림">${Array.from({length:count},(_,i)=>`<span class="${i<count*percent/100?'filled':''}"></span>`).join('')}</div>`;}
 function lesson(){
   const c=COURSES[lessonCourse], p=profile();
@@ -155,7 +157,7 @@ function quiz(){
   if(!session)return home();
   if(session.index===5)return result();
   const q=QUESTIONS.find(q=>q.id===session.ids[session.index]), answered=session.answers[session.index];
-  const key=[state.selected,session.ids.join(','),session.index].join(':');
+  const key=[state.selected,session.traceId,session.index].join(':');
   if(key!==questionKey){
     questionKey=key;pendingChoice=null;removed=new Set();questionPage=1;explanationPage=0;retryMode=false;retryChoice=null;
   }
@@ -183,6 +185,23 @@ function quiz(){
   }
   return `<div class="garden-studio">${top}${body}</div>`;
 }
+function correctionHint(q,picked){
+  const target=q.choices[q.answer], own=q.choices[picked];
+  const sameAmount=target.split('·')[0]===own.split('·')[0];
+  const used=unitModel(q).label;
+  const pair=used+(used.endsWith('이')?'와':'과')+' 남은 부분';
+  return sameAmount
+    ? `남은 양은 찾았어요. ${q.baseUnit==='cm'?'100':'1,000'} ${q.baseUnit} = 1 ${q.convertUnit}예요. 큰 단위로 바꿔 볼까요?`
+    : `${pair}을 합치면 전체의 100%예요. 남은 칸을 다시 세어 보세요.`;
+}
+function traceSubmission(s,q,choice,event){
+  const model=unitModel(q);
+  const operation=model.label+' '+fmt(removed.size*q.total/model.steps)+' '+q.baseUnit;
+  traceGarden(state.selected,s,q,shownAt,event,choice,'',operation);
+  // An incorrect submission immediately displays a specific hint. Repaints,
+  // speech and revisiting the same feedback page must never add attempts.
+  if(choice!==q.answer)traceGarden(state.selected,s,q,shownAt,'hint',null,correctionHint(q,choice));
+}
 function feedback(q,a,session){
   const final=explanationPage>=q.explain.length;
   const why=explanationPage>0;
@@ -190,12 +209,7 @@ function feedback(q,a,session){
   const picked=correcting?retryChoice:a.choice;
   const correct=picked===q.answer;
   const target=q.choices[q.answer], own=q.choices[picked];
-  const sameAmount=target.split('·')[0]===own.split('·')[0];
-  const used=unitModel(q).label;
-  const pair=used+(used.endsWith('이')?'와':'과')+' 남은 부분';
-  const hint=sameAmount
-    ? `남은 양은 찾았어요. ${q.baseUnit==='cm'?'100':'1,000'} ${q.baseUnit} = 1 ${q.convertUnit}예요. 큰 단위로 바꿔 볼까요?`
-    : `${pair}을 합치면 전체의 100%예요. 남은 칸을 다시 세어 보세요.`;
+  const hint=correctionHint(q,picked);
   const showSolution=correct||correcting;
   const retry=!correct&&!correcting&&!why;
   const title=why?esc(q.visualLabel):correct?(correcting?'다시 생각해 냈어요!':'맞았어요!'):correcting?'두 답을 비교해 볼까요?':'한 번 더 생각해 봐요';
@@ -221,11 +235,61 @@ function result(){const s=profile().active;if(!s)return home();const correct=s.a
 function collection(){const p=profile(),mastered=Object.values(p.records).filter(r=>r.best===10).length,compact=window.innerWidth<=590&&window.innerHeight<760;return `<div class="collection-screen ${compact?'collection-paged':''}"><section class="collection-head"><div><h1 tabindex="-1">${names[state.selected]}의 별 ${score()}개</h1><p>단위 정원에서 차곡차곡 모은 발견</p></div><a class="secondary" href="../learning.html?view=collection">통합 보상 정원 →</a></section>${compact?`<div class="collection-tabs" aria-label="보관함 보기"><button class="secondary" data-action="collection-panel" data-panel="0" aria-pressed="${collectionPanel===0}">🌱 단위 정원 선물</button><button class="secondary" data-action="collection-panel" data-panel="1" aria-pressed="${collectionPanel===1}">📖 찾은 이야기</button></div>`:''}${!compact||collectionPanel===0?`<div class="award-grid">${AWARDS.map(a=>`<article class="award ${score()<a.score?'locked':''}"><span class="award-icon" aria-hidden="true">${a.emoji}</span><div><h3>${a.name}</h3><p>${score()>=a.score?'✨ 정원에 도착!':`별 ${a.score}개에 만나요`}</p></div></article>`).join('')}</div>`:''}${!compact||collectionPanel===1?`<section class="mastery"><h2>내가 찾은 이야기</h2>${Object.entries(COURSES).map(([id,c])=>`<div class="mastery-row"><span>${c.emoji} ${c.name}</span><span>${QUESTIONS.filter(q=>q.course===id&&p.records[q.id]?.best===10).length} / ${QUESTIONS.filter(q=>q.course===id).length}</span></div>`).join('')}<p class="saved-note">총 ${mastered}개의 이야기에서 정답을 찾았어요. 기록은 이 기기에 저장돼요.</p></section>`:''}${companion('idle','별은 우리 배움의 발자국이야. 배움터에서 다른 놀이의 별도 함께 만나!')}</div>`;}
 
 function render(){app.dataset.learner=state.selected;const content=({home,lesson,quiz,collection,result}[view]||home)();app.innerHTML=`${header()}<main id="main" class="view-${view}">${!storageOK?'<div class="status-message" role="status">기록 저장이 어려워요. 보호자 안내에서 내보내 주세요.</div>':''}${content}</main>${footer()}`;fitScreen();loadMotion();}
-function start(course){if(!COURSES[course])throw new Error('알 수 없는 놀이예요.');questionPage=1;explanationPage=0;const p=profile();const key=course+'-'+p.level;let resume=null;if(p.active&&!p.active.finished){if(p.active.course===course&&p.active.level===p.level)resume=p.active;else p.paused[p.active.course+'-'+p.active.level]=p.active;}resume=resume||p.paused[key];if(resume){p.active=resume;delete p.paused[key];save();go('quiz');return {course,count:5,resumed:true};}const pool=QUESTIONS.filter(q=>q.course===course&&q.level===p.level).map(q=>({q,weight:(p.records[q.id]?.best||0)*10+(p.records[q.id]?.seen||0)+Math.random()})).sort((a,b)=>a.weight-b.weight).slice(0,5).map(x=>x.q.id);p.active={course,level:p.level,ids:pool,index:0,answers:[],finished:false};save();go('quiz');return {course,count:pool.length};}
-function answer(choice){const p=profile(),s=p.active;if(view!=='quiz'||!s||s.index>=5||s.answers[s.index])return false;if(!Number.isInteger(choice)||choice<0||choice>2)throw new Error('답을 하나 골라 주세요.');const q=QUESTIONS.find(q=>q.id===s.ids[s.index]),correct=choice===q.answer,old=p.records[q.id]?.best||0,best=Math.max(old,correct?10:2),earned=best-old;p.records[q.id]={best,seen:(p.records[q.id]?.seen||0)+1};s.answers.push({id:q.id,choice,correct,earned});explanationPage=0;reviewingQuestion=false;save();render();document.querySelector('#feedback')?.focus({preventScroll:true});if(correct)motion?.burst('success');document.querySelector('#announcer').textContent=correct?'맞았어요. 정답 해설을 한 걸음씩 확인해요.':'함께 알아봐요. 정답 해설을 한 걸음씩 확인해요.';return true;}
-function next(){const p=profile(),s=p.active;if(!s||s.finished||!s.answers[s.index])return;s.index++;explanationPage=0;questionPage=1;reviewingQuestion=false;if(s.index===5){s.finished=true;p.sessions++;}save();go(s.finished?'result':'quiz');if(s.finished)motion?.burst('finished');}
+function start(course){
+  if(!Object.hasOwn(COURSES,course))throw new Error('알 수 없는 놀이예요.');
+  questionPage=1;
+  explanationPage=0;
+  const p=profile(),key=course+'-'+p.level;
+  let resume=null;
+  if(p.active&&!p.active.finished){
+    if(p.active.course===course&&p.active.level===p.level)resume=p.active;
+    else p.paused[p.active.course+'-'+p.active.level]=p.active;
+  }
+  resume=resume||p.paused[key];
+  if(resume){
+    p.active=resume;
+    delete p.paused[key];
+  }else {
+    p.active={course,level:p.level,traceId:newSessionId(),ids:[],index:0,answers:[],finished:false};
+    planNext(state.selected,p,p.active);
+  }
+  save();
+  go('quiz');
+  return {course,count:p.active.ids.length,resumed:Boolean(resume)};
+}
+function answer(choice){
+  const p=profile(),s=p.active;
+  if(view!=='quiz'||!s||s.index>=5||s.answers[s.index])return false;
+  if(!Number.isInteger(choice)||choice<0||choice>2)throw new Error('답을 하나 골라 주세요.');
+  const q=QUESTIONS.find(q=>q.id===s.ids[s.index]),correct=choice===q.answer;
+  const old=p.records[q.id]?.best||0,best=Math.max(old,correct?10:2),earned=best-old;
+  p.records[q.id]={best,seen:(p.records[q.id]?.seen||0)+1};
+  s.answers.push({id:q.id,choice,correct,earned});
+  explanationPage=0;
+  reviewingQuestion=false;
+  save();
+  traceSubmission(s,q,choice,'answer');
+  render();
+  document.querySelector('#feedback')?.focus({preventScroll:true});
+  if(correct)motion?.burst('success');
+  document.querySelector('#announcer').textContent=correct?'맞았어요. 정답 해설을 한 걸음씩 확인해요.':'함께 알아봐요. 정답 해설을 한 걸음씩 확인해요.';
+  return true;
+}
+function next(){
+  const p=profile(),s=p.active;
+  if(!s||s.finished||!s.answers[s.index])return;
+  s.index++;
+  explanationPage=0;
+  questionPage=1;
+  reviewingQuestion=false;
+  if(s.index===5){s.finished=true;p.sessions++;}
+  else planNext(state.selected,p,s);
+  save();
+  go(s.finished?'result':'quiz');
+  if(s.finished)motion?.burst('finished');
+}
 function selectProfile(id){if(!names[id])throw new Error('아이를 선택해 주세요.');state.selected=id;try{localStorage.setItem('sparkle-learner-v1',JSON.stringify({id}));}catch{}save();closeModal();go('home');}
-function openModal(type){modal=type;previousFocus=document.activeElement;const wrap=document.createElement('div');wrap.className='overlay';wrap.id='modal';wrap.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="dialog-title" class="dialog"><div class="dialog-top"><h2 id="dialog-title">${type==='profiles'?'누구의 정원으로 갈까?':'보호자 안내'}</h2><button class="close" data-action="close" aria-label="닫기">×</button></div>${type==='profiles'?`<div class="profiles">${Object.entries(names).map(([id,name])=>`<button class="profile-choice" data-action="select-profile" data-profile="${id}">${avatar(id)}<span>${name}</span><small>${fairyTitle(id)}</small></button>`).join('')}</div>`:`<div class="parent-copy"><p><strong>새싹</strong>은 전체·절반과 단위 변환을, <strong>반짝</strong>은 다양한 백분율과 단위를 함께 배웁니다. 0.5는 절반으로 먼저 소개합니다.</p><p>총 48문항이며 한 번에 5개씩 만납니다. 아직 익히지 않은 문제를 우선 제시합니다. 실제 물건을 재거나 아이가 풀이를 말로 설명하도록 함께해 주세요.</p><p><strong>별 모으기</strong><br>새 문제 정답은 10개, 해설과 함께 배우면 2개입니다. 나중에 다시 맞히면 8개를 더 받아요. 같은 문제의 별은 최대 10개여서 반복 클릭으로 늘어나지 않아요.</p><p><strong>기록 저장</strong><br>현재 기기의 이 브라우저에 태희·세희 기록을 따로 저장합니다. 다른 기기로 자동 동기화되지 않으며, 방문 기록 삭제나 비공개 모드 종료 시 사라질 수 있습니다. 내보내기 파일로 기록을 옮길 수 있습니다.</p><div class="parent-actions"><button class="secondary" data-action="export">기록 내보내기</button><button class="secondary" data-action="import">기록 가져오기</button></div><input id="import-file" type="file" accept="application/json,.json" hidden><p id="import-status" role="status" style="margin-top:12px"></p><p>읽어주기 버튼을 누르면 지금 사용하는 음성을 화면에서 확인할 수 있어요.</p></div>`}</section>`;document.body.append(wrap);app.inert=true;document.body.style.overflow='hidden';wrap.querySelector('button').focus();}
+function openModal(type){modal=type;previousFocus=document.activeElement;const wrap=document.createElement('div');wrap.className='overlay';wrap.id='modal';wrap.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="dialog-title" class="dialog"><div class="dialog-top"><h2 id="dialog-title">${type==='profiles'?'누구의 정원으로 갈까?':'보호자 안내'}</h2><button class="close" data-action="close" aria-label="닫기">×</button></div>${type==='profiles'?`<div class="profiles">${Object.entries(names).map(([id,name])=>`<button class="profile-choice" data-action="select-profile" data-profile="${id}">${avatar(id)}<span>${name}</span><small>${fairyTitle(id)}</small></button>`).join('')}</div>`:`<div class="parent-copy"><p><strong>새싹</strong>은 전체·절반과 단위 변환을, <strong>반짝</strong>은 다양한 백분율과 단위를 함께 배웁니다. 0.5는 절반으로 먼저 소개합니다.</p><p>총 48문항이며 한 번에 5개씩 만납니다. 고른 놀이와 단계 안에서 이전 풀이를 바탕으로 다음 문제를 고릅니다. 난도는 문제의 단위와 비율을 기준으로 추정한 값입니다. 실제 물건을 재거나 아이가 풀이를 말로 설명하도록 함께해 주세요.</p><p><strong>별 모으기</strong><br>새 문제 정답은 10개, 해설과 함께 배우면 2개입니다. 나중에 다시 맞히면 8개를 더 받아요. 같은 문제의 별은 최대 10개여서 반복 클릭으로 늘어나지 않아요.</p><p><strong>기록 저장</strong><br>현재 기기의 이 브라우저에 태희·세희 기록을 따로 저장합니다. 다른 기기로 자동 동기화되지 않으며, 방문 기록 삭제나 비공개 모드 종료 시 사라질 수 있습니다. 이곳의 내보내기 파일은 단위 정원의 별과 진행 상황을 담습니다. 답변과 힌트의 상세 내역은 별도로 기록합니다.</p><div class="parent-actions"><button class="secondary" data-action="export">기록 내보내기</button><button class="secondary" data-action="import">기록 가져오기</button></div><input id="import-file" type="file" accept="application/json,.json" hidden><p id="import-status" role="status" style="margin-top:12px"></p><p>읽어주기 버튼을 누르면 지금 사용하는 음성을 화면에서 확인할 수 있어요.</p></div>`}</section>`;document.body.append(wrap);app.inert=true;document.body.style.overflow='hidden';wrap.querySelector('button').focus();}
 function closeModal(){document.querySelector('#modal')?.remove();app.inert=false;document.body.style.overflow='';modal=null;previousFocus?.focus();}
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`fairy-garden-records-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function mergeData(imported){for(const id of ['tae','se']){const p=state.profiles[id],src=imported.profiles[id];for(const [qid,r]of Object.entries(src.records)){const old=p.records[qid];p.records[qid]={best:Math.max(old?.best||0,r.best),seen:Math.max(old?.seen||0,r.seen)};}p.sessions=Math.max(p.sessions,src.sessions);}save();render();}
@@ -258,6 +322,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');
     }
     case'retry-garden':
       retryMode=true;
+      shownAt=Date.now();
       retryChoice=null;
       questionPage=1;
       render();
@@ -274,7 +339,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');
     }
     case'confirm-garden':
       if(retryMode&&Number.isInteger(retryChoice)){
+        const s=profile().active,q=QUESTIONS.find(x=>x.id===s.ids[s.index]);
         retryMode=false;
+        traceSubmission(s,q,retryChoice,'retry');
         explanationPage=0;
         render();
         document.querySelector('#feedback')?.focus({preventScroll:true});
@@ -282,14 +349,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');
       break;
     case'next':next();break;
     case'explain-next':
-    case'explain-prev':
+    case'explain-prev':{
+      const s=profile().active,q=QUESTIONS.find(x=>x.id===s.ids[s.index]);
       explanationPage+=action==='explain-next'?1:-1;
+      if(explanationPage>0)traceGarden(state.selected,s,q,shownAt,'hint',null,'풀이 '+explanationPage+' · '+q.explain[explanationPage-1]);
       render();
       document.querySelector('#feedback')?.focus({preventScroll:true});
       break;
+    }
     case'review-question':reviewingQuestion=true;questionPage=1;render();break;
     case'back-feedback':reviewingQuestion=false;render();break;
-    case'resume':go(profile().active?.finished?'result':'quiz');break;case'profiles':openModal('profiles');break;case'parents':openModal('parents');break;case'close':closeModal();break;case'select-profile':selectProfile(b.dataset.profile);break;case'listen':listen();break;case'export':exportData();break;case'import':document.querySelector('#import-file').click();break;}});
+    case'resume':save();go(profile().active?.finished?'result':'quiz');break;case'profiles':openModal('profiles');break;case'parents':openModal('parents');break;case'close':closeModal();break;case'select-profile':selectProfile(b.dataset.profile);break;case'listen':listen();break;case'export':exportData();break;case'import':document.querySelector('#import-file').click();break;}});
 document.addEventListener('input',e=>{
   if(e.target.id==='unit-tool'){
     const session=profile().active;

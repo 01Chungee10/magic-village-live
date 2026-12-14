@@ -264,3 +264,10 @@ body.playing{background:#211a41}
  .ladder>a{background:#f6f1fb}
  .ladder>a b,.ladder>div b{padding-left:5px}
 }
+
+.adapt-link,.history-link{display:flex;gap:12px;align-items:center;justify-content:flex-start;min-height:56px;margin:16px 0 8px;padding:10px 18px;border:2px solid #8fd8bc;background:linear-gradient(105deg,#1e565a,#383460);border-radius:11px;box-shadow:0 3px #16142b;color:#fff8e2;text-align:left}
+.adapt-link small{display:block;font-size:15px;color:#d0f5ed}
+.adapt-link b{font-size:28px;color:var(--gold);margin-left:auto}
+.adapt-link strong{font-size:20px}
+.history-link{justify-content:center;color:#ffe6a3;min-height:48px;margin:0 0 12px}
+@media print{.adapt-link,.history-link{display:none}}

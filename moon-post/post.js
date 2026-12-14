@@ -1,3 +1,4 @@
+import {showItem,logPost,suggest} from './post-trace.js?v=59';
 import { LEARNERS, LEARNER_KEY, learner, selectLearner, read, write } from '../platform/learner.js';
 import { speakNarration, stopNarration } from '../platform/narration.js';
 
@@ -82,11 +83,56 @@ for(const id of Object.keys(levelNames)){
   if(draft&&Number.isInteger(draft.variant)&&stories[draft.variant]&&
      Number.isInteger(draft.step)&&draft.step>=0&&draft.step<=4&&
      Array.isArray(draft.bag)&&draft.bag.length<=6&&draft.bag.every(k=>Object.hasOwn(goods,k))){
-    state.drafts[id]={variant:draft.variant,step:draft.step,bag:[...draft.bag]};
+    state.drafts[id]={variant:draft.variant,step:draft.step,bag:[...draft.bag],trace:draft.trace};
   }
 }
 let draft,story,friend,order,hard,clue,help,spoken,notice='';
 let canSave=true;
+// Initial item locations on the post-office scale. The response log supplies
+// the adaptive estimate. A repeated doorstep scene keeps the same item ID.
+function giftItem(level,variant,step) {
+  const advanced=level==='hard', length=advanced&&!!stories[variant].distances;
+  const [skill,subject,b,c]=[
+    ['post-stamps','math',advanced ? -.15 : -1.55,1/3],
+    ['post-packing','math',advanced?[.35,.25,.65][variant]:[-1,-.8,-1][variant],0],
+    ['post-route',length?'math':'korean',length ? .25 : advanced ? -.5 : -1,.5],
+    ['post-dialogue','korean',-.35,.5]
+  ][step];
+  return {level,skill,subject,b,c,itemId:skill+'-'+variant+(step===3?'':'-'+level)};
+}
+const current=()=>giftItem(state.level,draft.variant,draft.step);
+function visibleItem(){
+  if(draft.step<4)showItem(draft,current().itemId);
+}
+const recipient=i=>friends[i].name+' · '+sealText(...stamp(i));
+const pathText=i=>story.roads[i][0]+(hard&&story.distances?' '+story.distances[i]+'칸':'');
+function logGift(choice,hint=false){
+  const step=draft.step;
+  if(step>=4)return;
+  let response='',solution='',correct=null,options;
+  if(step===0){
+    options=Array.from(scene.querySelectorAll('[data-friend]'),b=>recipient(Number(b.dataset.friend)));
+    solution=recipient(story.who);
+    if(!hint){response=recipient(choice);correct=choice===story.who;}
+  }else if(step===1){
+    options=Object.values(goods);
+    response=draft.bag.map(id=>goods[id]).join(', ')||'빈 가방';
+    solution=orderText(order);
+    correct=choice;
+  }else if(step===2){
+    options=[0,1].map(pathText);
+    solution=pathText(story.roads.findIndex(r=>!r[2]));
+    if(!hint){response=pathText(choice);correct=!story.roads[choice][2];}
+  }else{
+    options=story.replies.map(([line])=>line);
+    solution=story.replies.find(r=>!r[1])[0];
+    if(!hint){response=story.replies[choice][0];correct=!story.replies[choice][1];}
+  }
+  if(hint)response=(response?'가방 · '+response+' / ':'')+help;
+  const context='선물 배달 · '+levelNames[state.level]+' · '+scene.querySelector('h1').textContent;
+  logPost(who,draft,current(),{event:hint?'hint':'answer',prompt:clue,response,solution,correct,context,options});
+  save();
+}
 function save(){
   canSave=write(key,state);
 }
@@ -97,6 +143,7 @@ function switchLevel(level){
   friend=friends[story.who];
   hard=level==='hard';
   order=story[level];
+  visibleItem();
   el('level').textContent=levelNames[level]+' ▾';
   el('level').setAttribute('aria-label','현재 '+levelNames[level]+', 난이도 바꾸기');
   for(const button of el('levels').querySelectorAll('button:not([value=close])')){
@@ -202,6 +249,7 @@ function tell(text){
 }
 function move(next,message=''){
   draft.step=next;
+  visibleItem();
   notice=message;
   save();
   render(true);
@@ -214,12 +262,13 @@ function checkPack(){
   const counts={strawberry:0,star:0,crystal:0};
   for(const k of draft.bag)counts[k]++;
   const extra=Object.keys(counts).find(k=>counts[k]>(order[k]||0));
+  const missing=Object.keys(order).find(k=>counts[k]<order[k]);
+  logGift(!extra&&!missing);
   if(extra){
     const n=counts[extra]-(order[extra]||0);
     tell(goods[extra]+' '+n+'개를 가방에서 꺼내면 꼭 맞겠어.');
     return;
   }
-  const missing=Object.keys(order).find(k=>counts[k]<order[k]);
   if(missing){
     tell(goods[missing]+' '+(order[missing]-counts[missing])+'개가 더 필요해.');
     return;
@@ -233,6 +282,7 @@ scene.addEventListener('click',event=>{
   const action=button.dataset;
   if(draft.step===0&&'friend'in action){
     const i=Number(action.friend);
+    logGift(i);
     if(i===story.who)move(1,friend.short+'의 편지였어. '+story.shop);
     else tell(friends[i].short+'가 말했어. “내 도장은 '+sealText(...stamp(i))+'야. 다시 봐 줄래?”');
     return;
@@ -258,12 +308,14 @@ scene.addEventListener('click',event=>{
   }
   if(draft.step===2&&'road'in action){
     const road=story.roads[Number(action.road)];
+    logGift(Number(action.road));
     if(road[2])tell(road[2]);
     else move(3,road[0]+'을 따라 무사히 도착했어!');
     return;
   }
   if(draft.step===3&&'say'in action){
     const reply=story.replies[Number(action.say)];
+    logGift(Number(action.say));
     if(reply[1])tell(reply[1]);
     else {state.completed++;move(4);}
     return;
@@ -279,10 +331,11 @@ el('speak').addEventListener('click',()=>{
   const lines=notice?[notice,spoken]:[spoken];
   speakNarration(lines.map(text=>({text,lang:'ko-KR'})),{onStatus:text=>{el('voice').textContent=text;}});
 });
-el('hint').addEventListener('click',()=>{clearAudio();tell(help);});
+el('hint').addEventListener('click',()=>{if(draft.step<4){clearAudio();logGift(null,true);tell(help);}});
 el('level').addEventListener('click',()=>{
   clearAudio();
   const dialog=el('levels');
+  suggest(dialog,who,Object.keys(levelNames).map(id=>giftItem(id,state.drafts[id]?.variant??state.completed%stories.length,1)));
   dialog.returnValue='';
   dialog.showModal();
 });
