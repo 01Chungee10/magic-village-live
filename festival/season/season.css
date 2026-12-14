@@ -127,3 +127,19 @@
  .result .gift{animation:arrive .38s ease-out}
  @keyframes arrive{from{transform:translateY(5px)}}
 }
+
+.tile .summary{display:block;margin-top:6px;color:#f2e3f7;font-size:16px;line-height:1.28;text-wrap:balance}
+.building .house-art{position:relative;display:inline-flex;align-items:end;justify-content:center}
+.building .house-art .helper{position:absolute;bottom:0;right:-25%;width:45%;height:52%;filter:drop-shadow(0 2px #24133477)}
+.building strong{text-wrap:balance;font-size:20px}
+.building small{margin-top:7px}
+@media(max-width:645px){
+ .building strong{font-size:17px}
+ .tile .summary{font-size:15px}
+ .controls a.go{flex:1.7}
+}
+@media(max-width:370px){
+ .building .house-art .helper{right:-15%}
+ .tile img{width:51px;height:54px}
+ .tile{padding-inline:10px;gap:10px}
+}

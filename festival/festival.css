@@ -145,3 +145,10 @@ h1:focus,h2:focus{outline:none}
 .garden{gap:5px}.garden .pot{gap:2px;padding:3px 1px}.pot div,.pot button{font-size:15px}
 .garden .pot img{height:30px}.pot b{font-size:14px}
 }
+
+.house-art{position:relative;display:inline-flex;justify-content:center;align-items:end}
+.house-art img.helper{position:absolute;width:47%;height:54%;bottom:-1px;right:-25%;filter:drop-shadow(0 2px #24133477)}
+.house strong{font-size:20px;text-wrap:balance;line-height:1.23}
+.house small{margin-top:6px}
+@media(max-width:600px){.house strong{font-size:17px}.suggest b{font-size:16px}.suggest span{font-size:15px}.house{padding-inline:6px}}
+@media(max-width:365px){.house strong{font-size:16px}.house-art img.helper{right:-18%}}

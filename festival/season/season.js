@@ -1,3 +1,4 @@
+import {activityNames,firstVariant,summaries} from '../activity-names.js?v=63';
 import {houses,levels,schoolDay} from '../rules.js?v=61';
 import {loadBook} from '../save.js?v=61';
 import {learner,selectLearner,LEARNERS,LEARNER_KEY} from '../../platform/learner.js';
@@ -41,10 +42,12 @@ const link=(href,text,cls='nav')=>`<a class="${cls}" href="${href}">${text}</a>`
 const badge=(n,i)=>{
  const s=state(n,i);
  if(s.run&&!s.run.solved)return '이어서';
- if(s.review?.due<=day)return '다른 장면';
+ if(s.review?.due<=day)return '복습';
  return s.done?'완료':'';
 };
 const doneCount=n=>houses.filter((_,i)=>state(n,i).done).length;
+const action=(n,i)=>activityNames[n-1][i][n===1?firstVariant(loadBook(who).journeys[grade],i):variantFor(state(n,i),day)];
+const host=(i,pose='ready')=>`<img class="helper" src="../../early/icons/${houses[i][3]}-${pose}.png" alt="">`;
 const art=['','post','closet','harbor','library','garden','academy'];
 const tools=()=>`<nav class="grade" aria-label="놀이 단계">${levels.map((s,i)=>btn('grade',s,i,'','aria-pressed="'+(i===grade)+'"')).join('')}</nav>`;
 const head=(back,caption,right=tools())=>`<header>${back}<b>${caption}</b>${right}</header>`;
@@ -58,30 +61,30 @@ function book(){
  for(const {number:n,missions} of chapters)missions.forEach((_,i)=>{
   const s=state(n,i);
   if(s.run&&!s.run.solved)options.unshift([n,i,'이어서']);
-  else if(s.review?.due<=day)options.push([n,i,'다른 장면으로']);
+  else if(s.review?.due<=day)options.push([n,i,'복습하기']);
  });
  const target=options[0];
  app.innerHTML=head(link(town,'‹ 마을'),title)+
-  cover(0,'물가에서 온 편지','한 장씩 펼쳐 봐. 마음에 드는 이야기부터 시작해도 좋아.')+
-  (target?link(url(target[0],target[1]),target[2]+' · '+getChapter(target[0]).missions[target[1]].title+' ›','continue'):'')+
+  cover(0,'이야기 놀이 고르기','이야기마다 놀이가 여섯 개씩 있어. 해 보고 싶은 걸 먼저 골라 봐.')+
+  (target?link(url(target[0],target[1]),target[2]+' · '+action(target[0],target[1])+' ›','continue'):'')+
   `<div class="shelf">${list.map(({number:n,title})=>{
    const k=n===1?firstState.done.length:doneCount(n);
-   return link(n===1?first():url(n),`${pic(art[n])}<span><small>${n}장 · ${k===6?'모두 완료':k+' / 6곳'}</small><strong>${title}</strong>${dots(k)}</span>`,'tile hue'+n);
-  }).join('')}</div>`+link('#album','내가 남긴 작품과 이야기 ›','ribbon')+footer();
+   return link(n===1?first():url(n),`${pic(art[n])}<span><small>${n}장 · ${k===6?'모두 완료':k+' / 6곳'}</small><strong>${title}</strong><span class="summary">${summaries[n-1]}</span>${dots(k)}</span>`,'tile hue'+n);
+  }).join('')}</div>`+link('#album','내 작품과 선택 보기 ›','ribbon')+footer();
 }
 function chapterView(ch){
  const n=ch.number,count=doneCount(n);
- app.innerHTML=head(link('#book','‹ 책장'),n+'장',tools())+
+ app.innerHTML=head(link('#book','‹ 이야기 목록'),n+'장',tools())+
  cover(n,ch.title,count===6?ch.outro:ch.intro)+
  `<div class="buildings">${ch.missions.map((m,i)=>{
    const b=badge(n,i);
-   return link(url(n,i),`<span class="tag">${b||'0'+(i+1)}</span>${pic(keyOf(i))}<small>${nameOf(i)}</small><strong>${m.title}</strong>`,'building'+(b?' visited':''));
- }).join('')}</div><nav class="pair">${link('#album/'+n,'이 장의 작품 · '+count+'/6')}${n<6?link(url(n+1),'다음 이야기 ›','nav go'):link('#album','모두 전시하기 ›','nav go')}</nav>`+footer();
+   return link(url(n,i),`<span class="tag">${b||'0'+(i+1)}</span><span class="house-art">${pic(keyOf(i))}${host(i)}</span><small>${nameOf(i)}</small><strong>${action(n,i)}</strong>`,'building'+(b?' visited':''));
+ }).join('')}</div><nav class="pair">${link('#album/'+n,'작품 보기 · '+count+'/6')}${n<6?link(url(n+1),(n+1)+'장 보기 ›','nav go'):link('#album','모두 전시하기 ›','nav go')}</nav>`+footer();
 }
 function houseView(i){
- app.innerHTML=head(link(town,'‹ 마을'),nameOf(i))+cover(0,nameOf(i),'여섯 이야기에서 이곳의 친구를 만나 봐.')+
- `<div class="shelf">${[1,2,3,4,5,6].map(n=>link(n===1?first(i):url(n,i),pic(art[n])+`<span><small>${n}장 · ${n===1?'일곱 번째 초대장':getChapter(n).title}</small><strong>${n===1?houses[i][2]:getChapter(n).missions[i].title}</strong>${n>1?badge(n,i):''}</span>`,'tile hue'+n)).join('')}</div>`+
- link('#book','이야기책 펼치기 ›','ribbon')+footer();
+ app.innerHTML=head(link(town,'‹ 마을'),nameOf(i))+cover(0,nameOf(i),'여기서 할 수 있는 놀이 여섯 가지야.')+
+ `<div class="shelf">${[1,2,3,4,5,6].map(n=>link(n===1?first(i):url(n,i),pic(art[n])+`<span><small>${n}장 · ${n===1?'일곱 번째 초대장':getChapter(n).title}</small><strong>${action(n,i)}</strong>${n>1?badge(n,i):''}</span>`,'tile hue'+n)).join('')}</div>`+
+ link('#book','여섯 이야기 보기 ›','ribbon')+footer();
 }
 const card=o=>`${icon(o.icon)}<span class="words">${esc(o.label)}${o.detail?`<small>${esc(o.detail)}</small>`:''}</span>`;
 const scene=list=>list?`<div class="samples">${list.map(o=>'<div>'+card(o)+'</div>').join('')}</div>`:'';
@@ -114,7 +117,7 @@ async function album(filter,token){
  }
  app.innerHTML=nav+cover(0,filter?getChapter(filter).title:'작품이 모인 물가',art.size?levels[grade]+'에서 간직한 작품과 선택이야.':'부탁을 하나 들어주면 여기에 네 작품이 남아.')+
   (!filter?link('../?who='+who+'&grade='+grade+'#finale','첫 축제의 등불과 깃발 보기 ›','ribbon'):'')+
-  '<div class="exhibit">'+[...art.values()].join('')+'</div>'+link('#book','책장으로','nav');
+  '<div class="exhibit">'+[...art.values()].join('')+'</div>'+link('#book','이야기 목록으로','nav');
 }
 function start(n,i){
  const s=state(n,i),v=variantFor(s,day),t=getTask(n,i,grade,v);
@@ -167,18 +170,18 @@ function familyView(t,r){
 function render(){
  const {n,i,t,s,ch}=active,r=s.run,p=r.p;
  const top=head(link(url(n),'‹ '+n+'장'),nameOf(i)+' · '+levels[grade],family?'':btn('say','듣기'));
- const prompt=`<div class="ask">${pic(keyOf(i))}<div><small>${esc(ch.missions[i].title)}${r.v?' · 다른 장면':''}</small><h2>${esc(t.prompt)}</h2></div></div>`;
+ const prompt=`<div class="ask">${host(i,r.solved?'glad':r.notice?'think':'ready')}<div><small>${esc(ch.missions[i].title)}${r.v?' · 복습':''}</small><h2>${esc(t.prompt)}</h2></div></div>`;
  let body;
  if(family)body=familyView(t,r);
  else if(r.solved){
   const j=houses.map((_,k)=>(i+k+1)%6).find(k=>!state(n,k).done||state(n,k).review?.due<=day);
-  const next=j==null?link('#album/'+n,'작품 보기 ›','nav go'):link(url(n,j),nameOf(j)+' ›','nav go');
+  const next=j==null?link('#album/'+n,'작품 보기 ›','nav go'):link(url(n,j),action(n,j)+' ›','nav go');
   body=`<div class="paper result" data-solved>${prompt}<div class="gift"><small>${esc(t.product)}</small>${keepsake(t,p)}</div>
   <p class="answer" role="status">${esc(rightText(t,p))}</p>${t.outcomes?'<p>'+esc(t.explain)+'</p>':''}
   ${t.familyPicks?btn('pair','짝에게 규칙 내기'):''}
   ${j==null?'<p class="last">'+esc(ch.outro)+'</p>':''}</div>
   <div class="controls">${btn('again',free(t)?'다시 만들기':'한 번 더')}${next}</div>
-  ${j==null&&n<6?link(url(n+1),'다음 장 · '+getChapter(n+1).title+' ›','ribbon'):''}`;
+  ${j==null&&n<6?link(url(n+1),(n+1)+'장 · '+summaries[n]+' ›','ribbon'):''}`;
  }else{
   const err=r.notice==='wrong',help=r.notice==='hint';
   const tip=err?feedback(t,p):help?t.hint:r.notice==='full'?'자리가 꽉 찼어. 한 칸 빼고 바꿔 봐.':instructions(t,p);

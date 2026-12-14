@@ -13,6 +13,16 @@ const art = {
   'number-picnic':'abacus','block-patterns':'crystal','story-sequence':'book',
   'sound-workshop':'listen','picture-pairs':'rabbit','english-rainbow':'globe'
 };
+// Only published activity names change. Keep catalog IDs and original
+// assessment titles so archived answers still reference the same items.
+const activityTitle=game=>({
+ 'clue-library':'두 단서로 사건 풀기',
+ 'kind-dialogue':'친구에게 해 줄 말 고르기',
+ 'unit-garden':'길이와 무게 재기',
+ 'fairy-baskets':'딸기를 두 바구니에 나누기',
+ 'sharing-kitchen':'간식 똑같이 나누기',
+ 'growth-english-1':'영어 듣고 동물 찾기'
+})[game.id]||game.title;
 const pickArt = game => art[game.id] || game.subject;
 const description = game => ({
   'clue-library':'두 단서를 골라 사건을 해결해요.',
@@ -49,8 +59,8 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
     const task = missions.find(m=>m.gameId===game.id);
     const pending = stats.get(game.id)?.resume;
     const image = '<img data-art46="atlas" src="'+schoolArt(pickArt(game))+'" width="68" height="68" loading="lazy" alt="">';
-    const label = pending?'이어서 하기':task?.kind==='review'?'다시 떠올리기':SUBJECTS[game.subject].name;
-    const body = '<span class="shelf-graphic">'+image+'</span><span class="shelf-copy"><small>'+label+'</small><strong>'+esc(game.title)+'</strong><span>'+esc(description(game))+'</span></span>';
+    const label = pending?'이어서 하기':task?.kind==='review'?'다시 풀기':SUBJECTS[game.subject].name;
+    const body = '<span class="shelf-graphic">'+image+'</span><span class="shelf-copy"><small>'+label+'</small><strong>'+esc(activityTitle(game))+'</strong><span>'+esc(description(game))+'</span></span>';
     const attrs = 'class="shelf-story '+game.subject+'"';
     return game.kind==='external'
       ? '<a '+attrs+' href="'+esc(game.url)+'" data-external="'+esc(game.id)+'">'+body+'</a>'
@@ -63,12 +73,12 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
     if (!spotlight) return '';
     const roundSize = current?.ids.length || learner.roundSize;
     const eyebrow = current ? '하던 놀이 · '+(current.index+1)+' / '+roundSize :
-      (mission?.kind==='review'?'기억을 깨우는 복습':'오늘의 추천')+' · '+roundSize+'문제';
+      (mission?.kind==='review'?'오늘의 복습':'오늘의 추천')+' · '+roundSize+'문제';
     const copy = current?.answers?.[current.index] ? '방금 푼 문제의 풀이부터 이어 봐요.' :
       mission?.kind==='review' && !current ? mission.reason : description(spotlight);
-    return '<section class="owl-lesson"><div><small>'+eyebrow+'</small><h1 tabindex="-1">'+esc(spotlight.title)+'</h1>'+
+    return '<section class="owl-lesson"><div><small>'+eyebrow+'</small><h1 tabindex="-1">'+esc(activityTitle(spotlight))+'</h1>'+
       '<p>'+esc(copy)+'</p><button class="owl-go" '+playProps(spotlight,current?{kind:current.purpose,strategy:current.strategy}:mission)+'>'+
-      (current?'이어서 하기':mission?.kind==='review'?'다시 풀기':'놀이 시작')+' <span aria-hidden="true">›</span></button></div></section>';
+      (current?'이어서 하기':mission?.kind==='review'?'다시 풀기':'문제 풀기')+' <span aria-hidden="true">›</span></button></div></section>';
   };
 
   const eligible = library.filter(matches);
@@ -107,13 +117,13 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
   const options = modes.map(([id,name])=>'<option value="'+id+'" '+(selected===id?'selected':'')+'>'+name+'</option>').join('');
   const stories = !showAll && filter==='all' ?
     '<a class="post-flight" href="./moon-post/?who='+who+'"><img alt="" width="84" height="56" src="'+schoolArt('letter')+'">'+
-    '<span><small>이야기 모험</small><strong>달빛 우체국</strong></span><span>편지 배달하기 ›</span></a>' : '';
+    '<span><small>달빛 우체국</small><strong>선물 배달하기</strong></span><span>길 찾기 ›</span></a>' : '';
   const revisit = !showAll && summary.games.some(g=>g.started&&matches(g)&&byId.get(g.id)?.kind==='quiz')
-    ? '<details class="recall-shelf" data-recall="'+who+'"><summary><img src="'+schoolArt('hourglass')+'" width="34" height="38" alt="">다시 만날 문제</summary><div class="recall-list" aria-live="polite"></div></details>' : '';
+    ? '<details class="recall-shelf" data-recall="'+who+'"><summary><img src="'+schoolArt('hourglass')+'" width="34" height="38" alt="">복습할 문제</summary><div class="recall-list" aria-live="polite"></div></details>' : '';
   const gradeFive = !showAll && filter==='math' && byId.has('magic-g5-challenge')
-    ? '<button class="grade-lab" '+playProps(byId.get('magic-g5-challenge'))+'><img src="'+schoolArt('abacus')+'" width="45" height="45" alt="">수학 실험실 · 초등 5학년 도전 ›</button>' : '';
-  return '<section class="library-home">'+(showAll?'<h1 tabindex="-1">놀이 도서관</h1>':hero())+revisit+
-    '<a class="seed-tree-link" href="./early/?who='+who+({math:'&amp;subject=ma',korean:'&amp;subject=kr',english:'&amp;subject=en',hanja:'&amp;subject=hj'}[filter]||'')+'"><img src="'+schoolArt('sprout')+'" alt="" width="42" height="42"><span><small>유치 · 초1 · 초2</small><strong>배움 나무</strong></span><b>가지 고르기 ›</b></a>'+
+    ? '<button class="grade-lab" '+playProps(byId.get('magic-g5-challenge'))+'><img src="'+schoolArt('abacus')+'" width="45" height="45" alt="">초등 5학년 수학 문제 풀기 ›</button>' : '';
+  return '<section class="library-home">'+(showAll?'<h1 tabindex="-1">과목별 문제 고르기</h1>':hero())+revisit+
+    '<a class="seed-tree-link" href="./early/?who='+who+({math:'&amp;subject=ma',korean:'&amp;subject=kr',english:'&amp;subject=en',hanja:'&amp;subject=hj'}[filter]||'')+'"><img src="'+schoolArt('sprout')+'" alt="" width="42" height="42"><span><small>유치 · 초1 · 초2</small><strong>학년별 문제</strong></span><b>주제 고르기 ›</b></a>'+
     '<div class="shelf-heading"><h2>'+(showAll?'놀이 고르기':'다른 놀이')+'</h2>'+
     '<button data-action="all-games">'+(showAll?'오늘의 추천으로':'모두 보기')+' <span aria-hidden="true">›</span></button></div>'+
     '<div class="shelf-tools"><div role="group" class="shelf-subject" aria-label="과목 고르기">'+controls+'</div>'+

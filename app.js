@@ -29,7 +29,7 @@ import * as Resources from './platform/resource-economy.js';
 import * as PlayBalance from './platform/play-balance.js?v=child-ux-v33-20261020';
 import * as Careers from './village/career-state.js?v=career-v25-20261019';
 import {initMotion} from './pixel/lesson-sparks.js';
-import {learningHome} from './platform/learning-home.js?v=58';
+import {learningHome} from './platform/learning-home.js?v=63';
 import {CONTENT_ROOMS,roomFor,decorateCountedObjects} from './platform/content-art-v45.js?v=interiors-v45-20261105';
 import * as Baskets from './platform/concept-baskets.js';
 import * as BasketsUI from './platform/concept-baskets-ui.js?v=59';
@@ -132,7 +132,7 @@ function move(next){replay=null;companionMessage='';notice='';retrying=false;ret
 function header(){
  const p=currentLearner(),w=wallet();
  if(view!=='quiz'){
-   const nav=[['home','놀이'],['workbooks','문제집'],['hanja','한자'],['growth','성장'],['collection','선물']];
+   const nav=[['home','문제 놀이'],['workbooks','수학 문제집'],['hanja','한자 카드'],['growth','내 기록'],['collection','선물']];
    return `<header class="header">
      <a class="brand" href="./village/?who=${Progress.learner()}" aria-label="마법마을로 돌아가기"><span aria-hidden="true">‹</span><img src="${schoolArt('crystal')}" alt="" width="39" height="39">마을로</a>
      <nav class="nav" aria-label="주 메뉴">${nav.map(([id,label])=>`<button data-action="${id}" ${id===view?'class="active" aria-current="page"':''}>${label}</button>`).join('')}</nav>
@@ -143,7 +143,7 @@ function header(){
    </header>`;
  }
  return `<header class="header"><button class="brand" data-action="home" aria-label="반짝 배움터 처음으로"><span class="brand-star" aria-hidden="true">${nativeRewardArt('magic_dust')}</span><span><small>TAEHEE & SEHEE</small>반짝 배움터</span></button><nav class="nav" aria-label="주 메뉴">${[['home','놀이'],['workbooks','수학'],['hanja','한자'],['growth','성장'],['collection','별 선물']].map(([id,label])=>`<button data-action="${id}" class="${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${label}</button>`).join('')}</nav><div class="user-controls"><button class="header-star" data-action="collection" aria-label="쓸 수 있는 별 ${w.available}개">${nativeRewardArt('star_yellow')} ${w.available}</button><button class="profile-button" data-action="profiles" aria-label="아이 바꾸기, 현재 ${p.name}">${portrait(Progress.learner(),'tiny')}${p.name}</button></div></header>`;}
-function footer(){return `<footer class="footer"><a href="./village/?who=${Progress.learner()}">마법마을로 돌아가기</a><button data-action="parents">보호자 대시보드</button></footer>`;}
+function footer(){return `<footer class="footer"><a href="./village/?who=${Progress.learner()}">마법마을로 돌아가기</a><button data-action="parents">보호자 학습 현황</button></footer>`;}
 function currentLearningPlan(subjectOverride=''){
  const goal=Progression.goal(Progress.learner()).id;
  const preferred=['math','korean','english'].includes(subjectOverride)?subjectOverride:['math','korean','english'].includes(goal)?goal:'';
@@ -179,7 +179,7 @@ function workbookHome(){
    <label for="grade-select">학년 <select id="grade-select">${options}</select></label></div>
    ${suggestion?`<p class="workbook-suggestion">서로 다른 ${suggestion.distinct}문제를 풀었어요. <button class="secondary" data-action="suggested-grade" data-grade="${suggestion.next}">${esc(BOOK_GRADES.find(([id])=>id===suggestion.next)?.[1])} 문제집 보기</button></p>`:''}
    <div class="study-books">${cards}</div>
-   <p class="note">모은 별은 선물에 쓸 수 있어요. 성장 정원에서는 단계별 놀이 기록을 볼 수 있어요.</p>
+   <p class="note">모은 별은 선물에 쓸 수 있어요. 내 기록에서 단계별로 푼 문제를 볼 수 있어요.</p>
  </section>`;
 }
 function hanjaHome(){return HanjaUI.renderHanjaHome({catalog,who:Progress.learner(),selected:hanjaGrades[Progress.learner()],flipped:hanjaShown});}

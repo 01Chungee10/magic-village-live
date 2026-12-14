@@ -42,24 +42,24 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     ' <button id="vh-home" class="vh-action" type="button" aria-current="page"><span>🏡</span>내 마을</button>',
     ' <button id="vh-plaza" class="vh-action" type="button"><span>🌷</span>가족 광장</button>',
     ' <button id="vh-quest" class="vh-action" type="button"><span>✨</span>이야기 모험</button>',
-    ' <button id="vh-bebsu" class="vh-action vh-challenge-action" type="button"><span>🏆</span>뱁수 25문제</button>',
+    ' <button id="vh-bebsu" class="vh-action vh-challenge-action" type="button"><span>🏆</span>내 시험지와 오답</button>',
     '</nav>',
     '<nav id="vh-learning-districts" aria-label="마법마을 학습 지역">',
-    ' <button class="vh-district" data-district="math" type="button">🔢 수학 정원</button>',
-    ' <button class="vh-district" data-district="korean" type="button">📖 이야기 도서관</button>',
-    ' <button class="vh-district vh-hanja-district" data-district="hanja" type="button">📜 한자 수련관</button>',
-    ' <button class="vh-district" data-district="english" type="button">🌍 영어 숲</button>',
-    ' <button class="vh-district" data-district="kma" type="button">🏆 경시대회 성</button>',
-    ' <button class="vh-district" data-district="practice" type="button">🧩 마법 연습장</button>',
+    ' <button class="vh-district" data-district="math" type="button">🔢 수와 길이 비교하기</button>',
+    ' <button class="vh-district" data-district="korean" type="button">📖 국어 낱말과 문장 읽기</button>',
+    ' <button class="vh-district vh-hanja-district" data-district="hanja" type="button">📜 한자 뜻과 소리 맞히기</button>',
+    ' <button class="vh-district" data-district="english" type="button">🌍 생활 영어 연습하기</button>',
+    ' <button class="vh-district" data-district="kma" type="button">🏆 수학 경시대회 시험지</button>',
+    ' <button class="vh-district" data-district="practice" type="button">🧩 수학 25문제 연습</button>',
     ' <button class="vh-district" data-district="academy" type="button">🪄 마법학교</button>',
-    ' <button class="vh-district" data-district="growth" type="button">🌟 성장의 탑</button>',
+    ' <button class="vh-district" data-district="growth" type="button">🌟 과목별 기록과 단계</button>',
     '</nav>',
     '<aside id="vh-world-shortcuts" aria-label="마법마을 특별 장소">',
     ' <button id="vh-map" type="button" class="vh-shortcut">🗺️ 모험 지도</button>',
     ' <button id="vh-garden" type="button" class="vh-shortcut">🌱 나무·꽃 키우기</button>',
-    ' <button id="vh-pond" type="button" class="vh-shortcut">🐠 생명 연못</button>',
-    ' <button id="vh-ocean" type="button" class="vh-shortcut vh-ocean-shortcut">🌊 푸른 바다</button>',
-    ' <button id="vh-adaptive" type="button" class="vh-shortcut vh-learning-shortcut">🧠 오늘의 3걸음</button>',
+    ' <button id="vh-pond" type="button" class="vh-shortcut">🐠 물고기 먹이 주기</button>',
+    ' <button id="vh-ocean" type="button" class="vh-shortcut vh-ocean-shortcut">🌊 바다 생물 관찰하기</button>',
+    ' <button id="vh-adaptive" type="button" class="vh-shortcut vh-learning-shortcut">🧠 오늘의 맞춤 문제</button>',
     ' <button id="vh-more" type="button" class="vh-shortcut" aria-expanded="false" aria-controls="vh-extra-tools">🧭 더 둘러보기</button>',
     ' <div id="vh-extra-tools" hidden>',
     ' <button id="vh-run" type="button" class="vh-shortcut" aria-pressed="false">🏃 달리기</button>',
@@ -69,8 +69,8 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     ' <button id="vh-wardrobe" type="button" class="vh-shortcut">🎀 요정 스타일</button>',
     ' <button id="vh-shop" type="button" class="vh-shortcut">🎁 별 상점</button>',
     ' <button id="vh-friends" type="button" class="vh-shortcut">💞 마을 친구들</button>',
-    ' <button id="vh-ecology" type="button" class="vh-shortcut">🌿 배움 생태계</button>',
-    ' <button id="vh-career" type="button" class="vh-shortcut">🏛️ 미래 직업 탐색관</button>',
+    ' <button id="vh-ecology" type="button" class="vh-shortcut">🌿 복습 기록</button>',
+    ' <button id="vh-career" type="button" class="vh-shortcut">🏛️ 직업과 하는 일 알아보기</button>',
     ' <a id="vh-records" class="vh-shortcut vh-record-link" href="../learning.html?view=workbooks" aria-label="상세 문제집과 학습기록 열기">📚 학습기록</a>',
     ' <a id="vh-parent-dashboard" class="vh-shortcut vh-record-link" href="../learning.html?view=parents" aria-label="보호자 학습 대시보드 열기">👪 보호자 대시보드</a>',
     ' <button id="vh-pose" type="button" class="vh-shortcut" aria-pressed="false" hidden>🎭 8방향 시안</button>',
@@ -94,8 +94,8 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
   // Production navigation uses the same approved illustrated props as the Unity
   // village. The unfinished eight-direction art toggle is not child-facing.
   const districtLabels = {
-    math:'수학 정원',korean:'이야기 도서관',english:'영어 숲',hanja:'한자 수련관',pond:'생명 연못',ocean:'푸른 바다',career:'미래 직업 탐색관',
-    kma:'경시대회 성',practice:'마법 연습장',academy:'마법학교',growth:'성장의 탑'
+    math:'수와 길이 비교하기',korean:'국어 낱말과 문장 읽기',english:'생활 영어 연습하기',hanja:'한자 뜻과 소리 맞히기',pond:'물고기 먹이 주기',ocean:'바다 생물 관찰하기',career:'직업과 하는 일 알아보기',
+    kma:'수학 경시대회 시험지',practice:'수학 25문제 연습',academy:'마법학교',growth:'과목별 기록과 단계'
   };
   for(const [key, title] of Object.entries(districtLabels)){
     const destination=root.querySelector('[data-district="'+key+'"]');
@@ -430,7 +430,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     const blenderPoster=document.createElement('img');
     blenderPoster.className='vh-blender-map-poster';
     blenderPoster.src='../assets/blender-v48/storybook-poster-v48.webp';
-    blenderPoster.alt='Blender로 새롭게 꾸민 수학 정원, 이야기 도서관, 연못의 모험 지도';
+    blenderPoster.alt='Blender로 새롭게 꾸민 수와 길이 비교하기, 국어 낱말과 문장 읽기, 연못의 모험 지도';
     blenderHost.append(blenderPoster);
     const mapNote=label('p','3D로 지도를 둘러볼 수 있어요. 아래 장소 카드로도 이동할 수 있어요.','vh-v48-map-note');
     blenderMenu.append(blenderSummary,blenderHost,mapNote);
@@ -485,7 +485,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     for(const story of STORY_QUESTS){
       const card=label('article','','vh-story-card');
       const art=scenicBanner(story.district);if(art)card.append(art);
-      const badge=label('div',(featured.has(story.id)?'💖 추천 모험 · ':'')+STORY_DISTRICTS[story.district],'vh-story-zone');
+      const badge=label('div',(featured.has(story.id)?'💖 추천 · ':'')+STORY_DISTRICTS[story.district],'vh-story-zone');
       const title=label('h3',story.emoji+' '+story.title,'vh-story-name');
       const detail=label('p',story.learning,'vh-story-detail');
       const start=button('만나러 가기 →',()=>storyChoice(story),'vh-story-go');
@@ -951,7 +951,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
   function showPaperShelf(rows){
     phase='choose';open();resetBody();theme('scroll');
     root.dataset.mode='district';root.dataset.district='bebsu';
-    ui.title.textContent='뱁수 · 내 시험지';
+    ui.title.textContent='내 시험지와 오답';
     ui.counter.textContent=rows.length+'장';
     ui.note.textContent='다시 풀어도 시험지의 답과 별은 그대로예요.';
     voiceText=rows.length?'풀던 시험지를 잇거나 틀렸던 문제를 골라 연습해요.':'먼저 학년과 시험지를 골라 볼까요?';
@@ -998,7 +998,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     phase='choose'; open();resetBody();
     const practice=result.publicPractice===true;
     root.dataset.mode='district';root.dataset.district=practice?'practice':'kma';
-    ui.title.textContent=practice?'🧩 마법 수학 훈련장':'🏆 뱁수 수학 경시대회';
+    ui.title.textContent=practice?'🧩 수학 25문제 연습':'🏆 수학 경시대회 시험지';
     ui.counter.textContent='25개의 수학 이야기';
     ui.note.textContent=practice?
       '한 묶음에서 연습지를 골라요. 풀던 문제는 다시 이어서 풀 수 있어요.':
@@ -1097,7 +1097,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
         if(game.id===recommended)card.classList.add('vh-spotlight-mission');
         card.dataset.subject=game.subject;card.dataset.game=game.id;
         if(missions.id==='academy')card.append(label('span',({math:'수학',korean:'국어',english:'영어'})[game.subject],'vh-small'));
-        card.append(label('strong',(game.id===recommended?'✨ 추천 모험 · ':'')+(game.emoji||'🧩')+' '+game.title,'vh-route-title'));
+        card.append(label('strong',(game.id===recommended?'✨ 추천 · ':'')+(game.emoji||'🧩')+' '+game.title,'vh-route-title'));
         card.append(label('p',game.description||'오늘의 모험','vh-small'));
         card.append(label('p',(game.levelLabel||'')+' · '+game.questionCount+'문제 준비됨','vh-small'));
         card.append(label('p','📖 학습 '+(game.studied||0)+'개 · 🌿 숙달 '+(game.mastered||0)+'개 · 완료 '+(game.rounds||0)+'회','vh-building-progress'));
@@ -1117,12 +1117,12 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
   function showGrowthTower(items){
     if(!Array.isArray(items)||items.length!==3)return;
     phase='choose';open();resetBody();theme('scroll');root.dataset.mode='growth';
-    ui.title.textContent='🌟 성장의 탑';
+    ui.title.textContent='🌟 과목별 기록과 단계';
     ui.counter.textContent='내가 고르는 배움 길';
     ui.note.textContent='별 개수로 능력을 평가하지 않아요. 학습 단계는 보호자와 함께 선택합니다.';
     ui.listen.hidden=false;ui.hint.hidden=true;
     voiceText='잘하는 것과 더 연습하고 싶은 것을 살펴보고 내 단계에서 다음 모험을 골라요.';
-    paragraph('수학·국어·영어의 배움 기록을 보고, 내게 적합한 모험을 선택해요. 숫자는 잠정적인 학습 참고자료입니다.','vh-story');
+    paragraph('수학·국어·영어 기록을 보고, 보호자와 함께 다음에 풀 단계를 골라요.','vh-story');
     ui.body.append(scenicBanner('growth'));
     const labels={math:'🔢 수학',korean:'📖 국어',english:'🌍 영어'};
     const levels=['','🌱 씨앗','🌿 새싹','🌸 꽃잎','✨ 열매'];
@@ -1149,7 +1149,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
   let selectedCareerId='';
   function showCareer(data){
     phase='career';open();resetBody();theme('scroll');root.dataset.mode='career';
-    ui.title.textContent='🏛️ 미래 직업 탐색관';
+    ui.title.textContent='🏛️ 직업과 하는 일 알아보기';
     ui.counter.textContent='큰 꿈을 탐험해요';
     ui.note.textContent='직업의 경제적 기회는 보장되지 않으며, 좋아하는 일과 사회에 기여하는 방법을 함께 살펴봐요.';
     ui.listen.hidden=true;ui.hint.hidden=true;
@@ -1173,7 +1173,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     }
     const ocean=world==='ocean',fishInWorld=data.fish.filter(f=>f.world===world);
     phase=world;open();resetBody();theme(ocean?'ocean':'garden');root.dataset.mode=world;
-    ui.title.textContent=ocean?'🌊 푸른 바다 · 해양생물 탐험':'🐠 생명 연못 · 물고기와 함께';
+    ui.title.textContent=ocean?'🌊 바다 생물 관찰하기':'🐠 물고기 먹이 주기';
     ui.counter.textContent=fishInWorld.filter(f=>f.owned).length+' / '+fishInWorld.length+'종 만났어요';
     ui.listen.hidden=false;ui.hint.hidden=true;
     voiceText=ocean?'바다에는 작은 물고기부터 상어와 고래까지 살아요. 다양한 과목을 배우면 더 넓은 바다를 만날 수 있어요.':'연못을 보고 있는 시간 1분마다 배움 재료 하나를 써요. 물고기가 쉬는 동안 여러 배움터의 새 문제를 만나 봐요.';
@@ -1291,7 +1291,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     shopData=shop;phase='shop';open();resetBody();
     theme('market');
     root.dataset.mode='shop';
-    ui.title.textContent='🎁 별빛 마법상점';
+    ui.title.textContent='🎁 모은 별로 선물 사기';
     ui.counter.textContent='⭐ '+shop.available+'개';
     ui.hint.hidden=true;ui.listen.hidden=true;
     ui.note.textContent=banner?'고른 장식은 마을로 돌아가면 볼 수 있어요.':'착용한 꾸미기는 마을의 요정과 별빛에 바로 반영돼요.';
@@ -1338,7 +1338,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
   function showFriends(data){
     if(!Array.isArray(data.relationships)){announce('친구 관계를 다시 불러와 주세요.');return;}
     phase='friends';open();resetBody();theme('garden');root.dataset.mode='friends';
-    ui.title.textContent='💞 나를 기억하는 마을 친구들';
+    ui.title.textContent='💞 친구와 쌓은 추억';
     ui.counter.textContent='함께한 기억';ui.hint.hidden=true;ui.listen.hidden=true;
     ui.note.textContent='친구 관계는 방문과 오래 기억한 배움으로만 자라요. 점수나 순위는 없어요.';
     paragraph('친구들은 내가 전에 왔는지, 며칠 뒤에도 배운 것을 기억했는지를 알아봐요.','vh-story');
@@ -1371,9 +1371,9 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     ui.body.append(residents);ui.title.focus({preventScroll:true});
   }
   function showEcology(data){
-    if(!Array.isArray(data.ecology)){announce('배움 생태계를 다시 불러와 주세요.');return;}
+    if(!Array.isArray(data.ecology)){announce('복습 기록를 다시 불러와 주세요.');return;}
     phase='ecology';open();resetBody();theme('garden');root.dataset.mode='ecology';
-    ui.title.textContent='🌿 오래 기억한 배움 생태계';ui.counter.textContent='기억이 자라는 곳';
+    ui.title.textContent='🌿 오래 기억한 문제 보기';ui.counter.textContent='기억이 자라는 곳';
     ui.hint.hidden=true;ui.listen.hidden=true;ui.note.textContent='문제를 많이 푼 양이 아니라, 며칠 뒤에도 다시 기억한 배움만 자라요.';
     paragraph('오래 기억한 배움의 종류가 꽃·숲·길로 남아요. 아직 싹트지 않은 곳도 천천히 기다려요.','vh-story');
     const grid=label('div','','vh-ecology-grid');
@@ -1395,14 +1395,14 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     if (!model || !Array.isArray(model.routes)) {announce('적응형 문항 추천을 확인할 수 없어요.');return;}
     phase='adaptive';open();resetBody();
     theme('crystal');root.dataset.mode='adaptive';
-    ui.title.textContent='🔮 마법 수정구슬의 추천';
+    ui.title.textContent='🔮 오늘의 맞춤 문제';
     ui.counter.textContent='맞춤 탐험';
     ui.listen.hidden=true;ui.hint.hidden=true;
     ui.note.textContent='추천은 잠정 IRT 정보로 계산하며 학년을 자동 변경하지 않아요.';
-    paragraph('마법 수정구슬이 최근 풀이를 살펴보고 새로운 문제 정원을 추천해요.','vh-story');
+    paragraph('최근에 푼 문제를 보고 복습할 내용과 새 문제를 골랐어요.','vh-story');
     if(Array.isArray(model.learningPlan?.missions)&&model.learningPlan.missions.length){
       const loop=label('section','','vh-learning-loop');
-      loop.append(label('h3','🧠 오늘의 3걸음','vh-learning-loop-title'));
+      loop.append(label('h3','🧠 오늘의 맞춤 문제','vh-learning-loop-title'));
       loop.append(label('p',model.learningPlan.principle||'다시 떠올리기 → 알맞은 도전 → 다른 맥락에 적용','vh-small'));
       const labels={review:'🔁 다시 떠올리기',foundation:'🌱 내 힘으로 시작',challenge:'🎯 알맞은 도전',transfer:'🧭 다른 곳에 써보기'};
       for(const mission of model.learningPlan.missions){
@@ -1478,7 +1478,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     const guide=document.createElement('img');
     guide.src=characterArt('npc_bunny');guide.alt='토끼 친구';guide.className='vh-spatial-guide';
     scenery.append(guide);
-    scenery.append(label('span',q.gameId==='kind-dialogue'?'📚 이야기 도서관':
+    scenery.append(label('span',q.gameId==='kind-dialogue'?'📚 국어 낱말과 문장 읽기':
       '✨ 마법마을 체험 학습','vh-spatial-place'));
     stage.append(scenery);
     contentTarget.append(stage);

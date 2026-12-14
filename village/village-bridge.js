@@ -42,19 +42,19 @@ function academyOrder(entries,who){
   return rows;
 }
 const DISTRICTS=Object.freeze({
- math:{title:'🔢 수학 정원',intro:'수를 세고, 길이와 무게를 비교하고, 새로운 수학 이야기를 만나요.',subject:'math'},
- korean:{title:'📚 이야기 도서관',intro:'책과 이야기로 낱말·문장·읽기·말하기를 연습해요.',subject:'korean'},
- english:{title:'🌿 영어 숲',intro:'생활 속 영어 표현을 듣고 말하며 탐험해요.',subject:'english'},
- hanja:{title:'📜 한자 수련관',intro:'한자 모양을 살피고 뜻과 소리를 하나씩 알아봐요. 내가 풀어 본 기록에 맞춰 문제를 골라요.',subject:'hanja'},
- academy:{title:'🪄 마법학교',intro:'수학·국어·영어에서 오늘의 짧은 모험을 고르세요.',subject:'all'},
- growth:{title:'🌟 성장의 탑',intro:'오늘 새로 알게 된 것과 다음에 배우고 싶은 것을 살펴봐요.'},
- kma:{title:'🏆 뱁수 경시대회 성',intro:'뱁수와 수학 문제 25개를 차례로 만나 봐요. 어려우면 쉬었다가 다시 해도 돼요.'},
- practice:{title:'🧩 마법 수학 훈련장',intro:'숫자 문제 25개를 쉬운 문제부터 조금 더 생각하는 문제까지 풀어 봐요.'},
- pond:{title:'🐠 생명 연못',intro:'연못의 여러 물고기에게 먹이를 주고 자라는 모습을 관찰해요.'},
- ocean:{title:'🌊 푸른 바다',intro:'산호초와 먼바다의 생물을 알아봐요. 상어와 고래는 멀리서 안전하게 관찰해요.'},
- career:{title:'🏛️ 미래 직업 탐색관',intro:'우리 주변의 다양한 직업을 알아보고 흥미로운 일을 찾아봐요. 모든 일은 저마다 소중해요.'},
- shop:{title:'🎁 별빛 상점',intro:'모은 별로 요정과 마을을 꾸밀 선물을 골라요.'},
- garden:{title:'🌱 성장 정원',intro:'물·햇빛·노래로 나무와 꽃을 키워요.'}
+ math:{title:'🔢 수와 길이 비교하기',intro:'수를 세고, 길이와 무게를 비교하고, 새로운 수학 이야기를 만나요.',subject:'math'},
+ korean:{title:'📚 국어 낱말과 문장 읽기',intro:'책과 이야기로 낱말·문장·읽기·말하기를 연습해요.',subject:'korean'},
+ english:{title:'🌿 생활 영어 연습하기',intro:'생활 속 영어 표현을 듣고 말하며 탐험해요.',subject:'english'},
+ hanja:{title:'📜 한자 뜻과 소리 맞히기',intro:'한자 모양을 살피고 뜻과 소리를 하나씩 알아봐요. 내가 풀어 본 기록에 맞춰 문제를 골라요.',subject:'hanja'},
+ academy:{title:'🪄 수학·국어·영어 문제 고르기',intro:'수학·국어·영어에서 풀어 볼 문제를 골라요.',subject:'all'},
+ growth:{title:'🌟 과목별 기록과 단계',intro:'오늘 새로 알게 된 것과 다음에 배우고 싶은 것을 살펴봐요.'},
+ kma:{title:'🏆 수학 경시대회 시험지',intro:'뱁수와 수학 문제 25개를 차례로 만나 봐요. 어려우면 쉬었다가 다시 해도 돼요.'},
+ practice:{title:'🧩 수학 25문제 연습',intro:'숫자 문제 25개를 쉬운 문제부터 조금 더 생각하는 문제까지 풀어 봐요.'},
+ pond:{title:'🐠 물고기 먹이 주기',intro:'연못의 여러 물고기에게 먹이를 주고 자라는 모습을 관찰해요.'},
+ ocean:{title:'🌊 바다 생물 관찰하기',intro:'산호초와 먼바다의 생물을 알아봐요. 상어와 고래는 멀리서 안전하게 관찰해요.'},
+ career:{title:'🏛️ 직업과 하는 일 알아보기',intro:'우리 주변의 다양한 직업을 알아보고 흥미로운 일을 찾아봐요. 모든 일은 저마다 소중해요.'},
+ shop:{title:'🎁 모은 별로 선물 사기',intro:'모은 별로 요정과 마을을 꾸밀 선물을 골라요.'},
+ garden:{title:'🌱 나무와 꽃 키우기',intro:'물·햇빛·노래로 나무와 꽃을 키워요.'}
 });
 const safeBebsuImage = value => typeof value === 'string' &&
   /^\.\/assets\/bebsu\/math\/[a-f0-9]{16}\.png$/.test(value) ? '../' + value.slice(2) : '';
@@ -95,14 +95,14 @@ export function createVillageHost(emit) {
     const [learning, examPapers, practicePapers] = await Promise.all([
       loadLearningData(),
       fetchPapers('bebsu-challenges.json', '경시대회 25문항 시험지 목록을 불러오지 못했어요.'),
-      fetchPapers('magic-practice-challenges.json', '마법 연습장 시험지 목록을 불러오지 못했어요.')
+      fetchPapers('magic-practice-challenges.json', '수학 연습 시험지 목록을 불러오지 못했어요.')
     ]);
     const entries = learning.catalog;
     if (learning.bankError) console.warn('마법마을 기본 출제 방식 사용:', learning.bankError);
     if (examPapers?.version !== 1 || !Array.isArray(examPapers.grades) || examPapers.grades.length !== 9)
       throw new Error('경시대회 문제은행 구성을 확인해 주세요.');
     if (practicePapers?.publicPractice !== true || practicePapers.grades?.length !== 9)
-      throw new Error('마법 연습장 문제은행을 확인해 주세요.');
+      throw new Error('수학 연습 문제은행을 확인해 주세요.');
     challenges = examPapers;
     practiceChallenges = practicePapers;
     for (const item of entries) if (item.kind === 'quiz' && item.status === 'published') ALLOWED.add(item.id);
@@ -690,7 +690,7 @@ export function createVillageHost(emit) {
           who,subject,tier:memoryMoment.kind,roundId,skills,at:Date.now()
         });
         if(ecology.added&&!Ecology.saveEcology(ecology.state))
-          throw new Error('배움 생태계 기록을 저장하지 못했어요.');
+          throw new Error('복습 기록을 저장하지 못했어요.');
       }
       return snapshot(action, requestId, {finished: true, roundId, gardenAdded: updated.added,
         memoryMoment:updated.added?memoryMoment.kind:'',memoryDays:updated.added?memoryMoment.days:0,memoryItems:updated.added?memoryMoment.items:0,

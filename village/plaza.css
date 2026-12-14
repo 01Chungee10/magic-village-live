@@ -102,3 +102,59 @@ html,body{margin:0;width:100%;height:100%;background:#172444;color:#fff4d6;overs
 #town .door.behind span{position:absolute;top:7%}
 #places .unit.invite::before{content:"";width:24px;height:24px;background:url('../pixel/assets/star.svg') center/contain no-repeat;flex:none}
 @media(orientation:landscape) and (max-height:520px){#places .unit.invite::before{display:none}}
+
+/* Place the guide inside the same target as its building. */
+#town .door .guide-art{
+ position:absolute;bottom:22%;width:30%;height:auto;max-height:39%;object-fit:contain;
+ left:-2%;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #28173570);
+ pointer-events:none;transition:translate .2s
+}
+#town .door.guide-right .guide-art{left:auto;right:-2%}
+#town .door:hover .guide-art,#town .door[data-near] .guide-art,
+#town .door:focus-visible .guide-art{translate:0 -5px}
+#town .door.behind .guide-art{opacity:.45}
+#place h2{font-size:clamp(19px,5.5vw,24px)}
+#place #places{grid-auto-flow:row;gap:10px;padding:12px}
+#places .host{
+ grid-column:1/-1;display:flex;gap:12px;align-items:center;padding:2px 6px 0;
+}
+#places .host img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated}
+#places .host p{margin:0;line-height:1.4;font-size:17px;color:#fff2d9;text-align:left}
+#places .unit{flex-direction:column;gap:3px;line-height:1.24;text-wrap:balance;overflow-wrap:anywhere}
+#places .unit small{color:#714f48;font-size:15px;line-height:1.24}
+#places .unit.house canvas{height:clamp(40px,7dvh,76px)}
+#places .unit.full,#places .unit.stories,#places .unit.invite,
+#places .unit.activity:last-child:nth-child(even){grid-column:1/-1}
+#places .unit.full,#places .unit.stories{min-height:45px;color:#bafbe9;background:#2b4954;box-shadow:0 3px #181630,inset 0 -3px #193b43;border-color:#89d1c6}
+#places .unit.invite{position:relative;padding:8px 32px}
+#places .unit.invite::before{position:absolute;left:14px}
+#places .unit.activity{min-height:58px;font-size:18px}
+#places .unit.parents{font-size:16px}
+@media(max-width:480px){
+ #places .unit.activity{font-size:17px}
+ #places .unit small{font-size:14px}
+ #places .unit.house small{font-size:clamp(13px,3.65vw,15px)}
+ #places .host img{width:54px;height:54px}
+ #places .host p{font-size:16px}
+ #places .unit.invite::before{left:9px}
+}
+@media(max-height:620px) and (orientation:portrait){
+ #place #places{padding:9px;gap:8px}
+ #places .unit{padding:5px 3px}
+ #places .unit.house canvas{height:36px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #place{width:min(760px,94vw);max-height:96dvh}
+ #place #places{padding:9px;gap:8px}
+ #places .host{display:none}
+ #places .unit.em,#places .unit.stories,#places .unit.full,#places .unit.activity:last-child:nth-child(even){grid-column:auto}
+ #places .unit.invite{padding:5px}
+ #places .unit.activity{min-height:48px;font-size:16px}
+ #places .unit.house canvas{height:33px}
+ #places .unit small{font-size:14px}
+ #places .unit.house{padding:4px 2px}
+ #places .unit.parents:last-child{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){
+ #town .door .guide-art{transition:none}
+}

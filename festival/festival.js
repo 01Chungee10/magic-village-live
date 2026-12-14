@@ -1,3 +1,4 @@
+import {activityNames,firstVariant} from './activity-names.js?v=63';
 import {card,arrange,houses,levels,stamp,label,names,critters,repeat,wrong,response,total,validInput,schedule,schoolDay,overdue,legend} from './rules.js?v=61';
 import {loadBook,saveBook,keyFor,reviveRun} from './save.js?v=61';
 import {learner,selectLearner,LEARNERS,LEARNER_KEY} from '../platform/learner.js';
@@ -81,21 +82,20 @@ function home(){
  const note=j.done.length===0?'초대장 여섯 장에 답장 일곱 통! 이름 없는 편지는 누가 썼을까?':
   j.done.length===6?'여섯 가지 부탁을 다 들어줬어. 이제 고래에게 물가의 축제를 보여 주자.':
   j.done.includes(1)?'고래가 언덕에 올 수 없대. 물에서도 볼 수 있는 축제를 함께 준비하자.':'마을 친구들의 부탁을 도와 마지막 편지의 주인을 찾아보자.';
- app.innerHTML=`<div class="head"><a class="nav" href="${town}">‹ 마을</a><a class="nav" href="./season/?who=${who}&grade=${g}#book">이야기책 ›</a><span>${j.done.length} / 6곳</span></div>
- <div class="hero"><b>여섯 건물의 작은 부탁</b><h1>일곱 번째 초대장</h1><p>${note}</p><i></i><i></i></div>
+ app.innerHTML=`<div class="head"><a class="nav" href="${town}">‹ 마을</a><a class="nav" href="./season/?who=${who}&grade=${g}#book">이야기 고르기 ›</a><span>${j.done.length} / 6곳</span></div>
+ <div class="hero"><b>1장 · 여섯 가지 놀이</b><h1>일곱 번째 초대장</h1><p>${note}</p><i></i><i></i></div>
  <div class="stage"><span>단계</span>${levels.map((s,i)=>button('level',i,s,i===g)).join('')}<small>어디부터든 좋아!</small></div>
- <div class="grid">${houses.map(([code,name,title],i)=>{
-   const r=j.runs[i],rec=j.reviews[i];
-   const variant=r&&!r.solved?r.variant:overdue(rec)?1-rec.variant:r?.variant;
-   return `<button class="house ${j.done.includes(i)?'done':''}" data-a="play" data-i="${i}"><em>${descriptor(i)}</em>${pic(code)}<strong>${name}</strong><small>${variant?houses[i][6]:title}</small></button>`;
+ <div class="grid">${houses.map(([code,name],i)=>{
+   const variant=firstVariant(j,i);
+   return `<button class="house ${j.done.includes(i)?'done':''}" data-a="play" data-i="${i}"><em>${descriptor(i)}</em><span class="house-art">${pic(code)}${pic(houses[i][3]+'-ready','','helper')}</span><small>${name}</small><strong>${activityNames[0][i][variant]}</strong></button>`;
  }).join('')}</div>
- <button class="suggest" data-a="play" data-i="${next}"><span>${caption}</span><b>${houses[next]?.[1]||'물가의 축제'} ›</b></button>
- <div class="end"><button data-a="play" data-i="7">내 깃발 · ${j.gallery.length}</button><button data-a="play" data-i="6" class="go">축제 보러 가기 ›</button></div>
- <div class="links"><a href="./season/?who=${who}&grade=${g}#2">다음 이야기 · 야시장 ›</a></div>
- <div class="links"><a href="../early/?who=${who}">배움 나무</a><a href="../review/?who=${who}">보호자 기록</a></div>`;
+ <button class="suggest" data-a="play" data-i="${next}"><span>${caption}</span><b>${next===6?'축제 결말 고르기':activityNames[0][next][firstVariant(j,next)]} ›</b></button>
+ <div class="end"><button data-a="play" data-i="7">깃발 바꾸기 · ${j.gallery.length}</button><button data-a="play" data-i="6" class="go">축제 결말 고르기 ›</button></div>
+ <div class="links"><a href="./season/?who=${who}&grade=${g}#2">2장 · 주문 읽고 과일 나누기 ›</a></div>
+ <div class="links"><a href="../early/?who=${who}">학년별 문제 풀기</a><a href="../review/?who=${who}">풀이 기록 보기</a></div>`;
 }
 function header(title,read=true){
- return `<div class="head"><button data-a="back">‹ 모아보기</button><b>${title}</b>${read?'<button data-a="say">듣기</button>':`<span>${kid}</span>`}</div>`;
+ return `<div class="head"><button data-a="back">‹ 놀이 목록</button><b>${title}</b>${read?'<button data-a="say">듣기</button>':`<span>${kid}</span>`}</div>`;
 }
 function newRun(i,variant){
  const q=card(i,book.grade,variant);
@@ -246,7 +246,7 @@ function festival(){
 }
 function gallery(){
  const j=journey();
- app.innerHTML=`<div class="head">${button('back',0,'‹ 모아보기')}<b>${kid}의 깃발</b><span>${levels[book.grade]}</span></div>
+ app.innerHTML=`<div class="head">${button('back',0,'‹ 놀이 목록')}<b>${kid}의 깃발</b><span>${levels[book.grade]}</span></div>
  <h2>어떤 무늬로 고래를 반길까?</h2>
  <p class="note">새로 만든 깃발을 여덟 개까지 간직해. 누르면 축제에 걸려.</p>
  <div class="gallery">${j.gallery.map((arr,i)=>button('hang',i,icons(arr),j.flags.join()===arr.join())).reverse().join('')}</div>
