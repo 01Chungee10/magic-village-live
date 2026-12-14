@@ -5,9 +5,15 @@ import korean from './korean.js';
 import english from './english.js';
 import life from './life.js';
 import hanja from './hanja.js';
+import numberExtra from './number-extra.js';
+import geometryExtra from './geometry-extra.js';
+import koreanExtra from './korean-extra.js';
+import lifeExtra from './life-extra.js';
+import wordsExtra from './words-extra.js';
+import {isSupport,schoolDay} from '../platform/study.js?v=60';
 
 export const grades=['유치','초1','초2'];
-export const roles=['디딤돌','핵심 찾기','새로운 상황','다시 떠올리기'];
+export const roles=['디딤돌','핵심 찾기','새로운 상황','다시 떠올리기','한 걸음씩','새로운 도전'];
 export const subjects=[
  {id:'ma',name:'수학',guide:'teacher',picture:'abacus',paths:[...numbers,...geometry],focus:'수와 모양을 만지고 규칙을 찾아요.'},
  {id:'kr',name:'국어',guide:'squirrel',picture:'book',paths:korean,focus:'말소리에서 시작해 이야기의 단서를 찾아요.'},
@@ -15,7 +21,15 @@ export const subjects=[
  {id:'en',name:'영어 놀이',guide:'cat',picture:'globe',paths:english,focus:'소리를 듣고 뜻과 행동을 연결하는 선택 놀이예요.'},
  {id:'hj',name:'한자 놀이',guide:'owl',picture:'scroll',paths:hanja,focus:'글자 모양을 살피고 낱말의 뜻을 짐작하는 선택 놀이예요.'}
 ];
+// Preserve all four old item IDs. Do not mutate imported content when
+// cached and versioned modules coexist in the same browser.
+const extra={...numberExtra,...geometryExtra,...koreanExtra,...lifeExtra,...wordsExtra};
+for(const s of subjects)s.paths=s.paths.map(p=>({...p,nodes:p.nodes.map((n,g)=>({
+ ...n,items:[...n.items,...extra[p.id+'-'+g]]
+}))}));
 export const paths=subjects.flatMap(s=>s.paths);
+export const sizeOf=s=>s.paths.reduce((sum,p)=>sum+p.nodes.reduce((n,node)=>n+node.items.length,0),0);
+export const bankSize=subjects.reduce((total,s)=>total+sizeOf(s),0);
 export const ids=Object.fromEntries(paths.map(p=>[p.id,p]));
 export const subjectOf=p=>subjects.find(s=>s.id===p.id.split('-')[0]);
 export const groups = {
@@ -36,12 +50,12 @@ export const keyOf=(p,g)=>p.id+'-'+g;
 export const nodes=Object.fromEntries(paths.flatMap(p=>p.nodes.map((n,g)=>[keyOf(p,g),{p,g,...n}])));
 export const before=(p,g)=>[...(g?[keyOf(p,g-1)]:[]),...(edges[p.id]||[]).map(id=>keyOf(ids[id],g))];
 export const after=(p,g)=>[...paths.filter(b=>edges[b.id]?.includes(p.id)).map(b=>keyOf(b,g)),...(g<2?[keyOf(p,g+1)]:[])];
-export function day(now=Date.now()){return Math.floor((now+32400000)/86400000)}
+export const day=schoolDay;
 export const recordKey=who=>'magic-village-early-v1:'+who;
 export function fresh(who){return {v:1,subject:'ma',grade:who==='se'?0:1,progress:{},runs:{},last:''}}
 export function validRun(r){
  return !!r && Array.isArray(r.queue)&&r.queue.length>=1&&r.queue.length<=4&&new Set(r.queue).size===r.queue.length&&
-  r.queue.every(x=>Number.isInteger(x)&&x>=0&&x<4)&&Number.isInteger(r.i)&&r.i>=0&&r.i<r.queue.length&&
+  r.queue.every(x=>Number.isInteger(x)&&x>=0&&x<roles.length)&&Number.isInteger(r.i)&&r.i>=0&&r.i<r.queue.length&&
   Array.isArray(r.results)&&r.results.length===r.i+Number(!!r.feedback)&&Array.isArray(r.selected)&&Array.isArray(r.options);
 }
 export function restore(raw,who){
@@ -52,7 +66,7 @@ export function restore(raw,who){
  for(const key of Object.keys(nodes)){
    const p=raw.progress?.[key];
    if(p&&[0,1,2,3].includes(p.level)&&Number.isInteger(p.rounds)&&p.rounds>=0&&Number.isInteger(p.due))
-     s.progress[key]={...p,trouble:Array.isArray(p.trouble)?p.trouble.filter(i=>Number.isInteger(i)&&i>=0&&i<4):[],seen:Array.isArray(p.seen)?p.seen:[],reviews:Number.isInteger(p.reviews)?p.reviews:0};
+     s.progress[key]={...p,trouble:Array.isArray(p.trouble)?p.trouble.filter(i=>Number.isInteger(i)&&i>=0&&i<roles.length):[],seen:Array.isArray(p.seen)?p.seen:[],reviews:Number.isInteger(p.reviews)?p.reviews:0};
    const r=raw.runs?.[key];
    if(!validRun(r))continue;
    const q=nodes[key].items[r.queue[r.i]], count=(q.choices||q.order||[]).length;
@@ -86,7 +100,8 @@ export function prepare(r,item){
 export function begin(k,history={},today=day()){
  const n=nodes[k],review=history.level>=2&&history.due<=today;
  // Save the fourth example for delayed recall. A child can always open it in the practice bank.
- const queue=review?[3,history.reviews%2?1:2]:(n.g===0||history.level===1?[0,1,2]:[1,2]);
+ const queue=review?[3,[5,1,2][(history.reviews||0)%3]]:
+  history.level===1?[4,1,5]:n.g===0?[0,1,2]:[1,2];
  return prepare({i:0,queue,review,results:[]},n.items[queue[0]]);
 }
 export function submit(r,item){
@@ -100,7 +115,7 @@ export function submit(r,item){
  r.feedback={ok,solo};
  r.results.push({stage,solo,ok});
  // Insert a concrete scaffold right after an assisted core, only once.
- if(!solo&&stage!==0&&!r.queue.includes(0)&&!r.practice&&!r.roaming)r.queue.splice(r.i+1,0,0);
+ if(!solo&&!isSupport(stage)&&!r.queue.some(isSupport)&&!r.practice&&!r.roaming)r.queue.splice(r.i+1,0,r.review?4:0);
  return ok?'ok':'explain';
 }
 export function advance(r,n){
@@ -110,7 +125,8 @@ export function advance(r,n){
 }
 export function finish(r,prior={},today=day()){
  const marks=r.results, independent=marks.filter(a=>a.solo).length;
- const clear=r.review?marks.filter(a=>a.stage!==0).every(a=>a.solo):[1,2].every(i=>marks.some(a=>a.stage===i&&a.solo));
+ const solo=i=>marks.some(a=>a.stage===i&&a.solo);
+ const clear=r.review?marks.filter(a=>!isSupport(a.stage)).every(a=>a.solo):solo(1)&&(solo(2)||solo(5));
  let level=prior.level||0,reviews=prior.reviews||0,due=prior.due||0;
  if(r.review&&clear){level=3;reviews++;due=today+(reviews===1?3:7)}
  else if(!clear){level=1;reviews=0;due=today+1}

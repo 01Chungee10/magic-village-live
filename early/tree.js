@@ -1,7 +1,7 @@
-import {tailored,pickJourney,journeyKey,resume,keepJourney,logEarly} from './adaptive.js?v=59';
-import {sessionId} from '../platform/trace.js?v=59';
-import {treeDiagram} from './branches.js';
-import {grades,roles,subjects,groups,paths,subjectOf,nodes,keyOf,before,after,recordKey,restore,day,mode,prepare,submit,advance,finish,nextKey,links} from './path.js?v=59';
+import {plans,tailored,pickJourney,journeyKey,resume,keepJourney,logEarly} from './adaptive.js?v=60';
+import {sessionId,restoreIndex} from '../platform/trace.js?v=60';
+import {treeDiagram} from './branches.js?v=60';
+import {grades,roles,sizeOf,bankSize,subjects,groups,paths,subjectOf,nodes,keyOf,before,after,recordKey,restore,day,mode,prepare,submit,advance,finish,nextKey,links} from './path.js?v=60';
 import {esc,pic,label,nameOf,diagram} from './art.js';
 import {beyond} from './beyond.js';
 import {learner,selectLearner,read,write} from '../platform/learner.js';
@@ -36,16 +36,23 @@ function seed(k){
  return `<a class="seed" data-key="${k}" data-l="${level(k)}" href="#play/${k}" aria-label="${grades[n.g]} ${n.title}, ${status(k)}">${pic(level(k)>1?level(k)===3?'flower':'sprout':state.runs[k]?'book':'leaf','')}<span>${grades[n.g]}</span><small>${status(k)}</small></a>`;
 }
 function home(){
- const s=current(),g=state.grade,k=nextKey(state,s,g),n=nodes[k],total=s.paths.length*3;
+ const s=current(),g=state.grade,total=s.paths.length*3;
+ const agenda=plans(who,s.id).filter(a=>!a.resolved&&nodes[a.key].g<=g);
+ const due=agenda.find(a=>a.ready&&!state.runs[a.key]),saved=resume(who,s.id);
+ const usual=nextKey(state,s,g);
+ const k=!state.runs[usual]&&due&&nodes[due.key].g===g?due.key:usual,n=nodes[k];
+ const note=saved?`${saved.past.length+1}번째 문제부터 이어서 해요.`:
+  due?`${nodes[due.key].title} · 다른 문제로 다시 만나요.`:
+  agenda.length?'내일 다른 문제로 한 번 더 만나요.':'한 문제씩 나에게 맞춰 바뀌어요.';
  const clear=s.paths.flatMap(p=>p.nodes.map((v,g)=>keyOf(p,g))).filter(k=>level(k)>1).length;
- const recommend=state.runs[k]?'이어서 풀기':state.progress[k]?.due<=day()?'복습하기':'모험 시작';
+ const recommend=state.runs[k]?'이어서 풀기':due?.key===k?'다시 만나기':state.progress[k]?.due<=day()?'복습하기':'모험 시작';
  const last=state.last&&state.runs[state.last]&&state.last!==k?nodes[state.last]:null;
  return `${head('../learning.html?who='+who,'배움터')}<main class="wrap">${warning()}
  ${tabs()}
  <section class="hero"><div><b>${name}의 ${s.name} · ${grades[g]}</b>
  <h2>${n.title}</h2><a class="gold" href="#play/${k}">${recommend} <i>›</i></a></div>
  <div class="friends">${animal(guideOf(n.p))}${kid}</div></section>
- <a class="adapt-link" href="#fit/${s.id}">${pic('crystal','')}<div><strong>${resume(who,s.id)?'맞춤 모험 이어 풀기':'맞춤 모험 · 세 문제'}</strong><small>한 문제씩 나에게 맞춰 바뀌어요.</small></div><b>›</b></a>
+ <a class="adapt-link" href="#fit/${s.id}">${pic('crystal','')}<div><strong>${saved?'맞춤 모험 이어 풀기':'맞춤 모험 · 세 문제'}</strong><small>${note}</small></div><b>›</b></a>
  <div class="prefs"><b>추천 단계</b><div role="group" aria-label="추천 단계">${grades.map((text,i)=>`<button data-grade="${i}" aria-pressed="${i===g}">${text}</button>`).join('')}</div>
  <a href="#map">전체 계통도 ›</a></div>
  ${last?`<a class="resume" href="#play/${state.last}">하던 놀이 · ${last.title} <b>이어 풀기 ›</b></a>`:''}
@@ -69,7 +76,7 @@ function map(){
  const due=Object.keys(state.progress).filter(k=>state.progress[k].due<=day());
  const learned=Object.keys(state.progress).filter(k=>level(k)>1);
  return `${head('#home','나무로', '<button data-print>인쇄</button>')}<main class="wrap records">
- <div class="section-title"><div><h2>유치부터 고교까지</h2><p>${paths.length}개 주제 · ${Object.keys(nodes).length}개 단계 · ${Object.keys(nodes).length*4}문제</p></div><a href="#bank">문제 모음 ›</a></div>
+ <div class="section-title"><div><h2>유치부터 고교까지</h2><p>${paths.length}개 주제 · ${Object.keys(nodes).length}개 단계 · ${bankSize}문제</p></div><a href="#bank">문제 모음 ›</a></div>
  <p class="print-intro">마법마을 배움 나무 · 보라색으로 표시된 유치, 초1, 초2 학습 주제를 누르면 문제로 연결됩니다. 초3 이후는 개념이 이어지는 예시입니다. 학년은 시작점을 찾는 안내이며, 영어와 한자는 선택 놀이입니다.</p>
  <a class="history-link" href="../review/?from=early&amp;who=${who}">보호자 · 모든 풀이와 난이도 기록 ›</a>
  <div class="notes">${warning()}<b>${name}의 배움 기록</b>
@@ -77,9 +84,9 @@ function map(){
  ${due.length?`<h3>다시 만날 때가 됐어요</h3>${badges(due)}`:''}
  <p>핵심과 적용을 첫 시도에 혼자 풀면 새싹이 납니다. 다음 날 다른 문제로 확인해 꽃을 피우고, 이후 3일, 7일 간격으로 다시 만납니다. 도움이 필요하면 디딤돌로 돌아갑니다.</p>
  <p>유치·초1·초2는 풀 수 있는 추천 단계입니다. 초3 이후는 연계 예시로, 고교 선택과목은 관심에 따라 갈라집니다. 초1~2의 학년 배치는 학년군 안에서 정한 활동 순서입니다. 영어와 한자는 선택 놀이입니다.</p>
- <p>모든 제출과 힌트를 이 브라우저에 아이별로 기록합니다. 맞춤 모험은 다음 문제를 고르는 데 사용하며, 새싹은 가지별로 완주하면 얻습니다. 배움터의 별과 성적에는 영향을 주지 않습니다.</p></div>
+ <p>모든 제출과 힌트를 이 브라우저에 아이별로 기록합니다. 맞춤 모험에서 처음에 틀리거나 도움을 받았다면 다음 날 다른 문제로 다시 확인합니다. 새싹은 가지별로 완주하면 얻습니다. 배움터의 별과 성적에는 영향을 주지 않습니다.</p></div>
  ${tabs()}${treeDiagram(s,state.grade,status,level)}
- ${subjects.map(subject=>`<section class="mapblock ${s===subject?'chosen':''}"><h2>${subject.name} · ${subject.paths.length}가지 <small class="print-info">마법마을 &nbsp; / &nbsp; ${subject.paths.length*12}문제</small></h2>
+ ${subjects.map(subject=>`<section class="mapblock ${s===subject?'chosen':''}"><h2>${subject.name} · ${subject.paths.length}가지 <small class="print-info">마법마을 &nbsp; / &nbsp; ${sizeOf(subject)}문제</small></h2>
  <div class="mapgrid">${subject.paths.map((p,index)=>`${index===6?'<h2 class="print-part">수학 · 도형과 측정, 규칙, 자료</h2>':''}<article class="sheet"><h3>${p.title} <small>${groups[p.id]||subject.name}</small></h3>${ladder(p)}</article>`).join('')}</div></section>`).join('')}
  <section class="sources"><h3>구성 기준</h3><p>공식 교육과정을 참고해 만든 마법마을 자체 문제입니다. 아래 자료가 제시하는 내용의 연관성을 바탕으로 연결했으며, 모든 성취기준을 평가하는 검사는 아닙니다.</p>
  <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&amp;boardSeq=78061&amp;lev=0&amp;m=020402&amp;opType=N&amp;s=moe&amp;statusYN=W">교육부 · 2019 개정 누리과정</a>
@@ -91,7 +98,7 @@ function bank(){
  const s=current();
  return `${head('#home','나무로','<a href="#map">계통도</a>')}<main class="wrap">
  <div class="section-title"><div><h2>문제 모음</h2><p>연습도 기록해요. 난이도 추정과 새싹에는 반영하지 않아요.</p></div></div>${tabs()}
- <div class="prefs"><b>단계</b><div>${grades.map((v,i)=>`<button data-grade="${i}" aria-pressed="${i===state.grade}">${v}</button>`).join('')}</div><span>${s.paths.length*4}문제</span></div>
+ <div class="prefs"><b>단계</b><div>${grades.map((v,i)=>`<button data-grade="${i}" aria-pressed="${i===state.grade}">${v}</button>`).join('')}</div><span>${s.paths.length*roles.length}문제</span></div>
  <div class="bankgrid">${s.paths.map(p=>questionList(keyOf(p,state.grade))).join('')}</div>
  </main>`;
 }
@@ -150,7 +157,7 @@ function question(){
  <div class="qtop"><a href="${exit}" aria-label="${page==='try'?'문제 모음':'저장하고 배움 나무로'}">‹ ${page==='try'?'모음':'나무'}</a><span>${grades[n.g]} · ${n.p.title}</span><b>${page==='try'?'연습':(pos+1)+' / '+total}</b></div>
  <div class="track" aria-hidden="true">${Array.from({length:total},(_,i)=>`<i class="${i<pos||i===pos&&f?'complete':i===pos?'at':''}"></i>`).join('')}</div>
  <div class="desk">
- <section class="story"><div class="prompt">${guide}<div><small>${roles[r.queue[r.i]]}${!f&&r.tries?' · 한 번 더':''}${temporary?' · 임시':''}</small><h2 id="ask" tabindex="-1">${label(q.q)}</h2></div></div>${info}</section>
+ <section class="story"><div class="prompt">${guide}<div><small>${r.i===0&&r.reason==='revisit'?'다시 만나기':roles[r.queue[r.i]]}${!f&&r.tries?' · 한 번 더':''}${temporary?' · 임시':''}</small><h2 id="ask" tabindex="-1">${label(q.q)}</h2></div></div>${info}</section>
  ${right}</div>
  <div class="qbar"><button data-listen>${pic('listen','')}듣기</button>
  ${!f?`<button data-hint aria-pressed="${hintOpen}">${hintOpen?'힌트 닫기':'힌트'}</button><button data-send class="gold" ${ready(q,r)?'':'disabled'}>확인</button>`:
@@ -205,11 +212,19 @@ function persist(){
  if(page==='fit'&&!syncing)temporary=!keepJourney(who,state.subject,active);
 }
 function fitEnd(){
- const {n,hits,misses}=finishFit;
+ const {n,misses,solved}=finishFit;
+ const resolved=plans(who,state.subject).some(g=>g.resolved&&solved.some(x=>x.key===g.key));
+ const summary=misses.length?'도움을 받은 가지는 내일 다른 문제로 만나자.':
+  resolved?'다른 문제도 스스로 해결했어!':'세 문제 모두 혼자 풀었어!';
+ const stamps=solved.map(x=>{
+  const symbol=x.solo?'flower':x.ok?'sprout':'book';
+  return `<li>${pic(symbol,'')}<strong>${roles[x.slot]}</strong><span>${x.solo?'혼자 해결':x.ok?'도움받아 해결':'함께 살펴봄'}</span></li>`;
+ }).join('');
  return `${head('#home','나무로')}<main class="wrap finish">
  <section class="celebrate">${animal(guideOf(n.p),'glad')}<div><small>맞춤 모험</small><h2>세 걸음을 마쳤어!</h2>
- <p>세 문제 중 ${hits}문제를 혼자 풀었어.</p></div></section>
- ${realLife(key)}
+ <p>${summary}</p></div></section>
+ <ol class="stamps" aria-label="오늘의 세 걸음">${stamps}</ol>
+ ${realLife(misses[0]||key)}
  <h3>${misses.length?'한 번 더 살펴볼 가지':'다음에 도전할 가지'}</h3>
  <div class="next">${(misses.length?[...new Set(misses)]:links(key,state)).map(k=>`<a href="#play/${k}"><small>${grades[nodes[k].g]} · ${nodes[k].p.title}</small><b>${nodes[k].title} ›</b></a>`).join('')}</div>
  <div class="endlinks"><a href="#home">나무로</a><a href="#fit/${state.subject}">맞춤 세 문제</a></div></main>`;
@@ -247,7 +262,7 @@ function render(){
  }else active=null;
  if(page==='fitEnd'&&!finishFit)page='home';
  if(!['home','bank','map'].includes(page)&&!key)page='home';
- if(page==='try'&&!/^[0-3]$/.test(i))page='home';
+ if(page==='try'&&!/^[0-5]$/.test(i))page='home';
  slot=Number(i);hintOpen=false;
  hush();window.scrollTo(0,0);
  document.body.classList.toggle('playing',playing());
@@ -276,8 +291,8 @@ function input(a){
      if(page==='try'){go('bank',true);return}
      if(r.roaming){
        if(r.past.length===2){
-         const solved=[...r.past,{key,solo:r.feedback.solo}];
-         finishFit={n:nodes[key],hits:solved.filter(a=>a.solo).length,misses:solved.filter(a=>!a.solo).map(a=>a.key)};
+         const solved=[...r.past,{key,slot:r.queue[0],...r.feedback}];
+         finishFit={solved,n:nodes[key],misses:solved.filter(a=>!a.solo).map(a=>a.key)};
          keepJourney(who,state.subject,null);go('fitEnd/'+key,true);return;
        }
        active=pickJourney(who,current(),state.grade,state,r);
@@ -313,7 +328,7 @@ function input(a){
  else if(a.send!=null&&ready(q,r)){
    logEarly(who,key,r,q,r.tries?'retry':'answer',answer(q),selectedReply(q,r));
    const result=submit(r,q);
-   if(result==='retry')logEarly(who,key,r,q,'hint',answer(q),'');
+   if(result==='retry')logEarly(who,key,r,q,'hint',answer(q),'','auto');
    hintOpen=result==='retry';paintQuiz(true);return;
  }else return;
  paintQuiz();
@@ -364,7 +379,10 @@ addEventListener('beforeprint',()=>{
 addEventListener('afterprint',()=>{
  for(const a of root.querySelectorAll('.sheet .ladder a'))a.href=a.hash;
 });
-render();document.fonts.ready.then(fit);
+// If an older installation has only the immutable log, recover first attempts
+// before choosing or grading the first item.
+await restoreIndex(who);
+if(learner()===who){render();document.fonts.ready.then(fit)}
 root.addEventListener('load',e=>{
  if(playing()&&e.target.classList.contains('guide')){cancelAnimationFrame(lastRender);lastRender=requestAnimationFrame(fit)}
 },true);

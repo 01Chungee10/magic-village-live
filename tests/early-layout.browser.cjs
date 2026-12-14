@@ -45,7 +45,7 @@ const errors=[];
      return {questions,states,sizes,count:fail.length,fail:fail.slice(0,16)};
    });
    console.log(width,height,JSON.stringify(result));
-   if(result.count||result.questions!==348)process.exitCode=1;
+   if(result.count||result.questions!==522)process.exitCode=1;
   }
   if(errors.length)throw Error(errors.slice(0,4).join(' '));
  }finally{await browser.close()}

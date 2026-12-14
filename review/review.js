@@ -1,10 +1,14 @@
 import {learner} from '../platform/learner.js';
-import {readAll,ability} from '../platform/trace.js?v=59';
+import {preview} from './import.js?v=60';
+import {readAll,ability,addArchive} from '../platform/trace.js?v=60';
 
 const $=id=>document.getElementById(id);
 const names={tae:'태희',se:'세희'};
 const sources={school:'배움터',early:'배움 나무',garden:'단위 정원',post:'달빛 우체국',practice:'보충 연습'};
 const subjects={math:'수학',korean:'국어',english:'영어',life:'통합생활',hanja:'한자'};
+const modes={practice:'문제 모음',lesson:'가지 학습',review:'간격 복습',fit:'맞춤 모험'};
+const reasons={fit:'난이도에 맞춘 문제',support:'쉬운 문제로 다시 접근',apply:'같은 개념의 다른 문제',revisit:'다른 날 다시 확인'};
+const hintType=e=>e.trigger==='auto'?'오답 후 자동 힌트':e.trigger==='request'?'직접 누른 힌트':'힌트';
 const kinds={answer:'첫 풀이',retry:'다시 풀기',hint:'힌트'};
 const lookup=(obj,key)=>Object.hasOwn(obj,key)?obj[key]:String(key||'기타');
 const params=new URLSearchParams(location.search);
@@ -23,12 +27,12 @@ const stamp=t=>{
 const day=e=>stamp(e.at).slice(0,10);
 const practice=e=>e.source==='practice'||e.practice===true;
 const helped=e=>e.event==='hint'||e.assisted===true;
-const counted=e=>e.event==='answer'&&!!e.independent&&!helped(e)&&!practice(e)&&typeof e.correct==='boolean';
-const outcome=e=>e.event==='hint'?'힌트':e.correct===true?'정답':e.correct===false?'오답':'미판정';
+const counted=e=>!e.duplicateEvidence&&!e.reference&&e.event==='answer'&&!!e.independent&&!helped(e)&&!practice(e)&&typeof e.correct==='boolean';
+const outcome=e=>e.event==='hint'?hintType(e):e.correct===true?'정답':e.correct===false?'오답':'미판정';
 const duration=e=>Number.isFinite(e.ms)&&e.ms>=0?(e.ms/1000).toFixed(1)+'초':'—';
 const match={
   wrong:e=>outcome(e)==='오답',correct:e=>outcome(e)==='정답',help:helped,
-  hint:e=>e.event==='hint',retry:e=>e.event==='retry',independent:counted,practice
+  hint:e=>e.event==='hint',automatic:e=>e.trigger==='auto',requested:e=>e.trigger==='request',retry:e=>e.event==='retry',independent:counted,practice
 };
 const controls=['source','subject','result','query','from','to'];
 let all=[],rows=[],page=0,request=0,ready=false;
@@ -50,7 +54,7 @@ function measures(){
   // Keep scales separate. Only genuine attempts are counted as evidence.
   const groups=new Map();
   for(const e of all){
-    if(practice(e)||!e.subject||!e.source)continue;
+    if(practice(e)||e.reference||!e.subject||!e.source)continue;
     const key=JSON.stringify([e.source,e.subject]);
     if(!groups.has(key))groups.set(key,{source:e.source,subject:e.subject,theta:null,n:0});
     const g=groups.get(key);
@@ -105,6 +109,8 @@ function stats(){
 function expand(e){
   const panel=el('div',undefined,'detail'),dl=el('dl');
   function pair(label,val){dl.append(el('dt',label),el('dd',val==null||val===''?'—':val))}
+  if(e.mode)pair('학습 방식',lookup(modes,e.mode));
+  if(e.reason)pair('출제 이유',lookup(reasons,e.reason));
   pair('문제',e.prompt);
   if(e.context)pair('지문·그림',e.context);
   if(e.options?.length)pair('보기 순서',e.options.join('  /  '));
@@ -124,14 +130,14 @@ function expand(e){
     pair('추정값 θ',fixed(e.thetaBefore)+' → '+fixed(e.thetaAfter));
   }
   panel.append(dl);
-  const reason=practice(e)?'별도 연습':e.event==='hint'?'힌트 확인':e.event==='retry'?'다시 푼 답':helped(e)?'도움을 받은 답':'독립 풀이 아님';
+  const reason=e.reference?'배움터 조회용 사본':e.duplicateEvidence?'이미 반영한 문항':practice(e)?'별도 연습':e.event==='hint'?'힌트 확인':e.event==='retry'?'다시 푼 답':helped(e)?'도움을 받은 답':'독립 풀이 아님';
   panel.append(el('p',counted(e)?'혼자 푼 첫 답입니다. 같은 자료와 과목 안에서 추정값을 살펴보세요.':reason+' · 난이도 추정에서 제외됩니다.','note'));
-  const id=e.source==='early'&&String(e.itemId||'').match(/^([a-z]{2}-[a-z0-9-]+-[012]):([0-3])$/);
+  const id=e.source==='early'&&String(e.itemId||'').match(/^([a-z]{2}-[a-z0-9-]+-[012]):([0-5])$/);
   if(id){
-    const link=el('a','이 문제 연습하기 ›','practice');
-    link.href='../early/#try/'+id[1]+'/'+id[2];
+    const link=el('a',names[who]+'로 이 문제 연습하기 ›','practice');
+    link.href='../early/?who='+who+'#try/'+id[1]+'/'+id[2];
     panel.append(link);
-    if(active()!==who)panel.append(el('p','연습은 현재 놀이 중인 '+names[active()]+'의 화면에서 열립니다.','note'));
+    if(active()!==who)panel.append(el('p','연습을 시작하면 놀이 중인 캐릭터도 '+names[who]+'로 바뀝니다.','note'));
   }
   return panel;
 }
@@ -140,6 +146,7 @@ function record(e){
   const result=outcome(e),label=result==='정답'?'ok':result==='오답'?'wrong':'';
   const time=el('span',stamp(e.at)||'날짜 없음','time');
   meta.append(el('span',result,'badge '+label),el('span',lookup(sources,e.source)+' · '+lookup(subjects,e.subject)),time);
+  if(e.reference)meta.append(el('span','다른 기기 · 조회용','badge'));
   if(e.event==='retry')meta.append(el('span','다시 풀기','badge'));
   if(e.event!=='hint'&&e.assisted)meta.append(el('span','도움 받음','badge'));
   if(e.practice&&e.source!=='practice')meta.append(el('span','별도 연습','badge'));
@@ -201,8 +208,8 @@ function cell(v){
   return '"'+s.replaceAll('"','""')+'"';
 }
 function exportCsv(){
-  const header=['아이','자료','과목','개념','문항 번호','회차','문제','내가 낸 답','정답','기록 종류','결과','도움','독립 풀이','별도 연습','시작 시각(KST)','기록 시각(KST)','풀이 시간(ms)','문항 난이도 b','추측률 c','이전 θ','이후 θ','예상 정답확률','기록 ID'];
-  const values=rows.map(e=>[names[who],lookup(sources,e.source),lookup(subjects,e.subject),e.skill,e.itemId,e.session,e.prompt,e.response,e.solution,lookup(kinds,e.event),outcome(e),helped(e),counted(e),practice(e),stamp(e.shownAt),stamp(e.at),e.ms,e.b,e.c,e.thetaBefore,e.thetaAfter,e.expected,e.id]);
+  const header=['아이','자료','과목','개념','문항 번호','회차','문제','내가 낸 답','정답','기록 종류','결과','도움','독립 풀이','별도 연습','시작 시각(KST)','기록 시각(KST)','풀이 시간(ms)','문항 난이도 b','추측률 c','이전 θ','이후 θ','예상 정답확률','기록 ID','학습 방식','출제 이유','지문·그림','보기 순서'];
+  const values=rows.map(e=>[names[who],lookup(sources,e.source),lookup(subjects,e.subject),e.skill,e.itemId,e.session,e.prompt,e.response,e.solution,lookup(kinds,e.event),outcome(e),helped(e),counted(e),practice(e),stamp(e.shownAt),stamp(e.at),e.ms,e.b,e.c,e.thetaBefore,e.thetaAfter,e.expected,e.id,e.mode?lookup(modes,e.mode):'',e.reason?lookup(reasons,e.reason):'',e.context,e.options?.join(' / ')]);
   download('\uFEFF'+[header,...values].map(a=>a.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8','csv');
 }
 function reset(){
@@ -210,12 +217,13 @@ function reset(){
   filter();
 }
 async function load(profile){
+  clearImport();
   const ticket=++request;
   who=profile;ready=false;all=[];rows=[];
   $('json').disabled=$('csv').disabled=true;
   $('status').hidden=false;
   $('status').textContent=names[who]+'의 기록을 불러오고 있습니다.';
-  $('content').hidden=true;
+  $('content').hidden=true; $('plan').hidden=true; $('plan').replaceChildren();
   for(const b of document.querySelectorAll('[data-who]'))b.setAttribute('aria-pressed',String(b.dataset.who===who));
   try{
     const events=await readAll(profile);
@@ -224,6 +232,13 @@ async function load(profile){
     all=events.filter(e=>e&&e.who===profile).sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
     options('source',sources);options('subject',subjects);
     measures();ready=true;filter();
+    if(all.some(e=>e.source==='early'&&!practice(e))){
+      import('./coach.js?v=60').then(({renderPlan})=>{
+        if(ticket===request)renderPlan($('plan'),all,profile,names[profile]);
+      }).catch(()=>{
+        if(ticket===request){$('plan').textContent='다시 볼 가지를 불러오지 못했어요. 새로 고침을 눌러 주세요.';$('plan').hidden=false}
+      });
+    }
     $('status').hidden=true;$('content').hidden=false;
   }catch{
     if(ticket!==request)return;
@@ -232,7 +247,11 @@ async function load(profile){
   }
 }
 for(const b of document.querySelectorAll('[data-who]'))b.onclick=()=>{
-  if(b.dataset.who!==who){ready=false;reset();load(b.dataset.who)}
+  if(b.dataset.who!==who){
+    params.set('who',b.dataset.who);
+    history.replaceState(null,'',location.pathname+'?'+params.toString()+location.hash);
+    ready=false;reset();load(b.dataset.who);
+  }
 };
 $('filters').addEventListener('input',filter);
 $('reset').onclick=reset;
@@ -241,5 +260,36 @@ $('prev').onclick=()=>{page--;showPage(true)};
 $('next').onclick=()=>{page++;showPage(true)};
 $('json').onclick=()=>{if(ready&&all.length)download(JSON.stringify(all,null,2),'application/json;charset=utf-8','json')};
 $('csv').onclick=()=>{if(ready&&rows.length)exportCsv()};
+let pending=null,fileRequest=0;
+function clearImport(message=''){
+  fileRequest++;pending=null;$('archive').value='';$('confirm').hidden=true;$('preview').textContent=message;
+}
+$('cancel-import').onclick=()=>clearImport();
+$('archive').onchange=async()=>{
+ const ticket=++fileRequest,profile=who;
+ pending=null;$('confirm').hidden=true;$('preview').textContent='';
+ const file=$('archive').files[0];if(!file||!ready)return;
+ try{
+  const raw=await file.text();
+  if(ticket!==fileRequest||profile!==who)return;
+  const info=preview(raw,profile,all);
+  pending=info;
+  $('preview').textContent=names[profile]+' · 총 '+count(info.total)+'건 중 새 기록 '+count(info.rows.length)+'건, 중복 '+count(info.skipped)+'건'+(info.references?' · 새 기록 중 배움터 조회용 '+count(info.references)+'건':'');
+  $('add-records').textContent=names[profile]+'의 '+count(info.rows.length)+'건 추가';
+  $('confirm').hidden=!info.rows.length;
+ }catch(e){if(ticket===fileRequest)clearImport(e.message)}
+};
+$('add-records').onclick=async()=>{
+ if(!ready||!pending||pending.who!==who)return;
+ const info=pending;clearImport('기록을 추가하고 있습니다.');
+ const buttons=document.querySelectorAll('#archive,#reload,[data-who]');
+ for(const b of buttons)b.disabled=true;
+ try{
+  const n=await addArchive(info.who,info.rows);
+  await load(info.who);
+  $('preview').textContent=names[who]+'의 새 기록 '+count(n)+'건을 추가했습니다.';
+ }catch(e){clearImport(e.message)}
+ finally{for(const b of buttons)b.disabled=false}
+};
 window.addEventListener('pageshow',e=>{if(e.persisted)load(who)});
 load(who);

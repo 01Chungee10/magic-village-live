@@ -18,13 +18,13 @@ async function download(page,button){
    p.on('pageerror',e=>errors.push(String(e)));
    const tap=sel=>p.locator(sel).first().tap();
    const jump=async path=>{await p.goto(base+path,{waitUntil:'load'})};
-   const rows=()=>p.evaluate(async()=> (await import('../platform/trace.js?v=59')).readAll('tae'));
+   const rows=()=>p.evaluate(async()=> (await import('../platform/trace.js?v=60')).readAll('tae'));
    async function item(){
     await p.waitForSelector('.task');
     return p.evaluate(async()=>{
      const r=JSON.parse(localStorage.getItem('magic-village-fit-v1:tae:ma'));
-     const {nodes}=await import('./path.js?v=59');
-     const {earlyItem}=await import('../platform/route-irt.js?v=59');
+     const {nodes}=await import('./path.js?v=60');
+     const {earlyItem}=await import('../platform/route-irt.js?v=60');
      const n=nodes[r.key],slot=r.queue[0];
      return {...earlyItem(r.key,n,slot),q:n.items[slot]};
     });
@@ -106,6 +106,41 @@ async function download(page,button){
    await p.waitForFunction(()=>document.querySelector('#json').disabled);
    assert.equal(await p.locator('#history details.record').count(),0);
    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('sparkle-learner-v1')).id),'tae');
+   if(!ok){
+    const q=await browser.newPage({locale:'ko-KR',viewport:{width:360,height:760}});
+    q.setDefaultTimeout(12000);q.on('pageerror',e=>errors.push(String(e)));
+    const writes=[];
+    q.on('request',req=>{if(req.method()!=='GET')writes.push(req.url())});
+    const sendFile=async items=>q.setInputFiles('#archive',{name:'record.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(items))});
+    await q.goto(base+'review/?who=se');await q.waitForSelector('#content');
+    await q.click('#restore summary');await sendFile(json);
+    await q.waitForFunction(()=>document.querySelector('#preview').textContent.includes('다른 아이'));
+    assert.equal(await q.locator('#confirm').isVisible(),false);
+    await q.click('[data-who=tae]');await q.waitForSelector('#content');
+    await sendFile(json);await q.waitForSelector('#confirm');
+    assert.equal(await q.locator('.record').count(),0);
+    await q.click('#cancel-import');
+    assert.equal(await q.locator('.record').count(),0);
+    await sendFile(json);await q.click('#add-records');await q.waitForSelector('.record');
+    const restored=JSON.parse(await download(q,'#json'));
+    assert.deepEqual(restored.map(r=>r.id).sort(),json.map(r=>r.id).sort());
+    assert.equal(restored.filter(r=>r.reference).length,1);
+    assert.equal(await q.evaluate(()=>localStorage.getItem('sparkle-learning-progress-v3')),null);
+    const estimate=page=>page.evaluate(async()=>(await import('../platform/trace.js?v=60')).ability('tae','early','math'));
+    assert.deepEqual(await estimate(q),await estimate(p));
+    await q.reload();await q.waitForSelector('.record');await q.click('#restore summary');
+    await sendFile(json);await q.waitForFunction(()=>document.querySelector('#preview').textContent.includes('새 기록 0건'));
+    assert.equal(await q.locator('#confirm').isVisible(),false);
+    const secondDevice={...events.find(r=>r.independent),id:'other-device-123',session:'second',at:Date.now()+1};
+    delete secondDevice.tick;
+    await sendFile([...json,secondDevice]);await q.click('#add-records');
+    await q.waitForFunction(n=>document.querySelectorAll('.record').length===n,json.length+1);
+    assert.deepEqual(await estimate(q),await estimate(p));
+    await q.selectOption('#result','independent');
+    assert.equal(await q.locator('.record').count(),2);
+    assert.deepEqual(writes,[]);await q.close();
+    console.log('PASS JSON round-trip across clean devices, preview, cancellation, sibling rejection, no duplicate evidence or cloud writes');
+   }
    await p.close();
    return [first.itemId,second.b];
   }

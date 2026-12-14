@@ -1,4 +1,4 @@
-import {grades,edges,keyOf} from './path.js';
+import {grades,edges,keyOf} from './path.js?v=60';
 // Place related ideas side by side; omit implied transitive arrows from the drawing.
 const layout={
  ma:{count:[1,0,'세기'],compare:[0,1,'비교'],split:[2,1,'가르기'],time:[1,1,'시계'],shape:[3.5,0,'모양'],pattern:[3,1,'규칙'],space:[4,1,'공간'],measure:[0,2,'길이'],data:[1,2,'분류'],add:[2,2,'계산'],box:[3,3,'빈칸'],times:[1.5,3,'곱셈']},

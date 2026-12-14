@@ -59,7 +59,7 @@ const challenge={
 export const earlySubject=id=>({ma:'math',kr:'korean',lf:'life',en:'english',hj:'hanja'})[id.split('-')[0]];
 export function earlyItem(key,n,slot){
  const q=n.items[slot];
- const b=[-1.55,-.28,.92][n.g]+(challenge[n.p.id]||0)+[-.56,0,.38,.16][slot]+
+ const b=[-1.55,-.28,.92][n.g]+(challenge[n.p.id]||0)+[-.56,0,.38,.16,-.94,.31][slot]+
     (q.order?.length===4?.21:q.pick?.16:q.answer!==undefined?.12:0);
  return {key,slot,itemId:key+':'+slot,skill:n.p.title,b:+b.toFixed(2),c:chance(q)};
 }

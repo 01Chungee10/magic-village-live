@@ -20,15 +20,15 @@ const text = (s, max, where) => {
   assert.doesNotMatch(s, /<\/?[a-z][^>]*>/i, where);
 };
 
-test('six banks expose 29 distinct routes, each with three stages and four lesson roles', () => {
+test('six banks expose 29 distinct routes, each with three stages and six lesson roles', () => {
   assert.deepEqual(grades, ['유치','초1','초2']);
-  assert.equal(distinct(roles), 4);
+  assert.equal(distinct(roles), 6);
   assert.deepEqual(Object.fromEntries(subjects.map(s => [s.id, s.paths.length])), {ma:12, kr:5, lf:5, en:4, hj:3});
   assert.equal(paths.length, 29);
   assert.equal(distinct(paths.map(p=>p.id)), 29);
   assert.equal(keys.length, 87);
-  assert.equal(items.length, 348);
-  assert.equal(distinct(items.map(q => q.q.normalize('NFC').replace(/\s+/g,' ').trim())), 348);
+  assert.equal(items.length, 522);
+  assert.equal(distinct(items.map(q => q.q.normalize('NFC').replace(/\s+/g,' ').trim())), 522);
   assert.deepEqual(Object.keys(groups).sort(), math.paths.map(p=>p.id).sort());
   for (const s of subjects) for (const p of s.paths) {
     assert.equal(subjectOf(p), s);
@@ -76,7 +76,7 @@ test('every prompt has one response contract and its own hint and rationale', ()
       c.forEach(v=>text(v, q.order ? 12 : 18, tag));
     }
   }
-  assert.equal(Object.values(totals).reduce((a,b)=>a+b,0),348);
+  assert.equal(Object.values(totals).reduce((a,b)=>a+b,0),522);
   assert.ok(Object.values(totals).every(n=>n>0));
 });
 
@@ -229,7 +229,7 @@ function complete(k,r,prior={},date=today) {
   assert.fail('non-terminating queue '+k);
 }
 
-test('all 87 paths reserve the last question for delayed recall and use KST +1, +3, +7 intervals', () => {
+test('all 87 paths reserve the original recall item for delayed recall and use KST +1, +3, +7 intervals', () => {
   const midnight=Date.parse('2026-12-15T00:00:00+09:00');
   assert.equal(day(midnight-1),today);
   assert.equal(day(midnight),today+1);
@@ -252,7 +252,7 @@ test('all 87 paths reserve the last question for delayed recall and use KST +1, 
       const date=record.due;
       const check=begin(k,record,date);
       assert.equal(check.review,true);
-      assert.deepEqual(check.queue,[3,i%2?1:2]);
+      assert.deepEqual(check.queue,[3,[5,1,2][i]]);
       record=complete(k,check,record,date);
       assert.equal(record.level,3);
       assert.equal(record.rounds,i+2);
@@ -283,7 +283,7 @@ test('asking for a hint inserts one scaffold and never counts as independent mas
   assert.deepEqual(history.trouble,[1,2]);
   assert.equal(history.level,1);
   assert.equal(history.due,today+1);
-  assert.deepEqual(begin(k,history,today+1).queue,[0,1,2]);
+  assert.deepEqual(begin(k,history,today+1).queue,[4,1,5]);
 });
 
 test('a first error offers retry, a second explains; corrected retries still need a scaffold', () => {
@@ -317,7 +317,7 @@ test('help during a review resets the spacing cycle; isolated practice stays on 
   const review=begin(k,flower,flower.due);
   review.hint=true;
   solve(review,n);
-  assert.deepEqual(review.queue,[3,0,1]);
+  assert.deepEqual(review.queue,[3,4,1]);
   const reset=complete(k,review,flower,flower.due);
   assert.equal(reset.level,1);
   assert.equal(reset.reviews,0);
@@ -359,7 +359,7 @@ test('unknown versions, foreign keys, broken queues and invalid progress are dis
   assert.deepEqual(restore(null,'se'),fresh('se'));
   assert.deepEqual(restore({v:75,grade:1},'se'),fresh('se'));
   const k='ma-box-0', bad=begin(k,{},today);
-  for (const patch of [{queue:[]},{queue:[0,1,1]},{queue:[4]},{queue:[-1]},{i:3},{i:-1},{results:[{}]},{selected:null}]) {
+  for (const patch of [{queue:[]},{queue:[0,1,1]},{queue:[6]},{queue:[-1]},{i:3},{i:-1},{results:[{}]},{selected:null}]) {
     const raw={v:1,grade:8,subject:'unknown',last:k,runs:{[k]:{...bad,...patch},orphan:bad},
       progress:{[k]:{level:4,rounds:1,due:today},orphan:{level:2,rounds:1,due:today}}};
     assert.deepEqual(restore(raw,'se'),fresh('se'));

@@ -1,4 +1,5 @@
-import {VERSION,estimate,probability,rank} from './route-irt.js?v=59';
+import {VERSION,estimate,probability,rank} from './route-irt.js?v=60';
+import {observeStudy} from './study.js?v=60';
 
 // Device-local append-only trace. This database has no sync or analytics client.
 // Write each action to a journal before yielding control; archive transactions
@@ -81,6 +82,7 @@ function updateIndex(items,r){
  if(r.event==='hint')entry.hints++;
  else{entry.answers++;entry.lastCorrect=r.correct}
  if(r.independent&&!entry.first)entry.first={correct:r.correct,b:r.b,c:r.c,at:r.at};
+ observeStudy(entry,r);
  entry.at=r.at;items[r.itemId]=entry;
 }
 export function recordTrace(input){
@@ -101,6 +103,14 @@ export function recordTrace(input){
   expected:practice||probability(before.theta,{b,c})==null?null:round(probability(before.theta,{b,c})),
   ...(input.context?{context:text(input.context)}:{}),...(input.options?{options:input.options.map(text)}:{})
  };
+ if(source==='early'){
+   row.mode=input.mode||(practice?'practice':'lesson');
+   if(event==='hint')row.trigger=input.trigger==='auto'?'auto':'request';
+   if(input.reason)row.reason=text(input.reason);
+   if(event==='answer'&&!practice){
+    row.tick=Object.values(table).reduce((t,v)=>Math.max(t,(v?.study?.last||0)+1),at);
+   }
+ }
  updateIndex(table,row);
  const after=independent?model(table):before;
  row.thetaAfter=practice?null:after.theta;
@@ -113,6 +123,7 @@ export function recordTrace(input){
   saved=false;ram.set(row.id,row);note('저장이 제한되어 기록이 사라질 수 있어요.');
  }
  setIndex(key(who,source,subject),table);
+ if(source==='early')markSize(who,subject,table);
  void archive(row);
  return {...row,saved};
 }
@@ -132,15 +143,98 @@ async function readLocal(who){
  for(const row of buffer)void archive(row);
  return [...rows.values()];
 }
+const catalogKey=who=>'mv-trace-index-v2:'+who;
+const earlySubjects=['math','korean','life','english','hanja'];
+function markSize(who,subject,table){
+ try{
+  const s=storage(),info=JSON.parse(s.getItem(catalogKey(who)));
+  if(info&&typeof info==='object'&&info[subject]!==Object.keys(table).length){
+   info[subject]=Object.keys(table).length;s.setItem(catalogKey(who),JSON.stringify(info));
+  }
+ }catch{}
+}
+// Local storage is a cache of the journal. Replaying must never mint another
+// observation or replace a more recent write made by another tab.
+function rebuild(who,rows){
+ const batches=new Map();
+ const sorted=[...rows].sort((a,b)=>(a.tick??a.at)-(b.tick??b.at)||a.at-b.at||a.id.localeCompare(b.id));
+ for(const r of sorted){
+  if(r.who!==who||!['early','garden','post','practice'].includes(r.source)||!r.itemId||
+     ['__proto__','constructor','prototype'].includes(r.itemId))continue;
+  const k=key(who,r.source,r.subject);
+  if(!batches.has(k))batches.set(k,{source:r.source,subject:r.subject,items:Object.create(null)});
+  updateIndex(batches.get(k).items,r);
+ }
+ for(const [k,{source,subject,items}] of batches){
+  const current=index(who,source,subject);
+  let changed=false;
+  for(const [id,v] of Object.entries(items)){
+   const old=current[id];
+   if(old&&(old.at>v.at||old.answers>v.answers||old.hints>v.hints||old.first&&!v.first))continue;
+   if(JSON.stringify(old)!==JSON.stringify(v)){current[id]=v;changed=true}
+  }
+  if(changed)setIndex(k,current);
+ }
+ if(!warning)try{
+  const sizes=Object.fromEntries(earlySubjects.map(id=>[id,Object.keys(index(who,'early',id)).length]));
+  storage()?.setItem(catalogKey(who),JSON.stringify(sizes));
+ }catch{}
+}
+export async function restoreIndex(who){
+ if(!['tae','se'].includes(who))throw Error('아이를 선택해 주세요.');
+ try{
+   const sizes=JSON.parse(storage()?.getItem(catalogKey(who))||'null');
+   if(sizes&&earlySubjects.every(id=>sizes[id]===Object.keys(index(who,'early',id)).length))return;
+ }catch{}
+ rebuild(who,await readLocal(who));
+}
+// An explicit user action in the parent view is the only caller. A single
+// add-only transaction leaves existing rows untouched, even across tabs.
+export async function addArchive(who,rows){
+ if(!['tae','se'].includes(who)||!Array.isArray(rows)||rows.some(r=>r.who!==who))throw Error('아이를 확인해 주세요.');
+ if(!rows.length)return 0;
+ const db=await dataBase();
+ if(!db)throw Error('이 기기에서 기록 보관함을 열 수 없어요.');
+ const queued=new Set(pending().map(r=>r.id));
+ let count=0;
+ try{storage()?.removeItem(catalogKey(who))}catch{}
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction('actions','readwrite'),store=tx.objectStore('actions');
+  tx.oncomplete=resolve;
+  tx.onabort=()=>reject(Error('가져오지 못했어요. 저장 공간과 파일을 확인해 주세요.'));
+  try{
+   const checked=new Set();
+   for(const row of rows){
+    if(queued.has(row.id)||checked.has(row.id))continue;
+    checked.add(row.id);
+    const read=store.getKey(row.id);
+    read.onsuccess=()=>{if(read.result===undefined){store.add(row);count++}};
+   }
+  }catch{tx.abort()}
+ });
+ return count;
+}
 export async function readAll(who){
  if(!['tae','se'].includes(who))throw Error('아이를 선택해 주세요.');
  const local=await readLocal(who);
+ rebuild(who,local);
  let school=[];
  try{
    const {readSchool}=await import('./school-history.js?v=59');
    school=await readSchool(who);
  }catch{note('기존 배움터 기록 일부를 읽지 못했어요.')}
- return local.concat(school).sort((a,b)=>b.at-a.at||b.id.localeCompare(a.id));
+ const originals=new Set(school.map(r=>r.id));
+ const rows=local.filter(r=>r.source!=='school'||!originals.has(r.id));
+ // Two devices may have marked the same item independent. Retain both
+ // original logs, but count only the first eligible exposure per scale.
+ const seen=new Set();
+ for(const row of rows.slice().sort((a,b)=>(a.tick??a.at)-(b.tick??b.at)||a.at-b.at||a.id.localeCompare(b.id))){
+  if(!row.independent||row.source==='school')continue;
+  const id=JSON.stringify([row.source,row.subject,row.itemId]);
+  if(seen.has(id))Object.defineProperty(row,'duplicateEvidence',{value:true,configurable:true});
+  seen.add(id);
+ }
+ return rows.concat(school).sort((a,b)=>b.at-a.at||b.id.localeCompare(a.id));
 }
 if(typeof window!=='undefined'){
  // Recover interrupted archives. Entries have stable IDs and are immutable.

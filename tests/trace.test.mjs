@@ -21,7 +21,7 @@ test('All early item locations and chance floors are finite, including multi-sel
   assert.ok(probability(1,item)>probability(-1,item));set.add(item.itemId);
   assert.equal(item.c,q.answer!=null?0:q.order?1/[1,1,2,6,24][q.order.length]:q.pick?1/6:1/q.choices.length);
  }
- assert.equal(set.size,348);assert.equal(chance({answer:0}),0);
+ assert.equal(set.size,522);assert.equal(chance({answer:0}),0);
 });
 test('EAP is finite, shrinks uncertainty and updates difficulty in the expected direction',()=>{
  const data=correct=>Array.from({length:24},()=>({...sample,correct}));
@@ -67,7 +67,7 @@ test('All subjects and stages have three distinct adaptive slots even with pause
   const seen=new Set();
   for(let step=0;step<3;step++){
    r=pickJourney('tae',s,step?2:g,state,r);
-   assert.ok(r&&r.queue[0]<3&&r.key.startsWith(s.id+'-'));
+   assert.ok(r&&[0,1,2,4,5].includes(r.queue[0])&&r.key.startsWith(s.id+'-'));
    assert.equal(r.grade,g);assert.equal(r.past.length,step);
    seen.add(r.key+':'+r.queue[0]);
    assert.ok(keepJourney('tae',s.id,r));

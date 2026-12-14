@@ -90,7 +90,7 @@ const errors=[];
     }
     return {done,count};
   });
-  assert.equal(total.count,348);console.log('PASS all five subjects, graded in DOM',total);
+  assert.equal(total.count,522);console.log('PASS all five subjects, graded in DOM',total);
   assert.equal((await state('tae')).progress['ma-count-1'].rounds,1);
   await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('storage unavailable')}}));
   await goto('early/?who=se');await wait('.warning');await tap('.hero .gold');await wait('.task');await pick(0);await send();await wait('.feedback');

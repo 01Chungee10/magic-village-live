@@ -101,3 +101,30 @@ dd{margin:0;white-space:pre-wrap;unicode-bidi:plaintext}
   .meta{font-size:13px}
 }
 @media(max-width:370px){#stats{grid-template-columns:1fr 1fr}.dark>summary{flex-wrap:wrap}.dark>summary small{display:none}#filters{grid-template-columns:1fr}header b{font-size:18px}}
+
+#plan{background:#fff9e9;border:2px solid #efd497}
+.plan-heading,.concept-heading{display:flex;align-items:center;gap:12px}
+.plan-heading{flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.plan-heading span,.next-concept small{color:#67517c;font-size:14px;font-weight:650}
+.plan-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0;gap:8px}
+.plan-stats div{padding:10px 8px;border-radius:10px;display:grid;align-content:space-between;gap:3px;color:#403260;background:#eee6fa;text-align:center;font-weight:600;font-size:15px}
+.plan-stats div:first-child{background:#ffe7bb;color:#713b1d}
+.plan-stats div:last-child{background:#d5f1df;color:#20513d}
+.plan-stats b{font:400 24px Village}
+.next-concept{padding:16px;background:#fffefb;border:1px solid #e6d7ba;border-radius:12px}
+.concept-heading img{display:block;flex:none;width:62px;height:62px;object-fit:contain;image-rendering:pixelated}
+.concept-heading h3{margin:2px 0;font:400 23px/1.25 Village}
+.next-concept p{margin-top:8px}
+.family{margin-top:10px;display:grid;gap:3px;font-size:15px;color:#524469}
+.family b{color:#236552}
+.plan-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+#plan summary{margin:8px 0;border-radius:9px;font-size:18px}
+#plan .note{margin-top:10px;line-height:1.6}
+@media(max-width:520px){.next-concept{padding:12px}.concept-heading img{width:50px;height:50px}.plan-stats{gap:5px}.plan-stats div{padding:9px 5px;font-size:13px}.next-concept p,.next-concept a{font-size:15px}.next-concept a{width:100%}}
+
+#restore p{font-size:15px;color:#ebe5f7}
+#choose-file{color:var(--gold);margin:14px 0}
+#archive{color:var(--ink);width:100%;font-size:15px}
+#preview{color:var(--mint);font-weight:600}
+#confirm:not([hidden]){display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+#add-records{background:var(--gold);color:var(--ink)}
