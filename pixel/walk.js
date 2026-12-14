@@ -1,3 +1,5 @@
+import {createFlightPath,pathMove,pathCurve,pathEnd,createPathSample,flightAt,createFlap,flapAt} from '../vendor/pixelcore/village.js';
+
 // All scenery is painted on an integer pixel grid. Cache static tiles and sprites
 // separately so only animated water, pollen and characters change between frames.
 const {sin,cos,round,floor,ceil,hypot,min,max,abs,PI}=Math;
@@ -148,6 +150,79 @@ function flower(index){
   box(10,7,3,2,'#fff4a0');box(14,11,1,1,'#ea8541');
   return image;
 }
+// Prepaint whole-pixel wing silhouettes at five points of the stroke.
+// The body stays anchored while the upper and lower wings fold at different rates.
+function butterflyFrames(palette){
+  const [edge,shade,main,tip,dot]=palette;
+  return Array.from({length:5},(_,k)=>{
+    const image=sheet(23,21),{box,line,oval,glow}=pen(image);
+    const x=11,y=11;
+    glow(x,y,10,tip+'80');
+    for(const d of [-1,1]){
+      const a=x+d*(2+round(k*.55));
+      oval(a,y+2,1+round(k*.42),3,edge);
+      oval(a,y+2,1+floor(k*.42),2,shade);
+      box(a,y+2,1,2,tip);
+      line(x,y-2,x+d*2,y-5,edge);
+      box(x+d*2,y-5,1,1,dot);
+      const far=3+k;
+      for(let i=1;i<=far;i++){
+        const u=i/far,xx=x+d*i,top=y-round(2+u*(7-k*.67))+(i===far?1:0);
+        const base=y+1-round(1.5*u);
+        box(xx,top,1,base-top+1,edge);
+        if(i===far)continue;
+        box(xx,top+1,1,base-top-1,shade);
+        box(xx,top+1,1,base-top-2,main);
+        box(xx,top+1,1,1,tip);
+        if(i===far-2)box(xx,top+2,1,1,dot);
+      }
+    }
+    oval(x,y,1,2,'#3a2247');
+    box(x,y-2,1,2,'#ffe2a0');
+    box(x,y+2,1,2,'#392142');
+    return image;
+  });
+}
+
+// A butterfly is also a tap target for its flower. On pickup its curve
+// begins at its current position and ends at its own fountain perch.
+function butterflyFlight(f,i,map,atFountain){
+  const dir=i===1?-1:1;
+  const homeX=f.x+dir*14,homeY=f.y-27;
+  const perchX=map.mid+[-23,23,0][i],perchY=map.center-[30,30,42][i];
+  const path=createFlightPath(33),point=createPathSample(),flap=createFlap();
+  let start=atFountain?-Infinity:null,duration=0;
+  const wing={
+    x:homeX,y:homeY,
+    fly(t){
+      pathMove(path,wing.x,wing.y);
+      pathCurve(path,(wing.x+perchX)/2+(i===2?-25:0),min(wing.y,perchY)-15,perchX,perchY,32);
+      duration=clamp(pathEnd(path)*10,730,1850);
+      start=t;
+    },
+    paint(c,frames,time,still){
+      const age=start===null?0:time-start;
+      const flight=start!==null&&!still&&age<duration;
+      const phase=still?0:time*.0023+i*2.1;
+      let x=homeX,y=homeY;
+      if(flight){
+        const k=clamp(age/duration,0,1);
+        flightAt(point,path,path.len*k*k*(3-2*k));
+        x=point.x;y=point.y;
+      }else if(start!==null){
+        x=perchX;y=perchY;
+      }
+      flapAt(flap,time*.0028+i*.23);
+      const amp=still||flight?0:start===null?1:min(1,(age-duration)/320);
+      wing.x=round(x+cos(phase)*amp*5);
+      wing.y=round(y+sin(phase*1.5)*amp*3-(still?0:flap.bob));
+      const frame=still?4:clamp(round((1-flap.elev)*2),0,4);
+      c.drawImage(frames[frame],wing.x-11,wing.y-11);
+    }
+  };
+  return wing;
+}
+
 function fountain(){
   const image=sheet(80,78);
   const {oval,box,line,spark}=pen(image);
@@ -402,7 +477,7 @@ function route(map,from,x,y){
 function createArt(){
   return {
     trees:['pine','cherry','mint','lilac'].map((type,i)=>tree(type,i*89+65)),
-    lamp:lamp(),fountain:fountain(),flowers:[0,1,2].map(flower)
+    lamp:lamp(),fountain:fountain(),flowers:[0,1,2].map(flower),butterflies:petals.map(butterflyFrames)
   };
 }
 const moves={
@@ -441,10 +516,10 @@ export function openWalk({who,variant,draw,onClose}){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const player={x:0,y:0,facing:'front',walking:false};
   const held=new Set(),found=new Set(),particles=[];
-  let map,points=[],frame=0,lastTime=0,elapsed=0,pickupAt=-Infinity;
+  let map,wings,points=[],frame=0,lastTime=0,elapsed=0,pickupAt=-Infinity;
   function score(){
     const n=found.size;
-    label.textContent=['빛나는 꽃 세 송이를 찾아봐!','한 송이 찾았다! 두 송이 더!','이제 한 송이 남았어!','꽃 세 송이를 다 모았어!'][n];
+    label.textContent=['빛나는 꽃 세 송이를 찾아봐!','나비가 분수로 갔어! 두 송이 더!','이제 한 송이 남았어!','나비 세 마리가 모였어!'][n];
     reset.hidden=n!==3;
     counter.textContent=n+' / 3';
     const icon=emblem.getContext('2d');
@@ -453,6 +528,7 @@ export function openWalk({who,variant,draw,onClose}){
   }
   function start(){
     points=[];held.clear();particles.length=0;pickupAt=-Infinity;
+    wings=map.flowers.map((f,i)=>butterflyFlight(f,i,map,found.has(i)));
     Object.assign(player,{x:map.mid,y:map.spawn,facing:'front',walking:false});
     canvas.focus({preventScroll:true});
   }
@@ -482,7 +558,7 @@ export function openWalk({who,variant,draw,onClose}){
     const rect=canvas.getBoundingClientRect();
     const x=(event.clientX-rect.left)*map.w/rect.width;
     const y=(event.clientY-rect.top)*map.h/rect.height;
-    const goal=map.flowers.find((f,i)=>!found.has(i)&&hypot(f.x-x,f.y-15-y)<23);
+    const goal=map.flowers.find((f,i)=>!found.has(i)&&(hypot(f.x-x,f.y-15-y)<23||hypot(wings[i].x-x,wings[i].y-y)<13));
     goTo(goal?.x??x,goal?.y??y);
     canvas.focus({preventScroll:true});
     event.preventDefault();
@@ -527,7 +603,7 @@ export function openWalk({who,variant,draw,onClose}){
     if(player.walking)player.facing=abs(dx)>abs(dy)?dx<0?'left':'right':dy<0?'back':'front';
     map.flowers.forEach((f,i)=>{
       if(!found.has(i)&&hypot(player.x-f.x,player.y-f.y)<11){
-        found.add(i);pickupAt=elapsed;score();
+        found.add(i);pickupAt=elapsed;wings[i].fly(elapsed);score();
         const count=found.size===3?32:14;
         if(!reduced.matches)for(let n=0;n<count;n++){
           const a=n*2*PI/count;
@@ -570,6 +646,7 @@ export function openWalk({who,variant,draw,onClose}){
       spark(f.x,y-29,round(2+sin(time/230+i)));
       spark(f.x+10,y-22,1);
     });
+    for(let i=0;i<wings.length;i++)wings[i].paint(c,art.butterflies[i],elapsed,reduced.matches);
     if(points.length){
       const target=points[0];
       oval(target.x,target.y,6,3,'#e9964b');oval(target.x,target.y,4,2,'#fff9ac');

@@ -3,7 +3,7 @@ import {learner} from '../platform/learner.js';
 import {people,looks,sheets,walker} from './sprites.js';
 import {paint} from './platform.js';
 import {decorate} from './icons.js';
-import {openWalk} from './walk.js';
+import {openWalk} from './walk.js?v=56';
 
 const $=s=>document.querySelector(s);
 const kids=Object.keys(people);

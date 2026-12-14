@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="theme-color" content="#7655af"/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ctext x=%273%27 y=%2753%27 font-size=%2750%27%3E🌸%3C/text%3E%3C/svg%3E"/>
-<title>태희·세희의 마법마을 2.0 · 이야기하며 성장하는 탐험</title>
+<title>마법마을 · 3D 모험</title>
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{font-family:system-ui,sans-serif;background:#e8f0e8;color:#263551}
 #page{display:flex;flex-direction:column;height:100dvh;min-height:400px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -61,6 +61,25 @@ button:disabled{opacity:.5;cursor:wait}button:focus-visible,a:focus-visible{outl
 <link rel="stylesheet" href="./ordered-activity.css">
 <link rel="stylesheet" href="./response-workshop.css">
 <link rel="stylesheet" href="./question-pages.css?v=53">
+<style>
+@font-face{font-family:MoonJua;src:url('../pixel/assets/jua.woff2') format('woff2');font-display:swap}
+#game #loading{background:linear-gradient(#21134321,#14103069),url('../pixel/assets/twilight.webp') center/cover;align-items:safe center}
+#game #loading::after{display:none}
+#game #loading .title-entry{background:#251947ec;border:2px solid #ffd683;box-shadow:0 4px 0 2px #221234}
+#game #loading .title-entry :is(h2,#start,#lite),#game #loading .title-brand :is(h1,strong){font-family:MoonJua,system-ui,sans-serif;font-weight:400}
+#game #loading .title-brand :is(h1,strong){text-shadow:0 3px #c57252,0 6px #4c2a59,0 10px 14px #181235}
+#game #learner-choices .title-learner-art{display:block;flex:none;object-fit:contain;width:clamp(42px,5vw,74px);height:auto;aspect-ratio:1;background-size:300% 300%;background-position:0 var(--row,0%);background-repeat:no-repeat}
+#game #learner-choices .title-learner-copy small{line-height:1.35;word-break:keep-all}
+#game #learner-choices [data-learner="tae"] .title-learner-art{background-image:url('../pixel/assets/tae-small.webp')}
+#game #learner-choices [data-learner="se"] .title-learner-art{background-image:url('../pixel/assets/se-small.webp')}
+#game #learner-choices [aria-pressed=true]{background:#fff0c9;border-color:#ffd266}
+#game #loading #lite{background:linear-gradient(#47827e,#25586e)}
+#game #loading #start{background:linear-gradient(#9571db,#583c9b)}
+#game #loading .title-entry-eyebrow{color:#ffe19a}
+#game #village-ui[data-who="se"] #village-info .vh-avatar{background:#e9dcff url('../pixel/assets/se-small.webp') 0 var(--se-row,0%) / 300% 300% no-repeat!important}
+#game #village-ui[data-who="tae"] #village-info .vh-avatar{background:#ffdfdc url('../pixel/assets/tae-small.webp') 0 var(--tae-row,0%) / 300% 300% no-repeat!important}
+#game #village-ui #village-info .vh-avatar::before,#game #village-ui #village-info .vh-avatar::after{display:none!important}
+</style>
 </head>
 <body>
 <div id="page">
@@ -78,7 +97,7 @@ button:disabled{opacity:.5;cursor:wait}button:focus-visible,a:focus-visible{outl
       <div class="panel title-shell">
         <section class="title-visual" aria-labelledby="magic-village-title">
           <header class="title-brand">
-            <span class="title-kicker">Magic Learning Village</span>
+            <span class="title-kicker">별과 달의 3D 모험</span>
             <h1 id="magic-village-title">태희·세희의 <strong>마법마을</strong></h1>
             <p class="title-tagline">배우면, 우리 마을이 자라요.</p>
             <span id="world-kst-badge" class="title-kst-badge">🌤️ 대한민국의 시간과 계절</span>
@@ -94,12 +113,12 @@ button:disabled{opacity:.5;cursor:wait}button:focus-visible,a:focus-visible{outl
           <h2 id="title-entry-heading" tabindex="-1">나의 요정을 선택해요</h2>
           <div id="learner-choices" class="title-learner-choices" role="group" aria-label="마법마을에 들어갈 어린이">
             <button type="button" data-learner="tae" aria-pressed="true">
-              <img class="title-learner-art" src="../assets/cohesive-v46/characters/tae.png" alt="" width="1254" height="1254">
-              <span class="title-learner-copy"><strong>태희</strong><small>분홍 별 요정 · 나의 마을</small></span>
+              <span class="title-learner-art" aria-hidden="true"></span>
+              <span class="title-learner-copy"><strong>태희</strong><small>별사탕 마법사</small></span>
             </button>
             <button type="button" data-learner="se" aria-pressed="false">
-              <img class="title-learner-art" src="../assets/cohesive-v46/characters/se.png" alt="" width="1254" height="1254">
-              <span class="title-learner-copy"><strong>세희</strong><small>연보라 달 요정 · 나의 마을</small></span>
+              <span class="title-learner-art" aria-hidden="true"></span>
+              <span class="title-learner-copy"><strong>세희</strong><small>달빛 마법사</small></span>
             </button>
           </div>
           <div class="title-destinations" aria-label="마법마을 학습 지역">
@@ -526,5 +545,21 @@ if(autoStartRequested)queueMicrotask(()=>{
 });
 </script>
 <script type="module">import {mountCohesiveUI} from "./cohesive-ui-v46.js?v=cohesive-v46-20261105";mountCohesiveUI();</script>
+<script type="module">
+import {readPick,selectionKey} from '../pixel/preferences.js';
+import {looks} from '../pixel/sprites.js';
+const profiles=document.querySelectorAll('#learner-choices [data-learner]');
+function wardrobe(){
+  for (const b of profiles) {
+    const who=b.dataset.learner, variant=readPick(who)??0;
+    b.style.setProperty('--row',variant*50+'%');
+    document.documentElement.style.setProperty('--'+who+'-row',variant*50+'%');
+    b.querySelector('small').textContent=looks[who][variant];
+  }
+}
+wardrobe();
+window.addEventListener('pageshow',wardrobe);
+window.addEventListener('storage',e=>{if(!e.key||[selectionKey('tae'),selectionKey('se')].includes(e.key))wardrobe()});
+</script>
 </body>
 </html>

@@ -2,105 +2,52 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#171336">
-  <meta name="description" content="태희와 세희의 마법마을. 마을을 산책하고 수학, 국어, 영어, 한자 놀이를 골라 보세요.">
+  <meta name="description" content="별과 달이 빛나는 마법마을. 우체국에서 편지를 나누고 정원을 산책해요.">
   <title>태희와 세희의 마법마을</title>
-  <link rel="icon" href="./assets/atlas/star.webp">
-  <link rel="preload" href="./assets/atlas/title.woff2?v=55" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./entry-map.css?v=55">
+  <link rel="icon" href="./pixel/assets/star.svg">
+  <link rel="preload" href="./pixel/assets/twilight.webp" as="image">
+  <link rel="preload" href="./pixel/assets/jua.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./entry-map.css?v=56">
 </head>
 <body>
-  <main id="entry-world" class="village-entry" aria-labelledby="entry-title">
-    <picture class="panorama">
-      <source media="(max-width:800px)" srcset="./assets/atlas/dusk-small.webp">
-      <img class="entry-island-art" src="./assets/atlas/dusk.webp" alt="두 자매가 별 등불을 들고 마법 학교로 향하는 저녁" width="1672" height="941" fetchpriority="high">
-    </picture>
-    <nav aria-label="마을 길잡이" class="utilities">
-      <a id="entry-explore-link" href="./explore.html?who=tae"><img src="./assets/atlas/map.webp" width="30" height="30" alt="">모험 지도</a>
-      <a id="entry-closet-link" href="./pixel/?who=tae"><img src="./pixel/assets/star.svg" width="26" height="26" alt="">도트 옷장</a>
-      <a id="entry-parents" href="./learning.html?view=parents"><img src="./assets/atlas/parent.webp" width="28" height="28" alt="">보호자</a>
+  <main id="entry-world" aria-labelledby="entry-title">
+    <div class="valley" aria-hidden="true"><canvas data-pc="home"></canvas></div>
+    <nav class="utilities" aria-label="마을 길잡이">
+      <a id="entry-explore-link" href="./explore.html" data-route><img src="./assets/atlas/map.webp" alt="">모험 지도</a>
+      <a id="entry-closet-link" href="./pixel/" data-route><img src="./pixel/assets/star.svg" alt="">도트 옷장</a>
+      <a id="entry-parents" href="./learning.html?view=parents" data-route><img src="./assets/atlas/parent.webp" alt="">보호자</a>
     </nav>
-    <section class="entry-game-menu">
+    <section class="welcome">
       <h1 id="entry-title"><span>태희와 세희의</span><strong>마법마을</strong></h1>
-      <fieldset id="entry-learner-choices">
-        <legend>누가 놀러 왔나요?</legend>
-        <div class="entry-learner-choices">
-          <button class="entry-learner-choice" data-learner="tae" type="button" aria-pressed="true">
-            <img src="./assets/atlas/tae.webp" width="54" height="54" alt="">태희<i aria-hidden="true"></i>
-          </button>
-          <button class="entry-learner-choice" data-learner="se" type="button" aria-pressed="false">
-            <img src="./assets/atlas/se.webp" width="54" height="54" alt="">세희<i aria-hidden="true"></i>
-          </button>
-        </div>
-      </fieldset>
-      <div class="entry-game-actions">
-        <a id="entry-village-link" class="entry-path primary" href="./village/?who=tae&amp;autostart=1&amp;v=54">
-          <img src="./assets/atlas/academy.webp" width="50" height="50" alt=""><span>3D 마을 입장</span>
-        </a>
-        <a id="entry-learning-link" class="entry-path" href="./learning.html?who=tae&amp;v=54">
-          <img src="./assets/atlas/book.webp" width="44" height="44" alt=""><span>배움터에서 놀기</span>
-        </a>
+      <div class="sisters" role="group" aria-label="캐릭터를 눌러 주인공 고르기">
+        <button type="button" data-person="tae" aria-label="태희 선택" aria-pressed="true"><span></span></button>
+        <button type="button" data-person="se" aria-label="세희 선택" aria-pressed="false"><span></span></button>
+      </div>
+      <div class="menu">
+        <fieldset id="entry-learner-choices">
+          <legend>누가 놀러 왔나요?</legend>
+          <div class="choices">
+            <button class="entry-learner-choice" data-learner="tae" type="button" aria-pressed="true"><span></span>태희<i></i></button>
+            <button class="entry-learner-choice" data-learner="se" type="button" aria-pressed="false"><span></span>세희<i></i></button>
+          </div>
+        </fieldset>
+        <a class="path primary" data-route id="entry-sort-link" href="./moon-post/?mission=sort"><img src="./moon-post/letter.webp" alt=""><span><small>달빛 우체국</small>편지 분류하기</span></a>
+        <a class="path" data-route id="entry-learning-link" href="./learning.html?v=56"><img src="./assets/atlas/book.webp" alt=""><span>배움터에서 놀기</span></a>
       </div>
     </section>
-    <nav class="entry-picks" aria-labelledby="shortcut-heading">
-      <h2 id="shortcut-heading">바로 놀기</h2>
-      <div class="shortcut-list">
-        <a id="entry-post-link" href="./moon-post/?who=tae">
-          <img src="./moon-post/letter.webp" width="70" height="70" alt="">
-          <span><strong>달빛 우체국</strong><small>부엉이와 편지 배달</small></span>
-        </a>
-        <a data-pick="growth-english-1" href="./learning.html?game=growth-english-1">
-          <img src="./assets/atlas/npc_cat.webp" width="70" height="70" alt="">
-          <span><strong>영어 소리 탐정</strong><small>듣고 동물 찾기</small></span>
-        </a>
-        <a data-pick="clue-library" href="./learning.html?game=clue-library">
-          <img src="./assets/atlas/npc_owl.webp" width="70" height="70" alt="">
-          <span><strong>단서 도서관</strong><small>단서 두 장 비교하기</small></span>
-        </a>
-        <a href="./fairy-math-garden/?course=length">
-          <img src="./assets/atlas/balance.webp" width="70" height="70" alt="">
-          <span><strong>리본 재단대</strong><small>절반으로 나누기</small></span>
-        </a>
-      </div>
+    <nav class="picks" aria-label="바로 놀기">
+      <a data-route id="entry-village-link" href="./village/?autostart=1&amp;v=54"><img src="./assets/atlas/academy.webp" alt=""><span>3D 마을 입장<small>마법 학교 산책</small></span></a>
+      <a data-route id="entry-post-link" href="./moon-post/"><img src="./assets/atlas/npc_owl.webp" alt=""><span>선물 배달<small>부엉이와 심부름</small></span></a>
+      <a data-route data-pick="growth-english-1" href="./learning.html?game=growth-english-1"><img src="./assets/atlas/npc_cat.webp" alt=""><span>영어 소리 탐정<small>듣고 동물 찾기</small></span></a>
+      <a data-route data-pick="clue-library" href="./learning.html?game=clue-library"><img src="./assets/atlas/book.webp" alt=""><span>단서 도서관<small>단서 두 장 비교하기</small></span></a>
+      <a data-route href="./fairy-math-garden/?course=length"><img src="./assets/atlas/balance.webp" alt=""><span>리본 재단대<small>절반으로 나누기</small></span></a>
     </nav>
   </main>
-  <script type="module">
-    import {learner,selectLearner} from './platform/learner.js';
-    import {showBadges,selectionKey} from './pixel/preferences.js';
-    const choices = document.querySelectorAll('[data-learner]');
-    const requested = new URL(location.href).searchParams.get('who');
-    function showLearner(who) {
-      for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.learner === who));
-      document.getElementById('entry-village-link').href = './village/?who=' + who + '&autostart=1&v=54';
-      document.getElementById('entry-learning-link').href = './learning.html?who=' + who + '&v=54';
-      document.getElementById('entry-closet-link').href = './pixel/?who=' + who;
-      document.getElementById('entry-explore-link').href = './explore.html?who=' + who;
-      document.getElementById('entry-post-link').href = './moon-post/?who=' + who;
-      document.getElementById('entry-parents').href = './learning.html?view=parents&who=' + who;
-      for (const link of document.querySelectorAll('[data-pick]')) {
-        link.href = './learning.html?who=' + who + '&game=' + link.dataset.pick;
-      }
-    }
-    function choose(who) {
-      selectLearner(who);
-      showLearner(who);
-    }
-    for (const button of choices) button.addEventListener('click', () => choose(button.dataset.learner));
-    if (requested === 'tae' || requested === 'se') choose(requested);
-    else showLearner(learner());
-    if (location.search) history.replaceState(history.state, '', location.pathname + location.hash);
-    showBadges(choices);
-    window.addEventListener('pageshow', () => {
-      showLearner(learner());
-      showBadges(choices);
-    });
-    window.addEventListener('storage', event => {
-      if (!event.key || [...choices].some(b=>event.key===selectionKey(b.dataset.learner))) showBadges(choices);
-      if (event.key === 'sparkle-learner-v1') showLearner(learner());
-    });
-  </script>
+  <script type="module" src="./pixel/entrance.js?v=56"></script>
+  <script type="module" src="./pixel/ambient.js?v=56"></script>
 </body>
 </html>

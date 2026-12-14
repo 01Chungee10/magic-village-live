@@ -1,0 +1,70 @@
+/* Keep measured lessons in their existing viewport. Ambient light stays behind. */
+html,body{background:#181436}
+body{--ink:#312446;--dark:#563776;--purple:#61429a;--gold:#ffde8d;--cream:#fff3d4;
+ --trim:0 0 0 2px #352247,0 4px 0 2px #120d28;
+ background:linear-gradient(#19143999,#17102ce8),url("../pixel/assets/twilight.webp") center/cover fixed}
+canvas[data-pc]{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:0}
+body:has(.view-quiz)>canvas[data-pc]{display:none}
+#app[data-learner=tae],.fairy-avatar.tae{--figure:url("../pixel/assets/tae.webp");--row:var(--tae-row)}
+#app[data-learner=se],.fairy-avatar.se{--figure:url("../pixel/assets/se.webp");--row:var(--se-row)}
+body .fairy-avatar:is(.tae,.se){background:var(--figure) 0 var(--row)/300% 300% no-repeat;aspect-ratio:1;height:auto;border-radius:0}
+body .profile-button .fairy-avatar:is(.se,.tae){width:36px;background-position:0 var(--row);height:auto}
+body .companion .fairy-avatar{width:clamp(62px,11vmin,112px)}
+.home-screen .welcome .companion{background:transparent;border:0;box-shadow:none;justify-content:center}
+.profiles .profile-choice{min-width:0;white-space:normal}
+.profiles .profile-choice .fairy-avatar{width:min(100%,125px)}
+.brand,.bench-header,.bench-voice,.footer,.footer button,.nav button,.nav a,.section-title h2,.section-title span,.home-screen .level-note,.collection-head h1,.collection-head p{color:var(--cream)}
+.nav{border-color:#d7b3e348}
+.bench-header a,.bench-header .back,.profile-button,.score-pill,.brand-mark{
+ background:#392752;color:var(--cream);border:1px solid #d3abd8;
+ border-radius:12px;box-shadow:0 2px #18112d,inset 0 2px #ffffff20}
+.bench-count .now{background:#ffd675}.bench-count .filled{background:#74e6cf}.bench-count i{background:#827592}
+.bench-pane,.home-screen .course,.reward-preview{background:#fffaf0;box-shadow:var(--trim),inset 0 0 0 2px #fff1d5;border:1px solid #ffdc80;border-radius:18px}
+.home-screen .welcome{background:linear-gradient(100deg,#21153ee8,#33224a44),url("../pixel/assets/twilight.webp") center/cover;
+ border-color:#fdd588;box-shadow:var(--trim);color:white}
+.home-screen .welcome-copy :is(h1,p){color:white;text-shadow:0 2px 2px #180f34}
+.home-screen .welcome-copy em{color:var(--gold)}
+.home-screen .welcome .companion-copy{background:#fff6e0;color:var(--ink);border-radius:14px;padding:8px}
+.home-screen .welcome .companion-copy :is(small,p){color:var(--ink)}
+.garden-studio .primary:not(:disabled),.nav button.active{
+ background:linear-gradient(#fff0a9,#ffd071);color:#3a2350;box-shadow:0 3px #9f6351,inset 0 -3px #e6aa51;border-radius:12px}
+.bench-tabs [aria-pressed=true],.garden-studio .choice[aria-pressed=true]{background:#bdf4de;border-color:#277460;color:#133c49}
+.garden-studio .choice[aria-pressed=true] .choice-num{background:#235d5a}
+.try-unit,.workshop{background:#f4eefd;box-shadow:0 0 0 1px #d9cced}
+.garden-studio .bench-pane{max-height:min(100%,590px);margin-block:auto}
+.garden-studio .garden-sheet{max-height:min(100%,710px)}
+.garden-studio .lesson-intro .course-picture{display:none}
+.garden-studio .lesson-intro::before,.garden-studio .bench-story::before{
+ content:"";width:100%;height:var(--stage,clamp(94px,21vh,182px));
+}
+.garden-studio :is(.lesson-intro,.bench-story){position:relative}
+.garden-studio .lesson-intro::before,.garden-studio .bench-story::before{
+ background:url("../pixel/assets/twilight.webp") center 56%/cover no-repeat;
+ border-radius:12px;box-shadow:0 3px #cbacc6;
+}
+.garden-studio .lesson-intro::after,.garden-studio .bench-story::after{
+ content:"";position:absolute;top:3px;left:50%;transform:translateX(-50%);pointer-events:none;
+ height:calc(var(--stage,clamp(94px,21vh,182px)) - 8px);aspect-ratio:1;image-rendering:pixelated;
+ background:var(--figure) 0 var(--row)/300% 300% no-repeat;filter:drop-shadow(0 3px 1px #120c2d80);
+}
+@media(max-width:759px){
+ .garden-studio .bench-story{--stage:clamp(76px,11dvh,126px)}
+ .garden-studio .lesson-intro{--stage:clamp(82px,17dvh,136px)}
+ #main>.garden-studio .garden-sheet{gap:12px}
+}
+@media(max-height:769px) and (max-width:759px),(max-height:600px){
+ .garden-studio .bench-story::before,.garden-studio .bench-story::after{display:none}
+ .garden-studio .lesson-intro{--stage:60px}
+}
+@media(max-height:470px){
+ .garden-studio .lesson-intro{--stage:62px}
+}
+@media(max-width:360px){
+ .profiles .profile-choice{padding:8px 4px}
+ .profiles .profile-choice small{font-size:14px}
+}
+@media(max-width:759px) and (min-height:600px){
+ .garden-studio .lesson-lab:has(.grid100){max-height:none;gap:8px}
+ .lesson-lab:has(.grid100) .lesson-intro{--stage:86px}
+ .lesson-lab:has(.grid100) .grid100{max-width:110px}
+}
