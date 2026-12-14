@@ -4,7 +4,8 @@
 import {earlySubject} from '../platform/route-irt.js?v=60';
 
 import {loadBook,saveBook} from '../festival/save.js?v=61';
-import {activityKind,validFestivalTrace,artworkField} from '../platform/trace.js?v=61';
+import {activityKind,validFestivalTrace,artworkField,storyFields} from '../platform/trace.js?v=62';
+import {getChapter,getTask,subjectOf,accepts,ready} from '../festival/season/engine.js?v=62';
 
 const strings=['id','who','source','subject','skill','itemId','itemVersion','session','event','model',
  'prompt','context','response','solution','mode','reason','trigger'];
@@ -16,8 +17,8 @@ function validate(r,who){
  if(!r||typeof r!=='object'||Array.isArray(r))throw Error(invalid);
  if(r.who!==who)throw Error('다른 아이의 기록이 들어 있어요. 아이와 파일을 다시 확인해 주세요.');
  const activity=activityKind(r);
- if(!safeId(r.id)||!safeId(r.itemId)||!['school','early','post','practice','garden','festival'].includes(r.source)||
-    !['answer','retry','hint'].includes(r.event)||!['math','life','english','hanja','korean'].includes(r.subject)||
+ if(!safeId(r.id)||!safeId(r.itemId)||!['school','early','post','practice','garden','festival','season'].includes(r.source)||
+    !['answer','retry','hint'].includes(r.event)||!['math','life','english','hanja','korean','science'].includes(r.subject)||
     !Number.isSafeInteger(r.at)||r.at<0||r.at>8640000000000000||
     (r.event==='hint'?r.correct!==null:!activity&&typeof r.correct!=='boolean'))throw Error(invalid);
  if(r.source==='festival'&&!validFestivalTrace(r))throw Error(invalid);
@@ -56,6 +57,16 @@ function validate(r,who){
   if(r.source==='garden'&&!/^(length|distance|weight|mix)-(0[1-9]|1[0-2])$/.test(r.itemId))throw Error(invalid);
   if(r.source==='post'&&!r.itemId.startsWith('post-'))throw Error(invalid);
  }
+ if(r.source==='season'){
+   const f=storyFields(r);
+   if(!f||r.mode!=='season')throw Error(invalid);
+   const {n,i,g,v,mode}=f,t=getTask(n,i,g,v);
+   if(t.mode!==mode||subjectOf(getChapter(n).missions[i])!==r.subject)throw Error(invalid);
+   if(r.event!=='hint'){
+    if(!ready(t,r.selection)||accepts(t,r.selection)!==(r.correct!==false))throw Error(invalid);
+    row.selection=r.selection.slice();
+   }else if(r.selection!=null)throw Error(invalid);
+ }else if(r.subject==='science'||r.selection!=null)throw Error(invalid);
  if(Object.hasOwn(r,'artwork')){
   if(!artworkField(r))throw Error(invalid);
   row.artwork=r.artwork.slice();

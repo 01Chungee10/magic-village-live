@@ -1,12 +1,12 @@
 import {learner} from '../platform/learner.js';
-import {preview,mergeArtwork} from './import.js?v=61';
-import {readAll,ability,addArchiveRows,activityKind} from '../platform/trace.js?v=61';
+import {preview,mergeArtwork} from './import.js?v=62';
+import {readAll,ability,addArchiveRows,activityKind} from '../platform/trace.js?v=62';
 
 const $=id=>document.getElementById(id);
 const names={tae:'태희',se:'세희'};
-const sources={festival:'물가의 축제',school:'배움터',early:'배움 나무',garden:'단위 정원',post:'달빛 우체국',practice:'보충 연습'};
-const subjects={math:'수학',korean:'국어',english:'영어',life:'통합생활',hanja:'한자'};
-const modes={festival:'일곱 번째 초대장',practice:'문제 모음',lesson:'가지 학습',review:'간격 복습',fit:'맞춤 모험'};
+const sources={season:'마을 이야기 2~6장',festival:'물가의 축제',school:'배움터',early:'배움 나무',garden:'단위 정원',post:'달빛 우체국',practice:'보충 연습'};
+const subjects={science:'과학',math:'수학',korean:'국어',english:'영어',life:'통합생활',hanja:'한자'};
+const modes={season:'이야기 놀이',festival:'일곱 번째 초대장',practice:'문제 모음',lesson:'가지 학습',review:'간격 복습',fit:'맞춤 모험'};
 const reasons={fit:'난이도에 맞춘 문제',support:'쉬운 문제로 다시 접근',apply:'같은 개념의 다른 문제',revisit:'다른 날 다시 확인'};
 const hintType=e=>e.trigger==='auto'?'오답 후 자동 힌트':e.trigger==='request'?'직접 누른 힌트':'힌트';
 const kinds={answer:'첫 풀이',retry:'다시 풀기',hint:'힌트'};
@@ -27,7 +27,7 @@ const stamp=t=>{
 const day=e=>stamp(e.at).slice(0,10);
 const creation=e=>activityKind(e)==='creation';
 const choice=e=>activityKind(e)==='choice';
-const activityLabel=e=>choice(e)?'이야기 선택':e.source==='post'?'가족 출제':'깃발 만들기';
+const activityLabel=e=>choice(e)?'이야기 선택':e.source==='post'?'가족 출제':e.source==='season'?'작품 만들기':'깃발 만들기';
 const practice=e=>!activityKind(e)&&(e.source==='practice'||e.practice===true);
 const helped=e=>!activityKind(e)&&(e.event==='hint'||e.assisted===true);
 const counted=e=>!e.duplicateEvidence&&!e.reference&&e.event==='answer'&&!!e.independent&&!helped(e)&&!practice(e)&&typeof e.correct==='boolean';
@@ -122,7 +122,7 @@ function expand(e){
   pair(activity?'활동':'문제',e.prompt);
   if(e.context)pair('지문·그림',e.context);
   if(e.options?.length)pair('보기 순서',e.options.join('  /  '));
-  if(!activity&&e.attempt!=null)pair('누적 제출',e.attempt+'회');
+  if(!activity&&e.attempt!=null)pair(e.source==='season'?'이번 놀이에서 제출':'누적 제출',e.attempt+'회');
   pair(activity?choice(e)?'나의 선택':'만든 내용':'내가 낸 답',e.response);
   if(!activity)pair('정답',e.solution);
   else if(e.solution)pair('활동 안내',e.solution);

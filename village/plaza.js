@@ -90,11 +90,13 @@ function openMenu(id='map'){
      b.prepend(miniature(kind));
      b.onclick=()=>openMenu(kind);
    }
+   choice('이야기책 · 여섯 편','../festival/season/#book','em');
    for(const [label,to] of shortcuts)choice(label,to,'parents');
  }else{
    const picture=miniature(id);picture.className='badge';$('places').append(picture);
    const mission=choice('초대장 · '+festival[id],'../festival/#'+id,'em');
    mission.classList.add('invite');
+   choice('이곳의 다른 이야기','../festival/season/#house-'+id,'parents');
    pages[id].forEach(([label,target])=>choice(label,target));
  }
  if(!dialog.open)dialog.showModal();

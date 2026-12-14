@@ -1,7 +1,7 @@
 import {card,arrange,houses,levels,stamp,label,names,critters,repeat,wrong,response,total,validInput,schedule,schoolDay,overdue,legend} from './rules.js?v=61';
 import {loadBook,saveBook,keyFor,reviveRun} from './save.js?v=61';
 import {learner,selectLearner,LEARNERS,LEARNER_KEY} from '../platform/learner.js';
-import {recordTrace,sessionId,ability,historyIndex,restoreIndex} from '../platform/trace.js?v=61';
+import {recordTrace,sessionId,ability,historyIndex,restoreIndex} from '../platform/trace.js?v=62';
 import {rank} from '../platform/route-irt.js?v=60';
 import {speakNarration,stopNarration} from '../platform/narration.js';
 import {schoolArt} from '../pixel/school-art.js';
@@ -81,7 +81,7 @@ function home(){
  const note=j.done.length===0?'초대장 여섯 장에 답장 일곱 통! 이름 없는 편지는 누가 썼을까?':
   j.done.length===6?'여섯 가지 부탁을 다 들어줬어. 이제 고래에게 물가의 축제를 보여 주자.':
   j.done.includes(1)?'고래가 언덕에 올 수 없대. 물에서도 볼 수 있는 축제를 함께 준비하자.':'마을 친구들의 부탁을 도와 마지막 편지의 주인을 찾아보자.';
- app.innerHTML=`<div class="head"><a class="nav" href="${town}">‹ 마을</a><b>${kid}의 초대장</b><span>${j.done.length} / 6곳</span></div>
+ app.innerHTML=`<div class="head"><a class="nav" href="${town}">‹ 마을</a><a class="nav" href="./season/?who=${who}&grade=${g}#book">이야기책 ›</a><span>${j.done.length} / 6곳</span></div>
  <div class="hero"><b>여섯 건물의 작은 부탁</b><h1>일곱 번째 초대장</h1><p>${note}</p><i></i><i></i></div>
  <div class="stage"><span>단계</span>${levels.map((s,i)=>button('level',i,s,i===g)).join('')}<small>어디부터든 좋아!</small></div>
  <div class="grid">${houses.map(([code,name,title],i)=>{
@@ -91,6 +91,7 @@ function home(){
  }).join('')}</div>
  <button class="suggest" data-a="play" data-i="${next}"><span>${caption}</span><b>${houses[next]?.[1]||'물가의 축제'} ›</b></button>
  <div class="end"><button data-a="play" data-i="7">내 깃발 · ${j.gallery.length}</button><button data-a="play" data-i="6" class="go">축제 보러 가기 ›</button></div>
+ <div class="links"><a href="./season/?who=${who}&grade=${g}#2">다음 이야기 · 야시장 ›</a></div>
  <div class="links"><a href="../early/?who=${who}">배움 나무</a><a href="../review/?who=${who}">보호자 기록</a></div>`;
 }
 function header(title,read=true){
@@ -235,7 +236,7 @@ function festival(){
  const v=journey(),flags=v.flags.length?v.flags:[0,1,3,0,1,3],stars=v.lights.length?v.lights:[1,2,1];
  const tape=`<div class="tape">${icons(flags)}</div>`,line=`<div class="sky">${lights(stars)}</div>`;
  const flower=v.bloom?pic('item-flower'+v.bloom,'정원의 요정꽃','bloom'):'';
- app.innerHTML=`<section class="room">${header('물가의 축제')}<div class="scene">
+ app.innerHTML=`<section class="room">${header(v.ending?`<a class="nav" href="./season/?who=${who}&grade=${book.grade}#2">2장 · 야시장 ›</a>`:'물가의 축제')}<div class="scene">
  <div class="speech">${pic('harbor')}<div><small>${kid}의 초대장 · ${v.done.length} / 6곳</small><h2>${v.ending?'고래가 답장을 보냈어!':'고래가 물에서도 축제를 보려면?'}</h2></div></div>
  <div class="toy"><div class="sea ending${v.ending}">${v.ending===2?tape:line}
  <div class="guests">${flower}${pic('c-whale','초대받은 고래','whale')}${v.done.includes(5)?pic('item-neon','손님 명단의 물고기','guest'):''}</div>

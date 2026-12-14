@@ -78,11 +78,26 @@ export function historyIndex(who,source,subject){return index(who,source,subject
 const text=x=>x==null?'':String(x);
 const festivalId=/^festival-(post|library|academy|garden|closet|harbor|finale|choice)-([012])-([01])$/;
 const festivalSubjects=['math','korean','life'];
+const storyId=/^story-([2-6])-([0-5])-([0-2])-([01])-(pick|assign|order|build|choose|design)$/;
+// Later chapters are practice. Their judgments never feed the calibrated-item index.
+export function storyFields(r){
+ const match=storyId.exec(r.itemId);
+ if(r.source!=='season'||!match||!r.practice||r.independent!==false||r.b!==null||r.c!==0||
+    !['hint','answer','retry'].includes(r.event))return null;
+ const [,n,i,g,v,mode]=match;
+ const creative=mode==='choose'||mode==='design';
+ if((creative||r.event==='hint')?r.correct!==null:typeof r.correct!=='boolean')return null;
+ return {n:Number(n),i:Number(i),g:Number(g),v:Number(v),mode,creative};
+}
 // Existing family rules used answer/retry with a null score. Derive the same
 // disposition for old rows and new exports, never trust a user-supplied label.
 export function activityKind(r){
  if(!['answer','retry'].includes(r.event)||r.correct!==null||r.practice!==true||r.independent!==false)return '';
  if(r.source==='post'&&r.subject==='math'&&r.itemId==='post-family-make')return 'creation';
+ if(r.source==='season'){
+  const fields=storyFields(r);
+  return fields?.creative?(fields.mode==='choose'?'choice':'creation'):'';
+ }
  if(r.source!=='festival')return '';
  const house=festivalId.exec(r.itemId)?.[1];
  return house==='closet'?'creation':house==='choice'||house==='finale'?'choice':'';
@@ -152,6 +167,14 @@ export function recordTrace(input){
     row.tick=Object.values(table).reduce((t,v)=>Math.max(t,(v?.study?.last||0)+1),at);
    }
  }
+ if(source==='season'){
+  if(!storyFields(row))throw Error('이야기 기록을 확인해 주세요.');
+  row.mode='season';
+  // A retry belongs to a particular run, even after a page reload.
+  if(Number.isSafeInteger(input.attempt)&&input.attempt>=0)row.attempt=input.attempt;
+  if(event==='hint')row.trigger=input.trigger==='auto'?'auto':'request';
+  if(input.selection)row.selection=input.selection.slice();
+ }
  if(source==='festival'&&!validFestivalTrace(row))throw Error('축제의 활동 기록을 확인해 주세요.');
  if(input.artwork!=null){
   if(!artworkField({...row,artwork:input.artwork}))throw Error('작품 정보를 확인해 주세요.');
@@ -170,7 +193,7 @@ export function recordTrace(input){
  }catch{
   saved=false;ram.set(row.id,row);note('저장이 제한되어 기록이 사라질 수 있어요.');
  }
- if(!activity){
+ if(!activity&&source!=='season'){
   setIndex(key(who,source,subject),table);
   if(source==='early'||source==='festival')markSize(who,source,subject,table);
  }
