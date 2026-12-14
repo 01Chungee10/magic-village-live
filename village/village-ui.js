@@ -20,7 +20,7 @@ function nativeProgressArt(answered,total){
  const count=Number.isFinite(answered)?Math.min(total,Math.max(0,Math.floor(answered))):0;
  return count===0?'seed':count>=total?'bloom':count/total<.5?'sprout':'bud';
 }
-export function createVillageUI({root, sendToUnity, sendRequest}) {
+export function createVillageUI({root, sendToUnity, sendRequest, banner, decorate, badgeArt}) {
   if (!root || typeof sendToUnity !== 'function' || typeof sendRequest !== 'function')
     throw new TypeError('village UI needs an element and bridge callbacks');
   root.innerHTML = [
@@ -101,7 +101,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     const destination=root.querySelector('[data-district="'+key+'"]');
     if(!destination)continue;
     const icon=document.createElement('img');
-    icon.src=artPath(key,'../');
+    if(!banner)icon.src=artPath(key,'../');
     icon.alt='';icon.width=30;icon.height=30;icon.loading='lazy';
     const name=document.createElement('span');name.textContent=title;
     destination.replaceChildren(icon,name);
@@ -190,6 +190,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     const element = document.createElement(tag);
     if (className) element.className = className;
     element.textContent = String(text ?? '');
+    decorate?.(element);
     return element;
   };
   const button = (text, onClick, css = 'vh-option') => {
@@ -199,6 +200,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     return element;
   };
   function scenicBanner(area, description='') {
+    if(banner)return banner(area,description);
     if(worldLocation(area)){
       const scene=label('figure','','vh-area-banner vh-v40-world-banner');
       const image=document.createElement('img');
@@ -226,9 +228,12 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     if(description)scene.append(label('figcaption',description,'vh-area-caption'));
     return scene;
   }
+  let toastTimer;
   function announce(message) {
     ui.toast.textContent = message;
     ui.toast.hidden = !message;
+    clearTimeout(toastTimer);
+    if(banner&&message)toastTimer=setTimeout(()=>{ui.toast.hidden=true},4500);
     if (message) console.warn('[마법마을]', message);
   }
   function showFirstVisitBonus(bonus) {
@@ -257,6 +262,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
       inline.append(label('strong','🎁 첫 방문 선물'),
        label('span',String(bonus.label||'새로운 장소')),
        label('span',parts.join('  ')));
+      for(const child of inline.children)decorate?.(child,true);
       ui.body.prepend(inline);
       toast.hidden=true;
     });
@@ -400,7 +406,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     // appears only after Unity reaches the building's approach hotspot.
     // Lite mode lacks locomotion, so its accessible subject list opens directly.
     if(root.dataset.lite==='true'||id==='growth'||id==='ocean'){
-      request('AREA_OPEN',{district:id});return;
+      return request('AREA_OPEN',{district:id});
     }
     const chosenStory=activeStory;
     close();activeStory=chosenStory;
@@ -576,7 +582,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
         }
         ui.body.append(actions);
       }
-      ui.body.append(button('🧚 정원으로 걸어가기',()=>{close();sendToUnity('GO_GARDEN');},'vh-wide'));
+      if(!banner)ui.body.append(button('🧚 정원으로 걸어가기',()=>{close();sendToUnity('GO_GARDEN');},'vh-wide'));
     }
   }
   ui.home.addEventListener('click',()=>setZone('home'));
@@ -1123,6 +1129,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     if(notice)paragraph(notice,'vh-feedback');
     if(ocean){
     const panorama=label('section','','vh-water-panorama vh-sea-panorama');
+    if(banner)panorama.append(banner('ocean'));
     panorama.setAttribute('aria-label',ocean?'바다 보호구역 풍경':'연못 풍경');
     panorama.append(label('div',ocean?'산호초에서 먼바다까지, 함께 넓어지는 세상':'작은 연못에서 시작하는 생명의 이야기','vh-water-caption'));
     const residents=label('div','','vh-water-residents');
@@ -1235,8 +1242,8 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
     ui.title.textContent='🎁 별빛 마법상점';
     ui.counter.textContent='⭐ '+shop.available+'개';
     ui.hint.hidden=true;ui.listen.hidden=true;
-    ui.note.textContent='착용한 꾸미기는 마을의 요정과 별빛에 바로 반영돼요.';
-    paragraph('모은 별을 써서 나만의 요정을 꾸며요. 선물을 선택하면 바로 입어 볼 수 있어요.','vh-story');
+    ui.note.textContent=banner?'고른 장식은 마을로 돌아가면 볼 수 있어요.':'착용한 꾸미기는 마을의 요정과 별빛에 바로 반영돼요.';
+    paragraph(banner?'모은 별로 마음에 드는 선물을 골라 봐요.':'모은 별을 써서 나만의 요정을 꾸며요. 선물을 선택하면 바로 입어 볼 수 있어요.','vh-story');
     ui.body.append(scenicBanner('shop'));
     const categories=[
       ['light','✨ 별빛'],['background','🌈 마을 하늘'],['friend','🐰 친구'],
@@ -1257,7 +1264,7 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
       const icon=label('span','','vh-shop-icon');
       icon.setAttribute('aria-hidden','true');
       const object=document.createElement('img');object.className='v45-shop-object';object.alt='';object.width=64;object.height=64;
-      object.src=rewardArt(item.id)||contentArt('props','chest');
+      object.src=badgeArt?.(item.id)||rewardArt(item.id)||contentArt('props','chest');
       icon.prepend(object);
       card.append(icon,label('strong',item.title,'vh-shop-name'));
       card.append(label('p',item.description||'','vh-shop-description'));
@@ -1901,12 +1908,29 @@ export function createVillageUI({root, sendToUnity, sendRequest}) {
       showReflectionResult(data);
     }
   }
-  contentWorld=mountContentWorld({root,sendToUnity,getContext:()=>({
+  // A dot village already supplies the setting behind its dialog.
+  // Native rooms own their own material props and their renderer.
+  if(!banner)contentWorld=mountContentWorld({root,sendToUnity,getContext:()=>({
     subject:question?.subject||root.dataset.questionSubject||'',
     gameId:question?.gameId||gameId||'',total:question?.total||0,visual:question?.visual||null,
     district:root.dataset.district||''
   })});
-  return {update,announce,close,
+  function visit(id){
+    if(!safeExplore())return;
+    switch(id){
+      case 'quest':return storyChoice(recommendedStories(who)[0]);
+      case 'garden':return request('GARDEN_OPEN',{slot:-1});
+      case 'friends':return request('RELATIONSHIP_OPEN');
+      case 'ecology':return request('ECOLOGY_OPEN');
+      case 'shop':return request('SHOP_OPEN');
+      case 'ocean':return request('OCEAN_OPEN');
+      case 'adaptive':
+        adaptiveGrade=who==='se'?'K':'G1';adaptiveSubject='math';
+        return request('ADAPTIVE_OFFER',{subject:adaptiveSubject,grade:adaptiveGrade});
+      default:return travelToDistrict(id==='bebsu'?'kma':id);
+    }
+  }
+  return {update,announce,close,visit,
     syncMotion:()=>sendToUnity(reducedMotion?'MOTION_LOW':'MOTION_FULL'),
     syncAvatarStyle};
 }

@@ -1,6 +1,8 @@
 import { LEARNERS, LEARNER_KEY, learner, selectLearner, read, write } from '../platform/learner.js';
 import { speakNarration, stopNarration } from '../platform/narration.js';
 
+import {icon as art} from './post-pixels.js?v=57';
+
 const goods = { strawberry:'딸기', star:'별', crystal:'수정' };
 const friends = [
   { id:'bunny', name:'토끼 토리', short:'토리' },
@@ -16,7 +18,7 @@ const stories = [
     countHelp:'딸기 셋에서 하나를 빼면 별이 몇 개지?',
     route:'비가 와. 편지가 젖지 않게 가자!',
     harder:'지붕 있는 길로 가야 해. 다리는 수리 중이야.',
-    roads:[['나무다리','map','다리 위로 비가 쏟아져! 편지를 옷 속에 넣고 돌아왔어.'],['지붕 터널','academy','']],
+    roads:[['나무다리','bridge','다리 위로 비가 쏟아져! 편지를 옷 속에 넣고 돌아왔어.'],['지붕 터널','academy','']],
     routeHelp:'비를 막아 주는 지붕이 있는 곳을 찾아봐.',
     arrived:'토리가 반죽을 쏟았어. “케이크를 다시 만들 수 있을까?”',
     replies:[['같이 치우고 다시 해 보자.',''],['빨리 구경하러 가자.','토리가 반죽을 보며 한숨을 쉬어. 먼저 할 일을 같이 찾아볼까?']],
@@ -31,7 +33,7 @@ const stories = [
     countHelp:'수정 둘과 짝지은 뒤 별을 하나 더 넣어 봐.',
     route:'숲이 깜깜해. 불이 켜진 길을 찾자!',
     harder:'나뭇집까지 4칸만 걸을 수 있어. 밝고 짧은 길을 찾자.',
-    roads:[['등불길','lantern',''],['그늘길','growth','나뭇가지에 발이 걸릴 뻔했어. 발밑이 보이는 길로 가자.']],
+    roads:[['등불길','lantern',''],['그늘길','shade','나뭇가지에 발이 걸릴 뻔했어. 발밑이 보이는 길로 가자.']],
     distances:[3,6],
     routeHelp:'발밑까지 비추는 등불을 찾아봐.',
     arrived:'보리가 별을 올려다봐. “나도 저 위에 별을 달고 싶어.”',
@@ -64,7 +66,6 @@ if(Object.hasOwn(LEARNERS,requested))selectLearner(requested);
 const who=learner();
 const key='moon-post-v1:'+who;
 const levelNames={easy:'첫 배달',hard:'꼬마 탐정'};
-const art=(id,cls='')=>`<img class="${cls}" src="../assets/atlas/${id}.webp" alt="" draggable="false">`;
 const symbol=(item,count)=>Array.from({length:count},()=>art(item,'gem')).join('');
 const sealText=(item,count)=>goods[item]+' '+count+'개';
 const orderText=order=>Object.entries(order).map(([id,n])=>sealText(id,n)).join(', ');
@@ -122,7 +123,7 @@ function recipients(){
   }).join('');
   return {
     title:'편지 주인이 누구지?',
-    visual:`<div class="envelope"><img src="./letter.webp" alt=""><span>${hard?'?':art(story.seal,'gem')}</span></div>`,
+    visual:`<div class="envelope">${art('letter')}<span>${hard?'?':art(story.seal,'gem')}</span></div>`,
     body:`<div class="friends">${tray}</div>`, tip:'비에 이름이 번졌어. 도장을 살펴봐!'
   };
 }
@@ -175,7 +176,7 @@ function finale(){
     visual:`<div class="parcel">${art('npc_'+friend.id,'courier')}<div class="ticket">${parcel}</div></div>`,
     body:`<div class="ending"><strong>${LEARNERS[who].name}의 배달 · ${state.completed}통</strong><p>${story.lesson}</p>
       <button class="gold" data-next>다음 편지 받기</button>
-      <a href="../learning.html?who=${who}">배움터로 가기</a></div>`,tip:''
+      <a href="../village/?who=${who}">마을로 가기</a></div>`,tip:''
   };
 }
 function render(focus=false){

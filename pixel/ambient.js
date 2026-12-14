@@ -41,7 +41,7 @@ export function drawSky(layer,w,h,kind) {
   }));
   const lamps=[];
   const portrait=w<h;
-  const edges=home?(portrait?[.06,.91]:[.436,.532,.9,.973]):post?[.047,.935]:[.039,.957];
+  const edges=home?(portrait?[.083,.915]:[.223,.773]):post?[.047,.935]:[.039,.957];
   if(!quiet)for(const [i,x] of edges.entries()){
     let endY=h*(portrait ? .205 : i%2 ? .285 : .20);
     if(home&&portrait)endY=h*(i ? .13 : .17);
@@ -50,7 +50,7 @@ export function drawSky(layer,w,h,kind) {
     lamps.push(pendulumAttach(createPendulum(),round(x*w),0,round(x*w)+2,len,0,0));
   }
   const path=createFlightPath(),sample=createPathSample(),flap=createFlap();
-  const line=home&&portrait ? .14 : .32;
+  const line=home ? .34 : .32;
   pathMove(path,-15,h*line);
   pathCurve(path,w*.21,h*(line-.14),w*.45,h*line);
   pathCurve(path,w*.67,h*(line+.11),w*.84,h*(line-.065));

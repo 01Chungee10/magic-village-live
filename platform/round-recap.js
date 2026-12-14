@@ -1,3 +1,4 @@
+import {schoolArt} from '../pixel/school-art.js';
 import * as Progress from './progress.js';
 import {estimate} from './memory-model.js?v=parent-v14-20261015';
 import {reviewStatus, DAY_MS} from './retrieval.js?v=54';
@@ -80,9 +81,9 @@ export function roundRecap({round,records,game,who,teach,extra,offline,notice,pr
   return `<div class="game-area screen recap-wrap">
     <section class="result recap-card" aria-labelledby="recap-title">
       <div class="recap-banner">
-        <img src="./assets/atlas/npc_owl.webp" width="76" height="80" alt="">
+        <img src="${schoolArt('owl')}" width="76" height="80" alt="">
         <div><small>${esc(game.title)} · ${items.length}문제</small><h1 id="recap-title" tabindex="-1">${Progress.LEARNERS[who].name}, 한 판 완성!</h1></div>
-        <span><img src="./assets/atlas/star.webp" alt="이번 판에 모은 별" width="30" height="30">+${stars}</span>
+        <span><img src="${schoolArt('star')}" alt="이번 판에 모은 별" width="30" height="30">+${stars}</span>
       </div>
       <div class="recap-book">
         <h2>${subtitle}</h2>

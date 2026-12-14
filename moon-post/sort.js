@@ -79,7 +79,7 @@ function render(){
       `<button data-act="${value}" aria-pressed="${color===value}">${lamp(value)}${i?'민트빛':'금빛'}</button>`).join('')}</div>
       <p id="sortTip" role="status">${color?'언제든 불빛을 바꿀 수 있어.':'원하는 등불을 눌러 봐.'}</p>
       <div class="sortMoves">${button('문제 내기','make')}${button('다시 놀기','reset')+(d.extraDone?'':button('더 해보기','extra'))}</div>
-      <a class="gold" href="../index.html?who=${who}">마을로 가기</a>`;
+      <a class="gold" href="../village/?who=${who}">마을로 가기</a>`;
   }else if(pass){
     label='우리 가족의 규칙';question='가족에게 규칙을 알려 줘.';
     body=`<p id="sortTip">번호는 비밀이야. 말이나 몸짓으로 설명해 봐.</p>
@@ -135,7 +135,7 @@ function mark(){
   send.disabled=!chosen.size;
   if(!family){
     d.chosen=[...chosen];save();
-    el('hint').textContent=d.miss>=2||d.help>=2?'같이 보기':d.help?'다음 힌트':'힌트';
+    el('hint').querySelector('span').textContent=d.miss>=2||d.help>=2?'같이 보기':d.help?'다음 힌트':'힌트';
   }
 }
 function deliver(){

@@ -1,3 +1,4 @@
+import {schoolArt} from '../pixel/school-art.js';
 import * as Progress from './progress.js';
 import {SUBJECTS} from './catalog.js';
 import {MODE_LABELS} from './activity-ui.js';
@@ -47,7 +48,7 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
   function tile(game) {
     const task = missions.find(m=>m.gameId===game.id);
     const pending = stats.get(game.id)?.resume;
-    const image = '<img data-art46="atlas" src="./assets/atlas/'+pickArt(game)+'.webp" width="68" height="68" loading="lazy" alt="">';
+    const image = '<img data-art46="atlas" src="'+schoolArt(pickArt(game))+'" width="68" height="68" loading="lazy" alt="">';
     const label = pending?'이어서 하기':task?.kind==='review'?'다시 떠올리기':SUBJECTS[game.subject].name;
     const body = '<span class="shelf-graphic">'+image+'</span><span class="shelf-copy"><small>'+label+'</small><strong>'+esc(game.title)+'</strong><span>'+esc(description(game))+'</span></span>';
     const attrs = 'class="shelf-story '+game.subject+'"';
@@ -105,12 +106,12 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
   const tiles = showAll?catalog:[...display.values()].slice(0,3);
   const options = modes.map(([id,name])=>'<option value="'+id+'" '+(selected===id?'selected':'')+'>'+name+'</option>').join('');
   const stories = !showAll && filter==='all' ?
-    '<a class="post-flight" href="./moon-post/?who='+who+'"><img alt="" width="84" height="56" src="./moon-post/letter.webp">'+
+    '<a class="post-flight" href="./moon-post/?who='+who+'"><img alt="" width="84" height="56" src="'+schoolArt('letter')+'">'+
     '<span><small>이야기 모험</small><strong>달빛 우체국</strong></span><span>편지 배달하기 ›</span></a>' : '';
   const revisit = !showAll && summary.games.some(g=>g.started&&matches(g)&&byId.get(g.id)?.kind==='quiz')
-    ? '<details class="recall-shelf" data-recall="'+who+'"><summary><img src="./assets/atlas/hourglass.webp" width="34" height="38" alt="">다시 만날 문제</summary><div class="recall-list" aria-live="polite"></div></details>' : '';
+    ? '<details class="recall-shelf" data-recall="'+who+'"><summary><img src="'+schoolArt('hourglass')+'" width="34" height="38" alt="">다시 만날 문제</summary><div class="recall-list" aria-live="polite"></div></details>' : '';
   const gradeFive = !showAll && filter==='math' && byId.has('magic-g5-challenge')
-    ? '<button class="grade-lab" '+playProps(byId.get('magic-g5-challenge'))+'><img src="./assets/atlas/abacus.webp" width="45" height="45" alt="">수학 실험실 · 초등 5학년 도전 ›</button>' : '';
+    ? '<button class="grade-lab" '+playProps(byId.get('magic-g5-challenge'))+'><img src="'+schoolArt('abacus')+'" width="45" height="45" alt="">수학 실험실 · 초등 5학년 도전 ›</button>' : '';
   return '<section class="library-home">'+(showAll?'<h1 tabindex="-1">놀이 도서관</h1>':hero())+revisit+
     '<div class="shelf-heading"><h2>'+(showAll?'놀이 고르기':'다른 놀이')+'</h2>'+
     '<button data-action="all-games">'+(showAll?'오늘의 추천으로':'모두 보기')+' <span aria-hidden="true">›</span></button></div>'+

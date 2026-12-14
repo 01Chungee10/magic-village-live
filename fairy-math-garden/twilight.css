@@ -68,3 +68,7 @@ body .companion .fairy-avatar{width:clamp(62px,11vmin,112px)}
  .lesson-lab:has(.grid100) .lesson-intro{--stage:86px}
  .lesson-lab:has(.grid100) .grid100{max-width:110px}
 }
+body :is(img[src^="data:image/png"],.fairy-avatar){image-rendering:pixelated}
+.garden-exit{color:var(--cream);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:4px 12px}
+.footer .garden-exit:focus-visible{outline:3px solid var(--gold)}
+body .home-screen .course{border-radius:10px}

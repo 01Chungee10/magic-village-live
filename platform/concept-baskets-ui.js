@@ -3,7 +3,13 @@ import {createBaskets, moveCounter, createMissionState, revealHint, demonstrateM
 
 const PHASES = {predict:'먼저 예상하기', hidden:'가려진 부분 찾기', transfer:'다른 곳에 써보기', represent:'다른 그림으로 보기', explain:'설명 살펴보기'};
 const encode = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fruit = '<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M16 9C4 1 0 15 6 26c4 8 16 8 20-1C33 12 26 2 16 9Z" fill="#c44563" stroke="#743249" stroke-width="1.5"/><path d="M16 10c-1-7 4-9 8-8-1 5-4 7-8 8Z" fill="#457a48"/><path d="m11 14-2 4" stroke="#fff1eb" stroke-width="3" stroke-linecap="round"/></svg>';
+const fruit = '<svg viewBox="0 0 16 18" shape-rendering="crispEdges" aria-hidden="true">'+
+  '<path fill="#612443" d="M3 4h10v1h2v2h1v4h-1v2h-2v2h-2v2H5v-2H3v-2H1v-2H0V7h1V5h2z"/>'+
+  '<path fill="#d73558" d="M3 5h10v1h1v1h1v4h-1v1h-2v2h-2v2H6v-2H4v-2H2v-1H1V7h2z"/>'+
+  '<path fill="#ff5e60" d="M3 6h9v5h-2v2H5v-1H3v-2H2V7h1z"/>'+
+  '<path fill="#135541" d="M1 2h5v1h1V0h3v3h1V2h4v3h-3v2H9v1H7V7H4V5H1z"/>'+
+  '<path fill="#92cd51" d="M3 3h3v1h1v1H4V4H3zM8 1h1v3H8zM8 5h2V4h2V3h2v1h-2v1h-2v1H8z"/>'+
+  '<path fill="#ffefac" d="M3 7h2v2H3zM8 9h1v2H8zM12 7h1v2h-1zM5 11h1v1H5zM10 12h1v1h-1zM7 14h1v1H7z"/></svg>';
 
 export function createViewState() {
   return {roundKey:'', intro:false, exploration:createBaskets({total:5,left:2}), questionKey:'', mission:null, selected:null, error:''};
@@ -110,8 +116,8 @@ export function renderEntry({roundSize=3,resume=false,who='tae'}={}) {
     '<div class="basket-entry-copy"><p class="basket-eyebrow">수학 · 전체와 부분</p>'+
     '<h2 id="basket-entry-title">요정의 두 바구니</h2>'+
     '<p>딸기 한 개를 다른 바구니로 옮기면, 두 바구니의 딸기는 모두 몇 개일까요?</p></div>'+
-    '<figure class="basket-entry-art"><img src="./assets/blender-v49/two-baskets-learning-v49.webp" width="960" height="590" alt="" decoding="async" loading="eager"></figure>'+
+    '<figure class="basket-entry-art"><span class="basket-fruit">' + fruit + '</span></figure>'+
     '<button class="primary" data-action="play" data-game="'+GAME_ID+'" data-purpose="foundation">'+(resume?'이어서 생각하기':'열매 바구니 만져 보기')+'</button>'+
     '<small>한 판 '+roundSize+'문제 · 천천히 풀어요</small>'+
-    '<a class="basket-world-link" href="./explore.html?who='+learner+'">3D 모험 지도 펼치기</a></section><number-lab></number-lab>';
+    '<a class="basket-world-link" href="./village/?who='+learner+'">마법마을로 돌아가기</a></section><number-lab></number-lab>';
 }

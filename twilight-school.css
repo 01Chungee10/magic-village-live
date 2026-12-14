@@ -95,7 +95,7 @@ body.star-school[data-view]:not([data-view=quiz]),body.star-school.star-chart {
 .star-school .shelf-copy strong{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 .star-school #app .library-home .post-flight {
   border-radius:15px;border:2px solid #c7a0e3;box-shadow:0 4px #1b1335;
-  background:linear-gradient(90deg,#281940cf 12%,#38245578 58%,#241841db),url("./assets/atlas/owl-library.webp") center 38%/cover;
+  background:linear-gradient(90deg,#281940cf 12%,#38245578 58%,#241841db),url("./pixel/assets/twilight.webp") center 34%/cover;
   text-shadow:0 2px 3px #190e32;
 }
 .star-school #app .library-home .post-flight span:last-child{color:#fff1bd}
@@ -110,11 +110,10 @@ body.star-school[data-view]:not([data-view=quiz]),body.star-school.star-chart {
 .star-school .recap-banner{border-bottom:2px solid #ffce74}
 html.quiz-active .star-school #app {
   --paper:#fffdf5;--ink:#302143;--violet:#6641af;--dark-violet:#4a2e86;--edge:#dfcaae;
-  background:radial-gradient(ellipse at 10% 4%,#ffe9bd,transparent 42%),
-    radial-gradient(ellipse at 100% 85%,#f8dcd9,transparent 55%),#e3dcfa;
+  background:linear-gradient(#f7efffec,#e5dcf6ce 45%,#eddcffb8),url("./pixel/assets/twilight.webp") center 53%/cover no-repeat,#e3dcfa;
 }
 html.quiz-active .star-school #app .lesson-play .quiz-window>.panel{
-  box-shadow:0 4px #c49eb260,inset 0 0 0 2px #ffe8b6!important;
+  border-radius:10px;box-shadow:0 0 0 2px #76588c,0 5px #6b487a,inset 0 0 0 2px #ffe8b6!important;
 }
 html.quiz-active .star-school #app .lesson-play:not(.paged-question) .quiz-window>.panel::before{
   aspect-ratio:1;background:var(--moon-tile) 0% var(--moon-row)/300% 300% no-repeat;
@@ -281,4 +280,44 @@ html.quiz-active .star-school #app .lesson-play .studio-progress .step{border-ra
   html.quiz-active .star-school #app .lesson-play .basket-feedback :is(.basket-story,.basket-explanation p,.basket-note,.basket-count,.basket-equation){margin:0;font-size:1rem;line-height:1.25}
   html.quiz-active .star-school #app .lesson-play .basket-feedback .basket-vessel{min-height:44px;gap:2px;padding:4px 1px}
   html.quiz-active .star-school #app .lesson-play .basket-feedback .basket-fruit{width:16px;height:19px}
+}
+
+/* Place the same dressed character in the lesson, companion bar and picker. */
+body.star-school #app .header .brand{font:400 24px var(--moon-type);text-decoration:none}
+body.star-school #app .header .brand:hover{color:var(--moon-gold)}
+body.star-school #app .header .brand img{width:31px;height:31px}
+body.star-school #app .header .brand>span{font-size:1.36em}
+body.star-school :is(img[src^="data:image/png"],.fairy-portrait,.profile-button::before){image-rendering:pixelated}
+body.star-school .fairy-portrait:is(.tae,.se){
+  background:var(--moon-tile) 0 var(--moon-row)/300% 300% no-repeat;mix-blend-mode:normal;
+  border-radius:0;aspect-ratio:1;height:auto;
+}
+body.star-school :is(.companion-portrait,.profile-choice) .fairy-portrait.tae{
+  --moon-tile:url("./pixel/assets/tae.webp");--moon-row:var(--tae-row)
+}
+body.star-school .fairy-portrait.se{
+  --moon-tile:url("./pixel/assets/se.webp");--moon-row:var(--se-row)
+}
+.star-school .companion-strip .v45-study-vignette{object-fit:contain}
+.star-school #app .library-home .shelf-graphic{border-radius:10px;box-shadow:inset 0 0 0 2px #65327e19,inset 0 -5px #57397610}
+.star-school #app .library-home .shelf-story{border-radius:10px}
+.star-school #app .shelf-story .shelf-graphic img{filter:drop-shadow(0 3px #2b144329)}
+.star-school #app .library-home .post-flight img{object-fit:contain}
+html.quiz-active .star-school #app .lesson-play .lesson-hint::before{background-image:var(--lamp-icon);image-rendering:pixelated}
+body.star-school #app .brand,body.star-school #app .header-star,body.star-school #app .earned,
+body.star-school #app .feedback-panel,body.star-school #app .result,body.star-school #modal .dialog{background-image:none}
+body.star-school #app .nav button:not(.active),body.star-school #app .profile-button,body.star-school #app .back{background-image:none}
+body.star-school[data-content-room]:not(:has(.studio-area)) #app .question-panel{border-image:none!important;border-color:#f6dfa2!important}
+body.star-school #app .companion-strip{background-image:none}
+@media(max-width:385px){
+ body.star-school #app .header .brand img{width:25px;height:25px}
+ body.star-school #app .header .brand{font-size:18px;gap:2px}
+}
+
+html.quiz-active .star-school #app .lesson-play :is(.activity-head,.panel,.lesson-actions) button{border-radius:8px}
+html.quiz-active .star-school #app .basket-vessel{border-radius:4px 4px 11px 11px;box-shadow:inset 0 -4px #78462521}
+@media(forced-colors:none){
+  html.quiz-active .star-school #app .basket-fruit{background:var(--berry-icon) center/cover no-repeat;image-rendering:pixelated}
+  html.quiz-active .star-school #app .basket-fruit svg{visibility:hidden}
+  html.quiz-active .star-school #app .basket-chair.occupied span{background:var(--bunny-icon) center/contain no-repeat;image-rendering:pixelated;color:transparent}
 }

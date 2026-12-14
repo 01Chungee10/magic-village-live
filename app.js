@@ -1,5 +1,8 @@
-import {renderReviewShelf,roundRecap,showStampGroup} from './platform/round-recap.js?v=54';
-import {mountLessonPlay} from './lesson-play.js?v=53b';
+import {schoolArt} from './pixel/school-art.js';
+import {looks} from './pixel/sprites.js';
+import {readPick} from './pixel/preferences.js';
+import {renderReviewShelf,roundRecap,showStampGroup} from './platform/round-recap.js?v=57';
+import {mountLessonPlay} from './lesson-play.js?v=57';
 import {loadLearningData} from './platform/learning-data.js';
 import {installQuestionViewport,revealQuestionControl} from './question-viewport.js?v=54';
 import {mountScanViewer} from './scan-viewer.js?v=54';
@@ -25,11 +28,11 @@ import * as CloudSync from './platform/cloud-sync.js?v=canonical-v35-20261023';
 import * as Resources from './platform/resource-economy.js';
 import * as PlayBalance from './platform/play-balance.js?v=child-ux-v33-20261020';
 import * as Careers from './village/career-state.js?v=career-v25-20261019';
-import {initMotion} from './platform/motion.js';
-import {learningHome} from './platform/learning-home.js?v=54';
-import {CONTENT_ROOMS,contentArt,roomFor,decorateCountedObjects} from './platform/content-art-v45.js?v=interiors-v45-20261105';
+import {initMotion} from './pixel/lesson-sparks.js';
+import {learningHome} from './platform/learning-home.js?v=57';
+import {CONTENT_ROOMS,roomFor,decorateCountedObjects} from './platform/content-art-v45.js?v=interiors-v45-20261105';
 import * as Baskets from './platform/concept-baskets.js';
-import * as BasketsUI from './platform/concept-baskets-ui.js?v=52';
+import * as BasketsUI from './platform/concept-baskets-ui.js?v=57';
 import {lessonFor, thinkingHint} from './platform/lesson-book.js';
 import {storageGuide} from './platform/storage-guide.js';
 
@@ -59,7 +62,7 @@ const NATIVE_REWARDS=new Set(["star_yellow","star_blue","star_purple","star_rain
 function nativeRewardArt(id,className=''){
  if(!NATIVE_REWARDS.has(id))return '';
  const css=String(className).replace(/[^a-zA-Z0-9 _-]/g,'');
- return `<img class="native-art ${css}" src="./village/assets/${id}.png" alt="" aria-hidden="true" width="48" height="48" decoding="async" loading="lazy">`;
+ return `<img class="native-art ${css}" src="${schoolArt(id)}" alt="" aria-hidden="true" width="48" height="48" decoding="async" loading="lazy">`;
 }
 function nativeProgressArt(answered,total){
  if(!Number.isInteger(total)||total<=0)return 'seed';
@@ -80,11 +83,11 @@ function nativeBadgeArt(badge){
 }
 // Bebsu artwork is an independent math-learning companion, never a replacement
 // for either child's fairy avatar. All paths are fixed, imported local assets.
-const BEBSU_ART_ROOT='./assets/bebsu/art/';
+
 function bebsuArt(file,alt='',className=''){
  if(!/^[a-z0-9_/-]+[.](?:webp|png)$/.test(file))return '';
  const css=String(className).replace(/[^a-zA-Z0-9 _-]/g,'');
- return `<img class="bebsu-art ${css}" src="${BEBSU_ART_ROOT}${file}" alt="${esc(alt)}" decoding="async" loading="lazy">`;
+ return `<img class="bebsu-art ${css}" src="${schoolArt(file.includes('states/')?'owl':file.includes('review')?'sprout':'star')}" alt="${esc(alt)}" decoding="async" loading="lazy">`;
 }
 const isBebsuMath=()=>currentGame?.sourceGroup==='bebsu'&&currentGame?.subject==='math';
 function bebsuCompanion(stage='ready'){
@@ -103,13 +106,13 @@ function nativeRoundCue(round){
  const total=round.ids.length,count=Math.min(total,round.answers.length);
  return `<span class="round-growth" data-stage="${nativeProgressArt(count,total)}">${nativeRewardArt(nativeProgressArt(count,total))}<span>답 ${count}/${total}</span></span>`;
 }
-const portrait=(who,extra='')=>`<span class="fairy-portrait ${who} ${extra}" role="img" aria-label="${who==='tae'?'태희의 분홍 별 요정':'세희의 연보라 달 요정'}"></span>`;
-const buddyName=()=>Progress.learner()==='tae'?'분홍 별 요정':'연보라 달 요정';
+const portrait=(who,extra='')=>`<span class="fairy-portrait ${who} ${extra}" role="img" aria-label="${looks[who][readPick(who)??0]}"></span>`;
+const buddyName=()=>looks[Progress.learner()][readPick(Progress.learner())??0];
 function buddyMode(){const r=currentRound();if(view==='quiz'&&r?.finished)return 'finished';if(view==='quiz'&&r?.answers[r.index]&&!retrying)return r.answers[r.index].correct?'success':'retry';if(retryAnswer)return retryAnswer.correct?'success':'retry';return view==='quiz'?'thinking':'welcome';}
 function buddy(){const look=wallet().look,who=Progress.learner(),r=currentRound(),a=r?.answers[r.index],mode=buddyMode();let text=companionMessage;if(!text){if(mode==='finished')text=who==='tae'?'오늘 발견한 것을 한 가지 들려줄래?':'오늘 마음은 어떤 그림이야?';else if(mode==='success')text=who==='tae'?'네가 고른 답을 확인했어. 어떤 방법이었는지 말해 볼까?':'네가 고른 답을 찾았구나!';else if(mode==='retry')text=who==='tae'?'다른 방법도 찾아보자. 다시 연습할 수 있어.':'괜찮아. 같이 다시 해보자.';else if(mode==='thinking')text=who==='tae'?'그림과 이야기를 보고 네 생각을 골라 줘.':'듣고, 그림을 보고, 하나씩 골라 봐.';else text=who==='tae'?'태희야, 오늘의 첫걸음을 골라 볼까?':'세희야, 오늘의 첫걸음을 골라 볼까?';}return `<aside class="companion-strip ${who} ${mode}"><div class="companion-portrait">${portrait(who)}<span class="fairy-name">${esc(look.title?.label||buddyName())}</span>${look.friend?`<span class="gift-friend" data-gift-id="${look.friend.id}" role="img" aria-label="${esc(look.friend.title)}">${look.friend.emoji}</span>`:''}${look.mark?`<span class="gift-mark" role="img" aria-label="${esc(look.mark.title)}">${nativeRewardArt(nativeGiftArt(look.mark))||look.mark.emoji}</span>`:''}${look.light?`<span class="gift-light" role="img" aria-label="${esc(look.light.title)}">${nativeRewardArt(nativeGiftArt(look.light))||look.light.emoji}</span>`:''}</div><div class="buddy-message"><small>${currentLearner().name}의 학습 친구</small><p id="buddy-message">${esc(text)}</p></div><button class="buddy-help" data-action="buddy-help" aria-label="요정에게 도움 받기">${view==='quiz'?'같이 보기':'인사하기'}<span aria-hidden="true">✦</span></button></aside>`;}
 function positionMotion(){const box=document.querySelector('.companion-portrait')?.getBoundingClientRect(),host=document.querySelector('#motion-stage');if(host)host.hidden=!box;if(box&&host){Object.assign(host.style,{left:box.left-12+'px',top:box.top-8+'px',width:box.width+24+'px',height:box.height+16+'px'});}}
 function pages(total,size,current,action){const count=Math.max(1,Math.ceil(total/size));return `<div class="pager"><button class="secondary" data-action="${action}" data-direction="-1" ${current<=0?'disabled':''} aria-label="이전 페이지">이전</button><span aria-live="polite">${current+1} / ${count}</span><button class="secondary" data-action="${action}" data-direction="1" ${current>=count-1?'disabled':''} aria-label="다음 페이지">다음</button></div>`;}
-try{const params=new URLSearchParams(location.search),requested=params.get('view'),who=params.get('who'),subject=params.get('subject');if(who==='tae'||who==='se')Progress.selectLearner(who);const requestedGame=params.get('game');if([Baskets.GAME_ID,'growth-english-1','magic-g5-challenge','clue-library','kind-dialogue','number-picnic','sharing-kitchen','growth-math-1','growth-korean-1','word-forest','phonics-train','listening-missions','day-order','block-patterns'].includes(requestedGame))initialGame=requestedGame;if(['math','korean','english'].includes(subject))filter=subject;if(subject==='hanja')view='hanja';if(['collection','workbooks','hanja'].includes(requested))view=requested;else if(requested==='parents')initialModal='parents';for(const key of [...params.keys()])if(!['view','who','subject'].includes(key))params.delete(key);params.delete('view');params.delete('who');params.delete('subject');if(location.search)history.replaceState(history.state,'',location.pathname+location.hash);}catch{}
+try{const params=new URLSearchParams(location.search),requested=params.get('view'),who=params.get('who'),subject=params.get('subject');if(who==='tae'||who==='se')Progress.selectLearner(who);const requestedGame=params.get('game');if([Baskets.GAME_ID,'growth-english-1','magic-g5-challenge','clue-library','kind-dialogue','number-picnic','sharing-kitchen','growth-math-1','growth-korean-1','word-forest','phonics-train','listening-missions','day-order','block-patterns'].includes(requestedGame))initialGame=requestedGame;if(['math','korean','english'].includes(subject))filter=subject;if(subject==='hanja')view='hanja';if(['collection','workbooks','hanja','growth'].includes(requested))view=requested;else if(requested==='parents')initialModal='parents';for(const key of [...params.keys()])if(!['view','who','subject'].includes(key))params.delete(key);params.delete('view');params.delete('who');params.delete('subject');if(location.search)history.replaceState(history.state,'',location.pathname+location.hash);}catch{}
 let setupNotice=Settings.consumeSetupFragment();
 const activityDraft=q=>{const key=Progress.learner()+':'+currentGame.id+':'+currentRound().id+':'+q.id;if(key!==draftKey){draftKey=key;draft=ActivityUI.createDraft(q);}return draft;};
 const currentLearner=()=>Progress.LEARNERS[Progress.learner()];
@@ -131,16 +134,16 @@ function header(){
  if(view!=='quiz'){
    const nav=[['home','놀이'],['workbooks','문제집'],['hanja','한자'],['growth','성장'],['collection','선물']];
    return `<header class="header">
-     <button class="brand" data-action="home"><img src="./assets/atlas/crystal.webp" alt="" width="39" height="39">반짝 배움터</button>
+     <a class="brand" href="./village/?who=${Progress.learner()}" aria-label="마법마을로 돌아가기"><span aria-hidden="true">‹</span><img src="${schoolArt('crystal')}" alt="" width="39" height="39">마을로</a>
      <nav class="nav" aria-label="주 메뉴">${nav.map(([id,label])=>`<button data-action="${id}" ${id===view?'class="active" aria-current="page"':''}>${label}</button>`).join('')}</nav>
      <div class="user-controls">
-       <button class="header-star" data-action="collection" aria-label="쓸 수 있는 별 ${w.available}개"><img src="./assets/atlas/star.webp" alt="" width="28" height="28">${w.available}</button>
-       <button class="profile-button" data-action="profiles" aria-label="아이 바꾸기, 현재 ${p.name}"><img data-art46="atlas" src="./assets/atlas/${Progress.learner()}.webp" alt="" width="28" height="32">${p.name}</button>
+       <button class="header-star" data-action="collection" aria-label="쓸 수 있는 별 ${w.available}개"><img src="${schoolArt('star')}" alt="" width="28" height="28">${w.available}</button>
+       <button class="profile-button" data-action="profiles" aria-label="아이 바꾸기, 현재 ${p.name}">${p.name}</button>
      </div>
    </header>`;
  }
  return `<header class="header"><button class="brand" data-action="home" aria-label="반짝 배움터 처음으로"><span class="brand-star" aria-hidden="true">${nativeRewardArt('magic_dust')}</span><span><small>TAEHEE & SEHEE</small>반짝 배움터</span></button><nav class="nav" aria-label="주 메뉴">${[['home','놀이'],['workbooks','수학'],['hanja','한자'],['growth','성장'],['collection','별 선물']].map(([id,label])=>`<button data-action="${id}" class="${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${label}</button>`).join('')}</nav><div class="user-controls"><button class="header-star" data-action="collection" aria-label="쓸 수 있는 별 ${w.available}개">${nativeRewardArt('star_yellow')} ${w.available}</button><button class="profile-button" data-action="profiles" aria-label="아이 바꾸기, 현재 ${p.name}">${portrait(Progress.learner(),'tiny')}${p.name}</button></div></header>`;}
-function footer(){return `<footer class="footer"><a href="./?who=${Progress.learner()}">마을 입구</a><button data-action="parents">보호자 대시보드</button></footer>`;}
+function footer(){return `<footer class="footer"><a href="./village/?who=${Progress.learner()}">마법마을로 돌아가기</a><button data-action="parents">보호자 대시보드</button></footer>`;}
 function currentLearningPlan(subjectOverride=''){
  const goal=Progression.goal(Progress.learner()).id;
  const preferred=['math','korean','english'].includes(subjectOverride)?subjectOverride:['math','korean','english'].includes(goal)?goal:'';
@@ -165,7 +168,7 @@ function workbookHome(){
    const round=record.round&&!record.round.finished?record.round:null;
    const image=game.id.endsWith('-original')?'book':'abacus';
    return `<article class="study-book">
-     <img src="./assets/atlas/${image}.webp" width="68" height="68" alt="">
+     <img src="${schoolArt(image)}" width="68" height="68" alt="">
      <div><h2>${esc(game.title)}</h2><p>${esc(game.description)}</p>
        <small>${round?'풀던 문제 '+(round.index+1)+' / '+round.ids.length:'한 판 '+currentLearner().roundSize+'문제'}</small></div>
      <button class="trail-button game-launch" data-action="play" data-game="${game.id}" ${loading?'disabled':''}>${round?'이어서 풀기':'풀어 보기'}</button>
@@ -210,7 +213,7 @@ function growth(){
    <button class="text-button" data-action="growth-evidence">보호자와 기록 보기</button></div>
    <div class="shelf-subject" role="group" aria-label="성장 기록 과목">${subjectChoices}</div>
    <section class="trail-progress">
-     <img src="./assets/atlas/growth.webp" width="105" height="105" alt="">
+     <img src="${schoolArt('growth')}" width="105" height="105" alt="">
      <div><h2>${SUBJECTS[subject].name} · ${stage.name} 단계</h2><p>${recent}</p>
      <p>${rec.recentCount?esc(rec.reason):''}</p></div>
      ${next?`<button class="trail-button" data-action="play" data-game="${next.id}">${esc(next.title)} 해 보기</button>`:''}
@@ -422,7 +425,7 @@ function syncContentVisuals(){
  const style=CONTENT_ROOMS[room]||CONTENT_ROOMS.commons;
  document.body.dataset.contentRoom=room||'commons';document.body.style.setProperty('--content-accent',style.accent);
  const strip=app.querySelector('.companion-strip');
- if(strip){const img=document.createElement('img');img.className='v45-study-vignette';img.src=contentArt('rooms',room||'commons','./');img.alt=style.name;img.decoding='async';strip.append(img);}
+ if(strip){const img=document.createElement('img');img.className='v45-study-vignette';img.src=schoolArt(style.prop);img.alt=style.name;img.decoding='async';strip.append(img);}
  decorateCountedObjects(app,'./');
 }
 function render(){

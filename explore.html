@@ -1,58 +1,13 @@
 <!doctype html>
-<html lang="ko">
-<head>
-<meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="referrer" content="no-referrer">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#211b42">
-<meta name="description" content="마법마을 수학 정원, 이야기 도서관, 연못을 입체 모험 지도로 둘러보세요.">
-<title>마법마을 · 3D 모험 지도</title>
-<link rel="icon" href="./pixel/assets/star.svg">
-<link rel="stylesheet" href="./explore-v48.css?v=visual-v48-20261112">
-<link rel="stylesheet" href="./twilight-school.css?v=56">
-</head>
-<body class="star-school star-chart">
-<canvas data-pc="explore" aria-hidden="true"></canvas>
-
-<main class="explore" id="explore">
-  <header class="explore-header">
-    <a class="explore-home" href="./">마을 입구</a>
-    <div class="explore-brand"><span class="explore-eyebrow">마법마을 · 3D 모험 지도</span><h1>어디로 떠나 볼까?</h1>
-    </div>
-  </header>
-  <div class="explore-layout">
-    <section class="explore-visual" aria-labelledby="world-heading">
-      <h2 id="world-heading" class="visually-hidden">입체 마법마을 미리보기</h2>
-      <div id="explore-stage" class="explore-stage" data-blender-ready="false">
-        <img class="explore-poster" src="./assets/blender-v48/storybook-poster-v48.webp"
-          alt="마법마을 지도. 왼쪽의 수학 정원과 도서관, 오른쪽 연못을 길이 연결하고 있어요."
-          width="1200" height="840" decoding="async">
-      </div>
-      <p id="world-status" class="explore-status" role="status">지도가 열리면 손가락이나 방향키로 돌려 봐요.</p>
-    </section>
-    <section class="explore-side" aria-labelledby="place-heading">
-      <h2 id="place-heading">함께 떠날 친구와 장소</h2>
-      <div class="explore-learners" role="group" aria-label="오늘 모험할 어린이 선택">
-        <button type="button" data-who="tae" aria-pressed="true">태희</button>
-        <button type="button" data-who="se" aria-pressed="false">세희</button>
-      </div>
-      <div id="explore-places" class="explore-places" role="group" aria-label="마법마을 장소 선택"></div>
-      <details class="explore-more"><summary>다른 장소도 보기</summary><div id="explore-extra-places" class="explore-extra-places" role="group" aria-label="다른 마법마을 장소"></div></details>
-      <section class="explore-selection" aria-live="polite">
-        <p class="explore-selection-eyebrow">선택한 목적지</p>
-        <h3 id="explore-place-title">수학 정원</h3>
-        <p id="explore-place-description">열매를 옮겨 보고 전체 수가 어떻게 되는지 알아보아요.</p>
-      </section>
-      <div class="explore-actions">
-        <a id="explore-go-village" class="explore-primary" href="./village/?who=tae&amp;autostart=1&amp;go=math&amp;v=50">3D 마을로 이동하기</a>
-        <a id="explore-go-learning" class="explore-secondary" href="./learning.html?who=tae&amp;subject=math">학습부터 시작하기</a>
-      </div>
-    </section>
-  </div>
-</main>
-<script type="module" src="./platform/explore-v48.js?v=53"></script>
-<script type="module" src="./twilight-school.js?v=56"></script>
-<script type="module" src="./pixel/ambient.js?v=56"></script>
-</body>
-</html>
+<html lang="ko"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>마법마을 지도</title>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const dest = new URL('./village/',location.href);
+    for(const key of ['who','go']) if(params.has(key))dest.searchParams.set(key,params.get(key));
+    location.replace(dest.href);
+  </script>
+</head><body style="background:#1b1636"><a style="color:white" href="./village/">마법마을로</a></body></html>

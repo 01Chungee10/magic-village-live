@@ -11,43 +11,21 @@
   <link rel="icon" href="./pixel/assets/star.svg">
   <link rel="preload" href="./pixel/assets/twilight.webp" as="image">
   <link rel="preload" href="./pixel/assets/jua.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./entry-map.css?v=56">
+  <link rel="stylesheet" href="./entry-map.css?v=57">
 </head>
 <body>
   <main id="entry-world" aria-labelledby="entry-title">
     <div class="valley" aria-hidden="true"><canvas data-pc="home"></canvas></div>
-    <nav class="utilities" aria-label="마을 길잡이">
-      <a id="entry-explore-link" href="./explore.html" data-route><img src="./assets/atlas/map.webp" alt="">모험 지도</a>
-      <a id="entry-closet-link" href="./pixel/" data-route><img src="./pixel/assets/star.svg" alt="">도트 옷장</a>
-      <a id="entry-parents" href="./learning.html?view=parents" data-route><img src="./assets/atlas/parent.webp" alt="">보호자</a>
-    </nav>
-    <section class="welcome">
+    <header>
       <h1 id="entry-title"><span>태희와 세희의</span><strong>마법마을</strong></h1>
-      <div class="sisters" role="group" aria-label="캐릭터를 눌러 주인공 고르기">
-        <button type="button" data-person="tae" aria-label="태희 선택" aria-pressed="true"><span></span></button>
-        <button type="button" data-person="se" aria-label="세희 선택" aria-pressed="false"><span></span></button>
-      </div>
-      <div class="menu">
-        <fieldset id="entry-learner-choices">
-          <legend>누가 놀러 왔나요?</legend>
-          <div class="choices">
-            <button class="entry-learner-choice" data-learner="tae" type="button" aria-pressed="true"><span></span>태희<i></i></button>
-            <button class="entry-learner-choice" data-learner="se" type="button" aria-pressed="false"><span></span>세희<i></i></button>
-          </div>
-        </fieldset>
-        <a class="path primary" data-route id="entry-sort-link" href="./moon-post/?mission=sort"><img src="./moon-post/letter.webp" alt=""><span><small>달빛 우체국</small>편지 분류하기</span></a>
-        <a class="path" data-route id="entry-learning-link" href="./learning.html?v=56"><img src="./assets/atlas/book.webp" alt=""><span>배움터에서 놀기</span></a>
-      </div>
-    </section>
-    <nav class="picks" aria-label="바로 놀기">
-      <a data-route id="entry-village-link" href="./village/?autostart=1&amp;v=54"><img src="./assets/atlas/academy.webp" alt=""><span>3D 마을 입장<small>마법 학교 산책</small></span></a>
-      <a data-route id="entry-post-link" href="./moon-post/"><img src="./assets/atlas/npc_owl.webp" alt=""><span>선물 배달<small>부엉이와 심부름</small></span></a>
-      <a data-route data-pick="growth-english-1" href="./learning.html?game=growth-english-1"><img src="./assets/atlas/npc_cat.webp" alt=""><span>영어 소리 탐정<small>듣고 동물 찾기</small></span></a>
-      <a data-route data-pick="clue-library" href="./learning.html?game=clue-library"><img src="./assets/atlas/book.webp" alt=""><span>단서 도서관<small>단서 두 장 비교하기</small></span></a>
-      <a data-route href="./fairy-math-garden/?course=length"><img src="./assets/atlas/balance.webp" alt=""><span>리본 재단대<small>절반으로 나누기</small></span></a>
-    </nav>
+    </header>
+    <div class="sisters" role="group" aria-label="캐릭터 선택">
+      <button type="button" data-person="tae" data-learner="tae" aria-label="태희 선택" aria-pressed="true"><span></span><b>태희</b></button>
+      <button type="button" data-person="se" data-learner="se" aria-label="세희 선택" aria-pressed="false"><span></span><b>세희</b></button>
+    </div>
+    <a id="entry-village-link" data-route href="./village/?who=tae">마법마을 입장</a>
   </main>
-  <script type="module" src="./pixel/entrance.js?v=56"></script>
-  <script type="module" src="./pixel/ambient.js?v=56"></script>
+  <script type="module" src="./pixel/entrance.js?v=57"></script>
+  <script type="module" src="./pixel/ambient.js?v=57"></script>
 </body>
 </html>

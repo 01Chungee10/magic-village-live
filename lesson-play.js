@@ -1,3 +1,4 @@
+import {schoolArt} from './pixel/school-art.js';
 import {stopNarration} from './platform/narration.js';
 
 const guides = {math:'abacus', korean:'scroll', english:'lantern', hanja:'brush'};
@@ -40,7 +41,7 @@ function openChallenge(trigger, challenge, next, owner) {
   dialog.setAttribute('aria-labelledby', 'skill-title');
   const header = make('header', 'skill-top');
   const owl = make('img', 'skill-owl');
-  owl.src = new URL('./assets/atlas/npc_owl.webp', import.meta.url).href;
+  owl.src = schoolArt('owl');
   owl.dataset.art46 = 'atlas';
   owl.alt = '';
   owl.width = 49;
@@ -142,7 +143,7 @@ export function mountLessonPlay(app, game, question, round, answer) {
   area.classList.add('lesson-play');
   setAudioLabels(area);
   const guide = answer ? 'npc_owl' : guides[game.subject] || 'lantern';
-  area.style.setProperty('--guide', 'url("./assets/atlas/' + guide + '.webp")');
+  area.style.setProperty('--guide', 'url("' + schoolArt(guide) + '")');
   const card = area.querySelector('#feedback');
   if (card && answer) card.dataset.outcome = answer.correct ? 'correct' : 'review';
   if (question.problemImage) return;

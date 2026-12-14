@@ -1,3 +1,4 @@
+import {schoolArt} from './pixel/school-art.js';
 import {looks} from './pixel/sprites.js';
 import {readPick,selectionKey} from './pixel/preferences.js';
 
@@ -10,6 +11,9 @@ function syncLooks(){
   }
 }
 syncLooks();
+document.documentElement.style.setProperty('--lamp-icon','url("'+schoolArt('lantern')+'")');
+document.documentElement.style.setProperty('--berry-icon','url("'+schoolArt('strawberry')+'")');
+document.documentElement.style.setProperty('--bunny-icon','url("'+schoolArt('bunny')+'")');
 window.addEventListener('pageshow',syncLooks);
 window.addEventListener('storage',event=>{
   if(!event.key || ids.some(who=>event.key===selectionKey(who)))syncLooks();

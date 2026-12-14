@@ -27,7 +27,7 @@ const draft={};
 decorate(document);
 function updateLabels(message=''){
  const picked=readPick(who);
- $('#home').href='../?who='+who;
+ $('#home').href='../village/?who='+who;
  for(const button of peopleButtons)button.setAttribute('aria-pressed',String(button.dataset.who===who));
  choices.forEach((el,i)=>{
    el.querySelector('span').textContent=looks[who][i];
@@ -176,4 +176,11 @@ window.addEventListener('keydown',e=>{
   choices[i].focus({preventScroll:true});choices[i].click();
  }
 });
-load(who);
+load(who).then(()=>{
+ const url=new URL(location.href);
+ if(url.searchParams.get('walk')==='1'&&currentImages){
+   url.searchParams.delete('walk');
+   history.replaceState(history.state,'',url);
+   $('#walk').click();
+ }
+});

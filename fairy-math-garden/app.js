@@ -1,3 +1,4 @@
+import {schoolArt} from '../pixel/school-art.js';
 import {choiceOrder} from '../platform/choice-order.js';
 import {speakNarration,stopNarration} from '../platform/narration.js';
 import {looks} from '../pixel/sprites.js';
@@ -33,7 +34,7 @@ function motionMode(){const a=profile().active?.answers[profile().active?.index]
 function equipped(){try{const id=JSON.parse(localStorage.getItem('sparkle-rewards-v1'))?.profiles?.[state.selected]?.equipped?.id;return ['trail-stars','halo','comet'].includes(id)?[id]:[];}catch{return [];}}
 function syncMotion(){const stage=document.querySelector('#motion-stage'),portrait=document.querySelector('main .fairy-avatar');if(!stage)return;stage.hidden=!portrait;if(portrait){const r=portrait.getBoundingClientRect();Object.assign(stage.style,{left:`${r.left}px`,top:`${r.top}px`,width:`${r.width}px`,height:`${r.height}px`});}motion?.update({who:state.selected,mode:motionMode(),equipped:equipped()});}
 function fitScreen(){app.classList.remove('scroll-fallback');if(view==='quiz'||view==='lesson'){syncMotion();return;}requestAnimationFrame(()=>{const main=document.querySelector('#main'),boxes=[app,main,...document.querySelectorAll('main .card,main .concept-controls,main .explanation-step')].filter(Boolean);if(boxes.some(box=>box.scrollHeight>box.clientHeight+4))app.classList.add('scroll-fallback');syncMotion();});}
-function loadMotion(){if(motionReady||!app.querySelector('main .fairy-avatar')?.offsetWidth||matchMedia('(prefers-reduced-motion: reduce)').matches)return;motionReady=import('../platform/motion.js').then(async({initMotion})=>{motion=await initMotion(document.querySelector('#motion-stage'));syncMotion();}).catch(()=>{document.body.classList.add('css-motion');});}
+function loadMotion(){if(motionReady||!app.querySelector('main .fairy-avatar')?.offsetWidth||matchMedia('(prefers-reduced-motion: reduce)').matches)return;motionReady=import('../pixel/lesson-sparks.js').then(async({initMotion})=>{motion=await initMotion(document.querySelector('#motion-stage'));syncMotion();}).catch(()=>{document.body.classList.add('css-motion');});}
 window.addEventListener('scroll',syncMotion,{passive:true});
 window.addEventListener('resize',()=>{if(view==='collection'&&!modal)render();else fitScreen();});
 window.addEventListener('pagehide',e=>{if(!e.persisted)motion?.dispose();});
@@ -68,8 +69,8 @@ function stopSpeech(){
   if(node)node.textContent='';
 }
 function go(next){stopSpeech();if(next!=='quiz'){reviewingQuestion=false;retryMode=false;retryChoice=null;}view=next;render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('main h1,main h2')?.focus({preventScroll:true});}
-function header(){return `<header class="header"><button class="brand" data-action="home" aria-label="반짝 단위 정원 처음으로"><b class="brand-mark" aria-hidden="true">✦</b><span>단위 정원</span></button><div class="userbar"><span class="score-pill" aria-label="단위 정원의 누적 별 ${score()}개">⭐ ${score()}</span><button class="profile-button" data-action="profiles" aria-label="아이 바꾸기, 현재 ${names[state.selected]}">${avatar()}${names[state.selected]}<span class="chevron" aria-hidden="true">⌄</span></button></div><nav class="nav" aria-label="주 메뉴"><a class="hub-link" href="../learning.html">⌂ 배움터</a><button data-action="home" class="${view!=='collection'?'active':''}" ${view!=='collection'?'aria-current="page"':''}>놀이하기</button><button data-action="collection" class="${view==='collection'?'active':''}" ${view==='collection'?'aria-current="page"':''}>별 보관함</button></nav></header>`;}
-function footer(){return `<footer class="footer"><span>천천히 생각해도 괜찮아 ✦</span><button data-action="parents">보호자 안내</button></footer>`;}
+function header(){return `<header class="header"><button class="brand" data-action="home" aria-label="반짝 단위 정원 처음으로"><b class="brand-mark" aria-hidden="true">✦</b><span>단위 정원</span></button><div class="userbar"><span class="score-pill" aria-label="단위 정원의 누적 별 ${score()}개">⭐ ${score()}</span><button class="profile-button" data-action="profiles" aria-label="아이 바꾸기, 현재 ${names[state.selected]}">${avatar()}${names[state.selected]}<span class="chevron" aria-hidden="true">⌄</span></button></div><nav class="nav" aria-label="주 메뉴"><a class="hub-link" href="../village/?who=${state.selected}">‹ 마을로</a><button data-action="home" class="${view!=='collection'?'active':''}" ${view!=='collection'?'aria-current="page"':''}>놀이하기</button><button data-action="collection" class="${view==='collection'?'active':''}" ${view==='collection'?'aria-current="page"':''}>별 보관함</button></nav></header>`;}
+function footer(){return `<footer class="footer"><a class="garden-exit" href="../village/?who=${state.selected}">‹ 마법마을</a><button data-action="parents">보호자 안내</button></footer>`;}
 function nextAward(){return AWARDS.find(a=>a.score>score());}
 function home(){const p=profile(),next=nextAward();return `<div class="home-screen"><section class="welcome"><div class="welcome-copy"><h1 tabindex="-1">${names[state.selected]}야, <em>같이 발견해 볼까?</em></h1><p>재고, 나누고, 얼마나 남았는지 알아봐요.</p></div>${companion('idle','무엇부터 재 볼까?')}</section><div class="section-head"><div class="section-title"><h2>오늘의 놀이</h2><span>한 번에 5문제</span></div><div class="segmented" aria-label="난이도"><button data-action="level" data-level="1" aria-pressed="${p.level===1}">🌱 새싹</button><button data-action="level" data-level="2" aria-pressed="${p.level===2}">✨ 반짝</button></div></div><div class="course-grid">${Object.entries(COURSES).map(([id,c])=>`<button class="course ${id}" data-action="lesson" data-course="${id}"><span class="course-icon" aria-hidden="true">${courseArt(id)}</span><span class="course-copy"><span class="units">${c.units}</span><h3>${c.name}</h3><p>${c.desc}</p></span><span class="play-dot" aria-hidden="true">▶</span></button>`).join('')}</div><p class="level-note">${p.level===1?'전체와 절반부터 차근차근 배워요.':'10%, 25%, 75%처럼 여러 비율을 만나요.'}</p>${p.active&&!p.active.finished?`<div class="resume"><span>${COURSES[p.active.course].emoji} 하던 놀이가 있어요</span><button data-action="resume">이어서 풀기</button></div>`:''}<section class="reward-preview"><span class="gift-icon" aria-hidden="true">${next?next.emoji:'👑'}</span><div class="reward-copy"><h3>${next?`‘${next.name}’까지 별 ${next.score-score()}개`:'단위 요정의 정원이 반짝여요!'}</h3><p>모든 놀이의 별은 배움터 보상 정원에서 함께 써요.</p><div class="reward-track" role="progressbar" aria-label="다음 단위 정원 선물까지 누적 별" aria-valuenow="${Math.min(score(),next?.score||240)}" aria-valuemin="0" aria-valuemax="${next?.score||240}"><span style="width:${Math.min(100,score()/(next?.score||240)*100)}%"></span></div></div><a class="text-button" href="../learning.html?view=collection">보상 정원 →</a></section></div>`;}
 function bar(percent,{grid=false}={}){const count=grid?100:20;return `<div class="${grid?'grid100':'bar'}" role="img" aria-label="전체 중 ${percent}%가 남아 있는 그림">${Array.from({length:count},(_,i)=>`<span class="${i<count*percent/100?'filled':''}"></span>`).join('')}</div>`;}
@@ -84,7 +85,7 @@ function lesson(){
     mix:'리본의 25%만 남겨 볼까요?'
   };
   return `<div class="garden-studio first-look">
-    <div class="bench-header"><button class="back" data-action="home">‹ 단위 정원</button><strong>${c.name}</strong><a href="../learning.html">배움터</a></div>
+    <div class="bench-header"><button class="back" data-action="home">‹ 단위 정원</button><strong>${c.name}</strong><a href="../village/?who=${state.selected}">마법마을</a></div>
     <section class="bench-pane lesson-lab">
       <div class="lesson-intro">
         ${courseArt(lessonCourse)}
@@ -111,7 +112,7 @@ function conceptResult(percent){
 }
 function courseArt(id){
   const art={length:'scroll',weight:'strawberry',distance:'tree',mix:'crystal'}[id];
-  return `<img class="course-picture" src="../assets/interiors-v45/props/${art}.png" width="82" height="82" alt="">`;
+  return `<img class="course-picture" src="${schoolArt(art)}" width="82" height="82" alt="">`;
 }
 let pendingChoice=null, questionKey='', removed=new Set(), retryMode=false, retryChoice=null;
 function unitModel(q){
@@ -204,7 +205,7 @@ function feedback(q,a,session){
       <p>${correct?esc(q.explain[0]):hint}</p>`;
   return `<section class="bench-pane bench-feedback" id="feedback" tabindex="-1">
     <div class="bench-discovery">
-      <img width="72" height="72" src="../assets/interiors-v45/props/${correct?'star':'sprout'}.png" alt="">
+      <img width="72" height="72" src="${schoolArt(correct?'star':'sprout')}" alt="">
       <small>${why?'풀이 '+explanationPage+' / '+q.explain.length:esc(q.title)}</small>
       <h1>${title}</h1>${content}
     </div>
@@ -306,7 +307,12 @@ document.addEventListener('change',async e=>{if(e.target.id!=='import-file'||!e.
 document.addEventListener('keydown',e=>{if(!modal)return;if(e.key==='Escape'){closeModal();return;}if(e.key==='Tab'){const focusable=[...document.querySelector('#modal').querySelectorAll('button,input:not([hidden]),a[href]')].filter(x=>!x.disabled),first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 // Cross-tab edits merge best results without dropping the active tab's session.
 window.addEventListener('storage',e=>{if(e.key==='sparkle-rewards-v1'){syncMotion();return;}if(e.key==='sparkle-learner-v1'){try{const shared=JSON.parse(e.newValue);if(shared&&Object.hasOwn(names,shared.id)){if(modal)closeModal();state.selected=shared.id;go('home');}}catch{}return;}if(e.key!==KEY||!e.newValue)return;try{const incoming=sanitize(JSON.parse(e.newValue));for(const id of ['tae','se']){const p=state.profiles[id],src=incoming.profiles[id];for(const [qid,r]of Object.entries(src.records)){const old=p.records[qid];p.records[qid]={best:Math.max(old?.best||0,r.best),seen:Math.max(old?.seen||0,r.seen)};}p.sessions=Math.max(p.sessions,src.sessions);}const differs=['tae','se'].some(id=>JSON.stringify(state.profiles[id].records)!==JSON.stringify(incoming.profiles[id].records)||state.profiles[id].sessions!==incoming.profiles[id].sessions);if(differs)save();if(!modal)render();}catch{}});
-const requestedCourse=new URLSearchParams(location.search).get('course');
+const gardenParams=new URLSearchParams(location.search);
+const requestedCourse=gardenParams.get('course'), requestedWho=gardenParams.get('who');
+if (Object.hasOwn(names,requestedWho)) {
+  state.selected=requestedWho;
+  try{localStorage.setItem('sparkle-learner-v1',JSON.stringify({id:requestedWho}));}catch{}
+}
 if(Object.hasOwn(COURSES,requestedCourse)){lessonCourse=requestedCourse;view='lesson';}
 render();
 // Progressive WebMCP enhancement; unsupported browsers use the normal interface.

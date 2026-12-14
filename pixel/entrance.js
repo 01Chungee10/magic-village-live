@@ -2,8 +2,8 @@ import {learner,selectLearner} from '../platform/learner.js';
 import {readPick,selectionKey} from './preferences.js';
 import {looks,people} from './sprites.js';
 
-const faces=[...document.querySelectorAll('[data-person],[data-learner]')];
-const whoOf=b=>b.dataset.person||b.dataset.learner;
+const faces=[...document.querySelectorAll('[data-person]')];
+const whoOf=b=>b.dataset.person;
 const personInUrl=new URL(location.href).searchParams.get('who');
 if(['tae','se'].includes(personInUrl))selectLearner(personInUrl);
 if(location.search) history.replaceState(history.state,'',location.pathname+location.hash);

@@ -2,7 +2,7 @@
 :root{font-family:Jua,system-ui,sans-serif;color:#fff6db;background:#211839;--ink:#352346;--gold:#ffdc89;--cream:#fff6de;--violet:#6845aa;--light:#fff9ec}
 *{box-sizing:border-box}
 body,h1,h2,p,ol{margin:0}
-body{min-height:100svh;background:linear-gradient(90deg,#190f35a3,transparent 72%),linear-gradient(0deg,#140b25e8 0%,#1b102d44 42%,#2c12314d 75%,#100b2b8c),url("./post-office.webp") center/cover no-repeat}
+body{min-height:100svh;background:#211839}
 h1,h2,strong{font-weight:400}
 button,a{cursor:pointer;border:none;color:inherit;background:none;text-decoration:none;font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px;user-select:none}
 button:focus-visible,a:focus-visible{outline:3px solid #fff295;outline-offset:3px}
@@ -164,4 +164,32 @@ dialog small{display:block;font-size:16px;line-height:1.45}
   .gold{min-height:39px}
   #reaction{font-size:15px}
   dialog form{gap:8px}dialog{padding:11px}
+}
+
+/* Integer-grid postal sprites and the window behind both games. */
+#office{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+#post img{image-rendering:pixelated}
+footer img{width:25px;height:25px}
+#post .nav,#post #routes,#post #routes a,#post footer button,#post .friend .pedestal,#post .speech,#post .shelf button,#post .bag,#post .bag>*,#post .road,#post .replies button,#post .ending a,#post .gold,#post #reaction,#post #sortTip,#post .sortLabel,#post .sortTray,#post .sortTray button,#post .sortTray a,#post #sortQuestion,dialog,dialog button{border-radius:6px}
+#post .nav,#post #routes,#post footer button{border-color:#edc580;box-shadow:0 0 0 2px #291639,0 4px #251431,inset 0 2px #ffebc220;background:#2e1f49f5}
+#post #routes [aria-current]{background:#ffdf87;box-shadow:inset 0 2px #fffcce,inset 0 -3px #d99044}
+#post .story ol{padding:4px 10px;background:#29193fdd;box-shadow:0 0 0 1px #dfb374}
+#post .picture img,#post .friend .portrait{filter:drop-shadow(0 3px 0 #28163475)}
+#post .gold{box-shadow:0 0 0 2px #351938,0 5px #7d3939,inset 0 -3px #dd8c41,inset 0 2px #fff9c6}
+#post .gold[disabled]{box-shadow:0 0 0 2px #351938,0 4px #76638f}
+#post .speech,#post #sortQuestion{box-shadow:0 0 0 2px #65304d,0 5px #9b5141}
+#post .sortTray{background:#302049f5}
+#post .road img{image-rendering:pixelated}
+#post .ending{background:#261537d9;padding:12px;border:2px solid #e8b777;border-radius:6px}
+#post .picture .envelope>img{max-width:min(42vw,360px)}
+@media (orientation:landscape) and (max-height:410px),(orientation:portrait) and (max-height:720px){
+ #post .story ol{padding:2px 6px}
+ #post .ending{padding:5px;gap:5px}
+ footer img{width:19px;height:19px}
+}
+
+@media (orientation:portrait) and (max-height:610px){
+ #scene[data-step="1"] .story ol{display:none}
+ #scene[data-step="1"] .picture{height:62px}
+ #scene[data-step="1"] #reaction{font-size:15px}
 }
