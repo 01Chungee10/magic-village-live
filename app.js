@@ -29,7 +29,7 @@ import * as Resources from './platform/resource-economy.js';
 import * as PlayBalance from './platform/play-balance.js?v=child-ux-v33-20261020';
 import * as Careers from './village/career-state.js?v=career-v25-20261019';
 import {initMotion} from './pixel/lesson-sparks.js';
-import {learningHome} from './platform/learning-home.js?v=57';
+import {learningHome} from './platform/learning-home.js?v=58';
 import {CONTENT_ROOMS,roomFor,decorateCountedObjects} from './platform/content-art-v45.js?v=interiors-v45-20261105';
 import * as Baskets from './platform/concept-baskets.js';
 import * as BasketsUI from './platform/concept-baskets-ui.js?v=57';

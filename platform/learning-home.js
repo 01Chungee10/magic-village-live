@@ -113,6 +113,7 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
   const gradeFive = !showAll && filter==='math' && byId.has('magic-g5-challenge')
     ? '<button class="grade-lab" '+playProps(byId.get('magic-g5-challenge'))+'><img src="'+schoolArt('abacus')+'" width="45" height="45" alt="">수학 실험실 · 초등 5학년 도전 ›</button>' : '';
   return '<section class="library-home">'+(showAll?'<h1 tabindex="-1">놀이 도서관</h1>':hero())+revisit+
+    '<a class="seed-tree-link" href="./early/?who='+who+({math:'&amp;subject=ma',korean:'&amp;subject=kr',english:'&amp;subject=en',hanja:'&amp;subject=hj'}[filter]||'')+'"><img src="'+schoolArt('sprout')+'" alt="" width="42" height="42"><span><small>유치 · 초1 · 초2</small><strong>배움 나무</strong></span><b>가지 고르기 ›</b></a>'+
     '<div class="shelf-heading"><h2>'+(showAll?'놀이 고르기':'다른 놀이')+'</h2>'+
     '<button data-action="all-games">'+(showAll?'오늘의 추천으로':'모두 보기')+' <span aria-hidden="true">›</span></button></div>'+
     '<div class="shelf-tools"><div role="group" class="shelf-subject" aria-label="과목 고르기">'+controls+'</div>'+

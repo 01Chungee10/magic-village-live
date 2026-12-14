@@ -58,7 +58,7 @@ function wardrobe(){
  fx.dataset.tone=lampColor;
 }
 const pages={
- academy:[['배움터에서 놀기','../learning.html'],['세 과목 모험','academy'],['수학 정원','math'],['영어 소리 탐정','../learning.html?game=growth-english-1'],['영어 숲','english'],['마법 연습장','practice'],['오늘의 세 걸음','adaptive'],['성장의 탑','growth']],
+ academy:[['배움 나무 · 유치~초2','../early/'],['배움터에서 놀기','../learning.html'],['세 과목 모험','academy'],['수학 정원','math'],['영어 소리 탐정','../learning.html?game=growth-english-1'],['영어 숲','english'],['마법 연습장','practice'],['오늘의 세 걸음','adaptive'],['성장의 탑','growth']],
  post:[['편지 분류하기','../moon-post/?mission=sort'],['선물 배달','../moon-post/'],['이야기 모험','quest']],
  closet:[['옷 갈아입기','../pixel/'],['별 상점','shop'],['모은 선물','../learning.html?view=collection']],
  garden:[['나비와 산책','../pixel/?walk=1'],['나무와 꽃 키우기','garden'],['리본 재단대','../fairy-math-garden/?course=length'],['배움 생태계','ecology'],['열매 바구니','../learning.html?game=fairy-baskets']],

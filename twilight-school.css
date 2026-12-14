@@ -321,3 +321,10 @@ html.quiz-active .star-school #app .basket-vessel{border-radius:4px 4px 11px 11p
   html.quiz-active .star-school #app .basket-fruit svg{visibility:hidden}
   html.quiz-active .star-school #app .basket-chair.occupied span{background:var(--bunny-icon) center/contain no-repeat;image-rendering:pixelated;color:transparent}
 }
+
+.star-school #app .library-home .seed-tree-link{display:flex;gap:12px;align-items:center;width:100%;box-sizing:border-box;padding:10px 16px;margin:16px 0 12px;border:2px solid #cbedbb;border-radius:11px;background:linear-gradient(110deg,#194f55,#254261);box-shadow:0 4px #130f2c,inset 0 -4px #1c314c;color:#faffdb;text-decoration:none;font:400 20px/1.16 var(--moon-type)}
+.star-school #app .seed-tree-link img{image-rendering:pixelated}
+.star-school #app .seed-tree-link :is(small,strong){font-weight:400;display:block}
+.star-school #app .seed-tree-link small{font-size:15px;color:#b4fbdd;margin-bottom:4px}
+.star-school #app .seed-tree-link b{margin-left:auto;font-size:17px;font-weight:400;color:#ffe89e}
+@media(max-width:375px){.star-school #app .library-home .seed-tree-link{padding:9px;gap:7px}.star-school #app .seed-tree-link b{font-size:15px}}
