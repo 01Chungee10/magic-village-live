@@ -81,6 +81,55 @@ function measures(){
   }
   if(!box.childElementCount)box.append(el('p','아직 추정에 사용할 자료가 없습니다.'));
 }
+// Calendar days in Korea. Keep the summary independent of filters on the detailed log.
+function renderWeek(events){
+ const box=$('week'),now=Date.now(),end=day({at:now}),start=day({at:now-6*86400000});
+ const week=events.filter(e=>day(e)>=start&&day(e)<=end&&!e.reference&&!e.duplicateEvidence);
+ const first=week.filter(counted);
+ const exercises=week.filter(e=>e.event==='answer'&&practice(e)&&typeof e.correct==='boolean');
+ const attempts=week.filter(e=>typeof e.correct==='boolean'&&['answer','retry'].includes(e.event));
+ const dates=new Set(week.filter(e=>e.event!=='hint').map(day));
+ const score=a=>a.filter(e=>e.correct).length+' / '+a.length;
+ const heading=el('div',undefined,'section-top');
+ heading.append(el('h2',names[who]+'의 최근 7일'),el('small',start.slice(5)+' ~ '+end.slice(5)));
+ box.replaceChildren(heading);
+ if(!week.length){
+  box.append(el('p','최근 7일간 이 브라우저에 남은 기록이 없습니다. 다른 기기에서 풀었다면 그 기기에서 기록을 확인하거나 전체 JSON 파일을 가져오세요.'));
+  return;
+ }
+ const grid=el('div',undefined,'weekgrid');
+ for(const [label,value] of [['활동한 날',dates.size+'일'],['혼자 맞힌 첫 답',first.length?score(first):'기록 없음'],['별도 연습 정답',exercises.length?score(exercises):'기록 없음']]){
+  const item=el('div');item.append(el('span',label),el('strong',value));grid.append(item);
+ }
+ box.append(grid,el('p','맞힌 수 / 처음 제출한 수입니다. 혼자 푼 첫 답은 난이도에 반영된 문항만 집계합니다. 이야기 2~6장은 별도 연습이며 작품과 선택은 채점하지 않습니다.','metric-note'));
+ const groups=el('div',undefined,'weekgroups');
+ for(const [subject,label] of Object.entries(subjects)){
+  const a=first.filter(e=>e.subject===subject),b=exercises.filter(e=>e.subject===subject);
+  if(!a.length&&!b.length)continue;
+  const entry=el('div');entry.append(el('b',label),el('span',[a.length?'혼자 '+score(a):'',b.length?'연습 '+score(b):''].filter(Boolean).join('  ·  ')));groups.append(entry);
+ }
+ box.append(groups);
+ const latest=new Map();
+ for(const e of attempts){
+  const id=JSON.stringify([e.source,e.subject,e.itemId]);
+  const last=latest.get(id);
+  if(!last||e.at>last.at||(e.at===last.at&&e.event==='retry'))latest.set(id,e);
+ }
+ const pending=[...latest.values()].filter(e=>!e.correct);
+ if(pending.length){
+  box.append(el('h3','다시 볼 문제 '+pending.length+'개'),el('p','최근 3개까지 표시합니다. 문제를 누르면 풀이 기록이 열립니다.','metric-note'));
+  for(const e of pending.slice(0,3)){
+   const button=el('button',lookup(subjects,e.subject)+' · '+(e.prompt||e.skill||e.itemId)+' ›','jump');
+   button.onclick=()=>{
+    reset();$('source').value=e.source;$('subject').value=e.subject;$('query').value=e.itemId;
+    filter();$('list-title').scrollIntoView({block:'start'});
+   };
+   box.append(button);
+  }
+ }else if(attempts.length)box.append(el('p','최근 7일간 푼 문제 중 마지막 답이 틀린 문제는 없습니다.'));
+}
+
+
 function stats(){
   const empty=()=>({answer:0,correct:0,wrong:0,hints:0,retry:0,creation:0,choice:0});
   const sums=empty();
@@ -240,7 +289,7 @@ async function load(profile){
     if(!Array.isArray(events))throw Error('Unavailable');
     all=events.filter(e=>e&&e.who===profile).sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
     options('source',sources);options('subject',subjects);
-    measures();ready=true;filter();
+    renderWeek(all);measures();ready=true;filter();
     if(all.some(e=>e.source==='early'&&!practice(e))){
       import('./coach.js?v=60').then(({renderPlan})=>{
         if(ticket===request)renderPlan($('plan'),all,profile,names[profile]);

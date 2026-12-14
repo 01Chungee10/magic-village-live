@@ -17,9 +17,9 @@ export default [
       {
         title: '소리와 첫 글자',
         items: [
-          {q:'밤하늘에 달이 떴어. 달의 영어 이름은 어느 글자로 시작해?', text:'moon', choices:['M','N','B'], hint:'두 개의 산봉우리가 나란히 있는 모양을 찾아봐.', why:'moon의 첫 글자는 m이야. 대문자로는 M이야.'},
+          {q:'달을 영어로 쓰면 첫 글자는?', text:'moon', choices:['M','N','B'], hint:'두 개의 산봉우리가 나란히 있는 모양을 찾아봐.', why:'moon의 첫 글자는 m이야. 대문자로는 M이야.'},
           {q:'토리의 책에 찍을 첫 글자의 소문자를 골라 줘.', text:'Book', choices:['b','d','p'], hint:'긴 기둥이 위로 올라가고 둥근 배가 오른쪽에 있어.', why:'Book은 B로 시작해. B의 소문자는 b야.'},
-          {q:'여우의 우편함에 같은 첫소리로 시작하는 낱말 두 개를 넣어 줘.', text:'Fox', choices:['fan','fish','sun','box'], pick:2, hint:'끝소리가 비슷해도 맨 앞에서 나는 바람 소리를 들어 봐.', why:'fan과 fish는 fox처럼 f로 시작해. box는 끝부분만 닮았어.'},
+          {q:'fox와 첫소리가 같은 낱말 두 개는?', text:'Fox', choices:['fan','fish','sun','box'], pick:2, hint:'끝소리가 비슷해도 맨 앞에서 나는 바람 소리를 들어 봐.', why:'fan과 fish는 fox처럼 f로 시작해. box는 끝부분만 닮았어.'},
           {q:'두 낱말의 첫 글자를 소문자로 바꿔 봐.', text:'Sun. Sock.', choices:['s','c','z'], hint:'두 낱말의 첫 글자는 뱀이 구불구불 가는 모양이야.', why:'Sun과 Sock은 S로 시작해. 대문자 S와 소문자 s는 모양이 닮았어.'}
         ]
       },
@@ -28,7 +28,7 @@ export default [
         items: [
           {q:'모모가 부른 말과 끝부분이 똑같이 들리는 말은?', text:'cat', choices:['hat','cup','car'], hint:'맨 앞소리만 바꾸고 나머지는 그대로 남겨 봐.', why:'cat과 hat은 앞소리가 달라도 뒤의 at이 똑같이 들려.'},
           {q:'모음부터 끝까지 같은 소리가 나는 말을 골라 줘.', text:'Pig, wig, ...', choices:['big','pin','bag'], hint:'마지막 글자 하나보다 그 앞의 모음까지 들어 봐.', why:'pig, wig, big은 모두 ig로 끝나. bag은 모음이 달라.'},
-          {q:'별빛 극장의 말놀이야. 들은 말과 끝부분이 닮은 두 낱말은?', text:'light', choices:['night','right','leaf','list'], pick:2, hint:'처음에 나는 소리만 달라지는 두 낱말을 찾아봐.', why:'light, night, right는 ight의 소리가 같아.'},
+          {q:'들은 말과 끝소리가 비슷한 두 낱말은?', text:'light', choices:['night','right','leaf','list'], pick:2, hint:'처음에 나는 소리만 달라지는 두 낱말을 찾아봐.', why:'light, night, right는 ight의 소리가 같아.'},
           {q:'셋 중 끝부분의 소리가 혼자 다른 낱말은?', text:'Cake. Lake. Cat.', choices:['cat','lake','cake'], hint:'같은 글자로 시작하는 말에 속지 말고 끝까지 들어 봐.', why:'cake와 lake는 ake로 끝나고, cat은 at으로 끝나.'}
         ]
       }
@@ -53,7 +53,7 @@ export default [
         items: [
           {q:'보리가 동물 수첩을 만들고 있어. 동물인 것은?', text:'An animal.', choices:['@bear','@tree','@heart'], hint:'숨을 쉬고 먹이를 찾아 걸어 다니는 친구야.', why:'animal은 동물이야. 곰인 bear가 이 수첩에 들어가.'},
           {q:'바구니에 과일 두 종류만 담아 줘.', text:'Fruit, please.', choices:['@strawberry','@cherry','@flower','@leaf'], pick:2, hint:'케이크 위에 올릴 달콤한 열매를 찾아봐.', why:'fruit는 과일이야. 딸기와 체리는 둘 다 과일이지.'},
-          {q:'토리가 새 두 마리를 초대했어. 초대받은 친구들을 찾아 줘.', text:'Two birds.', choices:['@owl','@penguin','@butterfly','@whale'], pick:2, hint:'날 수 있는지보다 부리와 깃털이 있는지 생각해 봐.', why:'bird는 새야. 부엉이와 펭귄은 새고, 나비는 곤충이야.'},
+          {q:'새 두 마리를 찾아봐.', text:'Two birds.', choices:['@owl','@penguin','@butterfly','@whale'], pick:2, hint:'날 수 있는지보다 부리와 깃털이 있는지 생각해 봐.', why:'bird는 새야. 부엉이와 펭귄은 새고, 나비는 곤충이야.'},
           {q:'마법사가 정원을 꾸미려 해. 식물만 두 개 골라 줘.', text:'Two plants.', choices:['@tree','@flower','@fox','@book'], pick:2, hint:'뿌리를 내리고 물을 마시며 자라는 것을 찾아봐.', why:'plant는 식물이야. 나무와 꽃은 모두 식물이야.'}
         ]
       },

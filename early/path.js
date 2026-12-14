@@ -1,10 +1,10 @@
 // One authored path per idea. The labels describe routes, not fixed grade placement.
-import numbers from './numbers.js';
-import geometry from './geometry.js';
-import korean from './korean.js';
-import english from './english.js';
+import numbers from './numbers.js?v=64';
+import geometry from './geometry.js?v=64';
+import korean from './korean.js?v=64';
+import english from './english.js?v=64';
 import life from './life.js';
-import hanja from './hanja.js';
+import hanja from './hanja.js?v=64';
 import numberExtra from './number-extra.js';
 import geometryExtra from './geometry-extra.js';
 import koreanExtra from './korean-extra.js';

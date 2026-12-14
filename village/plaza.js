@@ -115,7 +115,7 @@ const guides={
  harbor:['fox','물고기 돌보기·직업','물고기에게 먹이를 주고 바다에 사는 친구들을 만나 보자.']
 };
 const extra=['academy','post','garden','library','closet','harbor'];
-const shortcuts=[['과목별 놀이 고르기','../learning.html'],['보호자 학습 현황','../learning.html?view=parents'],['풀이 기록·파일 옮기기','../review/']];
+const shortcuts=[['과목별 놀이 고르기','../learning.html'],['학습 설정·현황','../learning.html?view=parents'],['아이별 학습 성과','../review/']];
 function guideArt(id,pose='ready'){
  const p=document.createElement('img');
  p.className='guide-art';p.alt='';p.draggable=false;

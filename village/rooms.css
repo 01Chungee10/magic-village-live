@@ -1,5 +1,5 @@
 /* Pixel-town room chrome. Only the selected activity overlays the map. */
-@font-face{font-family:TownRoom;src:url('../pixel/assets/jua.woff2') format('woff2');font-display:swap}
+@font-face{font-family:TownRoom;src:url('../assets/Jua-Regular.woff2') format('woff2');font-display:swap}
 html body #village-ui[data-pixel-rooms]{
   position:fixed!important;inset:0!important;pointer-events:none;z-index:1000;
   font-family:TownRoom,system-ui,sans-serif;color:#34254b;word-break:keep-all

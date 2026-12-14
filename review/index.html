@@ -8,13 +8,13 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>풀이 기록 · 마법마을</title>
   <link rel="icon" href="../pixel/assets/star.svg">
-  <link rel="stylesheet" href="./review.css?v=61">
+  <link rel="stylesheet" href="./review.css?v=64">
 </head>
 <body>
   <header><nav aria-label="기록 메뉴"><a id="back" href="../learning.html?view=parents">‹ 돌아가기</a><b>마법마을</b><button id="reload">새로 고침</button></nav></header>
   <main>
     <div class="intro">
-      <div><p class="eyebrow">보호자용</p><h1>문제 풀이 기록</h1></div>
+      <div><p class="eyebrow">보호자용</p><h1>아이별 학습 성과</h1></div>
       <div class="profiles" role="group" aria-label="기록을 볼 아이">
         <button data-who="tae" aria-pressed="false"><i></i>태희</button>
         <button data-who="se" aria-pressed="false"><i></i>세희</button>
@@ -24,6 +24,7 @@
     <p id="status" role="status">기록을 불러오는 중입니다.</p>
     <noscript>기록을 보려면 자바스크립트를 허용해 주세요.</noscript>
     <div id="content" hidden>
+      <section class="panel paper" id="week" aria-label="최근 7일 학습 성과"></section>
       <section class="panel paper" id="plan" aria-label="배움 나무 복습 추천" hidden></section>
       <details class="panel dark" id="irt">
         <summary>과목별 난이도 추정 <small>문항반응이론 · IRT</small></summary>
@@ -85,6 +86,6 @@
       <p class="sub">내려받은 파일에는 아이의 풀이 내용이 들어 있습니다. 공유 기기에 파일을 남기지 않도록 주의해 주세요.</p>
     </div>
   </main>
-  <script type="module" src="./review.js?v=62"></script>
+  <script type="module" src="./review.js?v=64"></script>
 </body>
 </html>

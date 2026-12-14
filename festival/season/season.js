@@ -4,7 +4,7 @@ import {loadBook} from '../save.js?v=61';
 import {learner,selectLearner,LEARNERS,LEARNER_KEY} from '../../platform/learner.js';
 import {recordTrace,readAll,sessionId,storyFields} from '../../platform/trace.js?v=62';
 import {speakNarration,stopNarration} from '../../platform/narration.js';
-import {chapters,getChapter,getTask,subjectOf,itemId,free,solutions,limit,ready,accepts,select,blank,describe,feedback,scope,restore,variantFor,fresh,finish} from './engine.js?v=62';
+import {chapters,getChapter,getTask,subjectOf,itemId,free,solutions,limit,ready,accepts,select,blank,describe,feedback,scope,restore,variantFor,fresh,finish} from './engine.js?v=64';
 
 const app=document.querySelector('#story'),notice=document.querySelector('#notice');
 const query=new URLSearchParams(location.search);
@@ -128,8 +128,8 @@ function start(n,i){
 
 function instructions(t,p){
  if(t.mode==='assign')return '카드를 누를 때마다 바뀌어. '+t.bins.join(' · ');
- if(t.mode==='pick')return solutions(t).every(a=>a.length===1)?'한 장을 골라 줘.':'맞는 카드를 모두 골라 줘. 다시 누르면 빠져.';
- if(t.mode==='choose')return '마음에 드는 걸 하나 골라 봐.';
+ if(t.mode==='pick')return solutions(t).every(a=>a.length===1)?'':'다시 누르면 선택이 풀려.';
+ if(t.mode==='choose')return '';
  if(t.splitAt&&p.length===t.splitAt)return '둘째 작품 차례야. 짝에게 건네거나 계속 꾸며 봐.';
  if(t.mode==='order')return '순서대로 눌러 줘. 다시 누르면 빠져.';
  return t.mode==='design'?'마음대로 채워 봐. 같은 무늬를 써도 좋아.':'같은 카드를 여러 번 써도 돼.';

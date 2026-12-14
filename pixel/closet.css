@@ -1,4 +1,4 @@
-@font-face{font-family:Jua;src:url('./assets/jua.woff2') format('woff2');font-display:swap;font-weight:400}
+@font-face{font-family:Jua;src:url('../assets/Jua-Regular.woff2') format('woff2');font-display:swap;font-weight:400}
 *{box-sizing:border-box}
 :root{--night:#252048;--paper:#fff5d9;--line:#433465;--gold:#ffd362;--ink:#36244b}
 html,body{margin:0;min-height:100%;overscroll-behavior:none}

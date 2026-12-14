@@ -1,8 +1,8 @@
-import {chapter as market} from './chapter2.js?v=62';
-import {chapter as rain} from './chapter3.js?v=62';
-import {chapter as wind} from './chapter4.js?v=62';
-import {chapter as lab} from './chapter5.js?v=62';
-import {chapter as feast} from './chapter6.js?v=62';
+import {chapter as market} from './chapter2.js?v=64';
+import {chapter as rain} from './chapter3.js?v=64';
+import {chapter as wind} from './chapter4.js?v=64';
+import {chapter as lab} from './chapter5.js?v=64';
+import {chapter as feast} from './chapter6.js?v=64';
 import {arrange,schoolDay,schedule} from '../rules.js?v=61';
 
 export const chapters=[market,rain,wind,lab,feast];

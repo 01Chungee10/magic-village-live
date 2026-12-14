@@ -132,3 +132,14 @@ dd{margin:0;white-space:pre-wrap;unicode-bidi:plaintext}
 #preview{color:var(--mint);font-weight:600}
 #confirm:not([hidden]){display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
 #add-records{background:var(--gold);color:var(--ink)}
+
+#week .weekgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 8px}
+#week .weekgrid div{background:#ede5f4;padding:12px 4px;border-radius:12px;text-align:center}
+#week .weekgrid span{font-size:clamp(13px,3.7vw,16px)}
+#week strong{display:block;font:400 clamp(19px,5vw,30px)/1.5 Village,system-ui}
+#week .metric-note{font-size:14px;color:#625668}
+#week .weekgroups div{display:flex;justify-content:space-between;border-bottom:1px solid #e1d8c4;padding:8px 0}
+#week h3{margin:16px 0 4px}
+#week .jump{text-align:left;width:100%;justify-content:flex-start;margin-top:7px}
+#week .section-top{flex-wrap:wrap;gap:4px}
+@media(max-width:390px){#week .weekgrid{grid-template-columns:1fr}#week .weekgrid div{display:flex;justify-content:space-between;padding:6px 12px;align-items:center}}
