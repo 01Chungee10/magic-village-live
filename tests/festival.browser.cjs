@@ -1,0 +1,118 @@
+// Run with an isolated browser only. No real child profiles are loaded.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict');
+const base=process.argv[2]||'http://127.0.0.1:50618/';
+const keys=['post','library','academy','garden','closet','harbor'];
+const shots=process.env.SCREEN_DIR;
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME});
+ try{
+ const p=await browser.newPage({locale:'ko-KR',isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
+ p.setDefaultTimeout(15000);
+ const goto=url=>p.goto(base+url,{waitUntil:'load'}),wait=sel=>p.waitForSelector(sel);
+ const click=sel=>p.locator(sel).first().tap();
+ const press=(a,i)=>click('[data-a="'+a+'"]'+(i==null?'':'[data-i="'+i+'"]'));
+ const book=who=>p.evaluate(w=>JSON.parse(localStorage.getItem('magic-village-festival-v1:'+w)),who);
+ const logs=who=>p.evaluate(async who=>(await import('../platform/trace.js?v=61')).readAll(who),who);
+ async function shot(name){
+  if(!shots)return;
+  await p.evaluate(()=>Promise.all([...document.images].map(el=>el.decode())));
+  await p.screenshot({path:shots+'/'+name+'.jpg',quality:85,fullPage:true});
+ }
+ await p.addInitScript(()=>{
+  const start=Date.parse('2026-12-15T17:00:00+09:00');
+  Date.now=()=>start+Number(sessionStorage.getItem('test-offset')||0)+Math.floor(performance.now());
+ });
+ await goto('village/?who=se');await wait('#town-map[data-who=se]');
+ for(const id of keys){
+  await click('#guide');await click('#places [data-visit="'+id+'"]');
+  const target=await p.locator('#places a.invite').getAttribute('href');
+  assert.equal(target,base+'festival/?who=se#'+id);
+  if(id==='harbor')await shot('village-menu');
+  await click('#hide');
+ }
+ await click('#guide');await click('#places [data-visit=post]');await click('.invite');await wait('.cards');
+ await press('toggle',1);await press('check');await wait('.status.hint');await p.reload();await wait('.status.hint');
+ assert.equal((await book('se')).journeys[0].runs[0].tries,1);
+ assert.equal(await p.locator('[data-a=toggle][data-i="1"]').getAttribute('aria-pressed'),'true');
+ await press('reset');await press('toggle',3);await press('toggle',0);await press('check');await wait('.status.ok');
+ await p.reload();await wait('.status.ok');
+ const after=await logs('se');
+ assert.equal(after.length,3);
+ assert.equal(after.filter(e=>e.independent).length,1);
+ assert.ok(after.some(r=>r.event==='retry'&&r.correct));
+ assert.ok(after.some(r=>r.event==='hint'&&r.trigger==='auto'));
+ await press('back');await wait('.grid');
+ await press('play',4);await press('mark',2);await p.reload();await wait('.palette');
+ await press('mark',3);await press('check');await wait('.status.ok');
+ await press('reset');await press('mark',1);await press('mark',0);await press('check');await press('back');
+ await press('play',7);await wait('.gallery');await press('hang',0);await wait('.sea');
+ await press('ending',1);await press('ending',1);
+ const j=(await book('se')).journeys[0];
+ assert.deepEqual(j.flags,[2,3,2,3,2,3]);assert.equal(j.gallery.length,2);assert.equal(j.ending,1);
+ assert.equal((await logs('se')).filter(r=>r.itemId.includes('finale')).length,1);
+ assert.equal((await logs('se')).filter(r=>r.activity==='creation').length,2);
+ await p.evaluate(()=>sessionStorage.setItem('test-offset','86400000'));
+ await goto('festival/?who=se#post');await wait('[data-a=toggle]');
+ assert.equal((await book('se')).journeys[0].runs[0].variant,1);
+ await press('toggle',0);await press('toggle',2);await press('check');await wait('.status.ok');
+ assert.equal((await book('se')).journeys[0].reviews[0].solo,true);
+ await goto('festival/?who=tae#home');await wait('.grid');await shot('fest-home');
+ assert.equal((await book('tae')).grade,2);
+ assert.equal((await book('tae')).journeys[0].flags.length,0);
+ assert.equal((await logs('tae')).length,0);
+ await press('play',1);await press('underline',0);await press('hint');await press('one',2);await press('check');await wait('.status.ok');
+ assert.equal((await logs('tae')).filter(e=>e.independent).length,0);
+ await press('back');await press('play',2);
+ for(const n of [6,2,4,4])await press('add',n);
+ await press('check');await wait('.status.ok');await press('back');
+ await press('play',3);await press('water');await press('light');await press('check');await wait('.status.ok');await press('back');
+ await press('play',4);for(const n of [0,2,3])await press('mark',n);
+ await press('check');await press('back');await press('play',5);
+ for(const i of [0,1,2,5])await press('fish',i);
+ await press('check');await press('back');await press('play',6);await press('ending',2);
+ await wait('.sea .guest');await shot('fest-end');
+ assert.deepEqual((await book('tae')).journeys[2].flags,[0,2,3,3,2,0]);
+ assert.equal(await p.locator('.sea .bloom').count(),1);
+ assert.equal(await p.locator('.lights img').count(),16);
+ assert.equal(await p.evaluate(()=>localStorage.getItem('sparkle-rewards-v1')),null);
+ await goto('review/?who=se');await wait('#history .record');
+ await p.selectOption('#source','festival');await p.selectOption('#result','creation');
+ assert.equal(await p.locator('.record').count(),2);
+ await p.selectOption('#result','choice');assert.equal(await p.locator('.record').count(),2);
+ await p.selectOption('#result','independent');assert.equal(await p.locator('.record').count(),2);
+ await shot('fest-review');
+ // The file contains actual new-format actions from an isolated profile.
+ await click('[data-who=tae]');await wait('#history .record');
+ const [file]=await Promise.all([p.waitForEvent('download'),click('#json')]);
+ const bytes=[];for await(const chunk of await file.createReadStream())bytes.push(chunk);
+ const buffer=Buffer.concat(bytes),events=JSON.parse(buffer.toString('utf8'));
+ assert.equal(events.filter(e=>e.artwork).length,4);
+ const dest=await browser.newPage({viewport:{width:375,height:667}});
+ dest.setDefaultTimeout(12000);
+ dest.on('pageerror',e=>errors.push(e.message));
+ await dest.goto(base+'review/?who=tae');await dest.waitForSelector('#content');
+ await dest.click('#restore summary');
+ const chooseFile=()=>dest.setInputFiles('#archive',{name:'festival.json',mimeType:'application/json',buffer});
+ await chooseFile();await dest.waitForSelector('#confirm');
+ await dest.click('#add-records');await dest.waitForSelector('.record');
+ const restored=await dest.evaluate(()=>JSON.parse(localStorage.getItem('magic-village-festival-v1:tae')));
+ const loaded=restored.journeys[2];
+ assert.deepEqual(loaded.flags,[0,2,3,3,2,0]);
+ assert.equal(loaded.bloom,3);
+ assert.deepEqual(loaded.lights,[6,2,4,4]);
+ assert.equal(loaded.ending,2);
+ assert.equal(loaded.done.length,0);assert.equal(loaded.gallery.length,1);
+ assert.equal(loaded.runs[2],undefined);
+ await chooseFile();
+ await dest.waitForFunction(()=>document.querySelector('#preview').textContent.includes('새 기록 0건'));
+ await dest.goto(base+'festival/?who=tae#finale');await dest.waitForSelector('.sea .bloom');
+ assert.equal(await dest.locator('.lights img').count(),16);
+ await dest.close();
+ console.log('PASS real artwork export and reimport, duplicate skipped, display restored without granting progress');
+ assert.deepEqual(errors,[]);
+ console.log('PASS six house routes, new profile defaults, feedback, retry, reload, KST transfer, creations, art sharing, histories and sibling isolation');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

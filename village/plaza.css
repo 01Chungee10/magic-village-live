@@ -100,3 +100,5 @@ html,body{margin:0;width:100%;height:100%;background:#172444;color:#fff4d6;overs
 @media(prefers-reduced-motion:reduce){#town *{transition:none!important}}
 
 #town .door.behind span{position:absolute;top:7%}
+#places .unit.invite::before{content:"";width:24px;height:24px;background:url('../pixel/assets/star.svg') center/contain no-repeat;flex:none}
+@media(orientation:landscape) and (max-height:520px){#places .unit.invite::before{display:none}}

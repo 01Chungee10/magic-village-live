@@ -3,6 +3,9 @@
 // are rebuilt from a fixed set of fields, never object-spread into storage.
 import {earlySubject} from '../platform/route-irt.js?v=60';
 
+import {loadBook,saveBook} from '../festival/save.js?v=61';
+import {activityKind,validFestivalTrace,artworkField} from '../platform/trace.js?v=61';
+
 const strings=['id','who','source','subject','skill','itemId','itemVersion','session','event','model',
  'prompt','context','response','solution','mode','reason','trigger'];
 const numbers=['v','at','shownAt','ms','attempt','b','c','thetaBefore','thetaAfter','uncertainty','expected','tick'];
@@ -12,10 +15,13 @@ const safeId=v=>typeof v==='string'&&/^[a-z0-9:_-]{1,240}$/i.test(v)&&!['prototy
 function validate(r,who){
  if(!r||typeof r!=='object'||Array.isArray(r))throw Error(invalid);
  if(r.who!==who)throw Error('다른 아이의 기록이 들어 있어요. 아이와 파일을 다시 확인해 주세요.');
- if(!safeId(r.id)||!safeId(r.itemId)||!['school','early','post','practice','garden'].includes(r.source)||
+ const activity=activityKind(r);
+ if(!safeId(r.id)||!safeId(r.itemId)||!['school','early','post','practice','garden','festival'].includes(r.source)||
     !['answer','retry','hint'].includes(r.event)||!['math','life','english','hanja','korean'].includes(r.subject)||
     !Number.isSafeInteger(r.at)||r.at<0||r.at>8640000000000000||
-    (r.event==='hint'?r.correct!==null:typeof r.correct!=='boolean'))throw Error(invalid);
+    (r.event==='hint'?r.correct!==null:!activity&&typeof r.correct!=='boolean'))throw Error(invalid);
+ if(r.source==='festival'&&!validFestivalTrace(r))throw Error(invalid);
+ if(r.source==='post'&&r.itemId==='post-family-make'&&r.event!=='hint'&&!activity)throw Error(invalid);
  const row={};
  for(const key of strings)if(Object.hasOwn(r,key)){
    if(typeof r[key]!=='string'||r[key].length>8192)throw Error(invalid);
@@ -50,6 +56,11 @@ function validate(r,who){
   if(r.source==='garden'&&!/^(length|distance|weight|mix)-(0[1-9]|1[0-2])$/.test(r.itemId))throw Error(invalid);
   if(r.source==='post'&&!r.itemId.startsWith('post-'))throw Error(invalid);
  }
+ if(Object.hasOwn(r,'artwork')){
+  if(!artworkField(r))throw Error(invalid);
+  row.artwork=r.artwork.slice();
+ }
+ if(activity){row.activity=activity;row.attempt=null}
  return row;
 }
 export function preview(raw,who,existing){
@@ -65,4 +76,31 @@ export function preview(raw,who,existing){
   seen.add(row.id);rows.push(row);
  }
  return {who,rows,total:input.length,skipped:input.length-rows.length,references:rows.filter(r=>r.reference).length};
+}
+
+// Call only after the user confirmed and the archive transaction completed.
+// The newest imported design wins an empty slot. Previously chosen designs,
+// grade, unfinished runs, review schedule and awards always stay local.
+export function mergeArtwork(who,added){
+ const works=added.filter(r=>Object.hasOwn(r,'artwork')).sort((a,b)=>b.at-a.at);
+ if(!works.length)return {changed:false,saved:true};
+ const book=loadBook(who),flags=[[],[],[]];
+ let changed=false;
+ for(const row of works){
+  const slot=artworkField(row);
+  if(row.who!==who||!slot)throw Error(invalid);
+  const {grade,field}=slot,a=row.artwork,j=book.journeys[grade];
+  if(field==='flags'){
+   const fresh=flags[grade];
+   if(j.gallery.length+fresh.length<8&&
+      !j.gallery.some(x=>x.join()===a.join())&&!fresh.some(x=>x.join()===a.join())){
+    fresh.unshift(a.slice());changed=true;
+   }
+  }
+  if(Array.isArray(j[field])?j[field].length===0:j[field]===0){
+   j[field]=Array.isArray(j[field])?a.slice():a[0];changed=true;
+  }
+ }
+ if(changed)for(const [g,list] of flags.entries())book.journeys[g].gallery.push(...list);
+ return {changed,saved:!changed||saveBook(who,book)};
 }

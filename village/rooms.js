@@ -1,8 +1,8 @@
 import {badgeArt} from '../pixel/gifts.js';
 // The pixel town owns navigation. The original host owns every transaction,
 // including first visits, questions, pond time and the per-profile ledger.
-import {createVillageHost} from './village-bridge.js?v=59';
-import {createVillageUI} from './village-ui.js?v=59';
+import {createVillageHost} from './village-bridge.js?v=61';
+import {createVillageUI} from './village-ui.js?v=61';
 import * as CloudSync from '../platform/cloud-sync.js?v=canonical-v35-20261023';
 import {learner} from '../platform/learner.js';
 import {drawHouse} from '../pixel/houses.js';

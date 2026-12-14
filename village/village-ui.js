@@ -591,7 +591,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     if(safeExplore())storyChoice(recommendedStories(who)[0]);
   });
   ui.bebsu.addEventListener('click',()=>{
-    if (phase==='explore'&&!busy&&root.dataset.ready==='true') travelToDistrict('kma');
+    if (safeExplore()) request('AREA_OPEN',{district:'bebsu'});
   });
   root.querySelectorAll('[data-district]').forEach(control=>{
     control.addEventListener('click',()=>{
@@ -948,6 +948,49 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     figure.append(frame,zoom);
     contentTarget.append(figure);
   }
+  function showPaperShelf(rows){
+    phase='choose';open();resetBody();theme('scroll');
+    root.dataset.mode='district';root.dataset.district='bebsu';
+    ui.title.textContent='뱁수 · 내 시험지';
+    ui.counter.textContent=rows.length+'장';
+    ui.note.textContent='다시 풀어도 시험지의 답과 별은 그대로예요.';
+    voiceText=rows.length?'풀던 시험지를 잇거나 틀렸던 문제를 골라 연습해요.':'먼저 학년과 시험지를 골라 볼까요?';
+    ui.body.append(scenicBanner('kma',voiceText));
+    if(!rows.length)paragraph('아직 시작한 시험지가 없어요. 한 문제만 풀어도 이곳에서 이어갈 수 있어요.','vh-story');
+    else paragraph('시험지마다 가장 최근에 푼 회차를 보여 줘요.','vh-small');
+    const list=label('div','','vh-district-missions');
+    for(const row of rows){
+      const card=label('article','','vh-route vh-mission-card');
+      card.dataset.paper=row.paperId;card.dataset.game=row.gameId;
+      card.append(label('strong',row.gradeName+' · '+row.label,'vh-route-title'),
+        label('p',row.title,'vh-small'));
+      if(row.resume){
+        const resume=button(row.number+' / 25번 이어 보기',()=>request('START',{
+          gameId:row.gameId,paperId:row.paperId,roundId:row.roundId
+        }),'vh-wide');
+        resume.dataset.resume=row.paperId;card.append(resume);
+      }else card.append(label('p','25문제 완주','vh-building-progress'));
+      if(!row.wrong.length)card.append(label('p','기록에서 다시 볼 번호가 없어요.','vh-small'));
+      else{
+        const choose=label('label','다시 볼 문제','vh-select-label');
+        const number=label('select','','vh-challenge-select');
+        for(const n of row.wrong){
+          const opt=label('option',n+'번');opt.value=String(n);number.append(opt);
+        }
+        choose.append(number);
+        const practice=button('한 문제 연습하기',()=>request('PAPER_RETRY',{
+          gameId:row.gameId,paperId:row.paperId,roundId:row.roundId,number:Number(number.value)
+        }),'vh-secondary');
+        practice.dataset.retry=row.paperId;
+        card.append(choose,practice);
+      }
+      list.append(card);
+    }
+    ui.body.append(list);
+    const select=button('학년과 시험지 고르기',()=>request('AREA_OPEN',{district:'kma'}),'vh-wide');
+    select.dataset.pickPaper='';ui.body.append(select);
+    ui.title.focus({preventScroll:true});
+  }
   function showChallengePicker(result) {
     if (!Array.isArray(result.challenges)||!result.challenges.length) {
       announce('경시대회 시험지를 찾지 못했어요.');return;
@@ -984,12 +1027,23 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     const preview=paragraph('','vh-small');
     const currentPaper=()=>result.challenges.find(g=>g.grade===gradeSelect.value)?.papers
       .find(p=>p.paperId===levelSelect.value);
+    const start=button('1번 문제부터 시작하기',()=>{
+      const grade=result.challenges.find(g=>g.grade===gradeSelect.value);
+      const paper=currentPaper();if(!grade||!paper)return;
+      request('START',{gameId:grade.gameId,paperId:paper.paperId});
+    },'vh-wide');
+    const pending=()=>result.pendingPapers?.find(p=>p.grade===gradeSelect.value);
     const updateInfo=()=>{
       const paper=currentPaper();if(!paper)return;
       paperInfo.textContent=(practice?
         gradeSelect.selectedOptions[0].textContent+' · 연습지 '+(levelSelect.selectedIndex+1):
         paper.title)+' · 1~25번';
-      preview.textContent='25문제를 여러 번 나누어 만나도 괜찮아요. 쉬어 가면서 해 봐요.';
+      const saved=pending();
+      const resume=saved?.paperId===paper.paperId;
+      preview.textContent=resume?'이전에 푼 답과 순서를 그대로 이어가요.':saved?
+        '이 학년에서 새로 시작하면 풀던 '+saved.label+' 시험지의 이어 풀기 자리가 바뀌어요.':
+        '25문제를 여러 번 나누어 만나도 괜찮아요. 쉬어 가면서 해 봐요.';
+      start.textContent=resume?saved.number+'번부터 이어 보기':saved?'이 시험지로 바꿔 시작하기':'1번 문제부터 시작하기';
     };
     gradeSelect.addEventListener('change',()=>{
       const grade=result.challenges.find(g=>g.grade===gradeSelect.value);
@@ -998,17 +1052,13 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
         const opt=label('option',(practice?'연습지 '+(index+1):p.label)+' · 25문항');
         opt.value=p.paperId;levelSelect.append(opt);
       }
-      levelSelect.value=practice?grade.papers[0].paperId:(grade.papers[1]?.paperId||grade.papers[0].paperId);
+      levelSelect.value=pending()?.paperId||(practice?grade.papers[0].paperId:(grade.papers[1]?.paperId||grade.papers[0].paperId));
       updateInfo();
     });
     levelSelect.addEventListener('change',updateInfo);
     gradeSelect.dispatchEvent(new Event('change'));
-    ui.body.append(button('✨ 1번 문제부터 시작하기',()=>{
-      const grade=result.challenges.find(g=>g.grade===gradeSelect.value);
-      const paper=currentPaper();if(!grade||!paper)return;
-      gameId=grade.gameId;
-      request('START',{paperId:paper.paperId});
-    },'vh-wide'));
+    ui.body.append(start);
+    if(!practice)ui.body.append(button('내 시험지와 오답 보기',()=>request('AREA_OPEN',{district:'bebsu'}),'vh-secondary'));
     paragraph(result.difficultyNote||'도전 수준은 임시 상대 난도이며 실증 검증 전입니다.','vh-small');
     ui.title.focus({preventScroll:true});
   }
@@ -1045,6 +1095,8 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
       for(const game of ordered.slice(0,visible)){
         const card=label('article','','vh-route vh-mission-card');
         if(game.id===recommended)card.classList.add('vh-spotlight-mission');
+        card.dataset.subject=game.subject;card.dataset.game=game.id;
+        if(missions.id==='academy')card.append(label('span',({math:'수학',korean:'국어',english:'영어'})[game.subject],'vh-small'));
         card.append(label('strong',(game.id===recommended?'✨ 추천 모험 · ':'')+(game.emoji||'🧩')+' '+game.title,'vh-route-title'));
         card.append(label('p',game.description||'오늘의 모험','vh-small'));
         card.append(label('p',(game.levelLabel||'')+' · '+game.questionCount+'문제 준비됨','vh-small'));
@@ -1494,7 +1546,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     const skin=q.total===25?'tome':(q.gameId==='kind-dialogue'||q.gameId?.startsWith('hanja-'))?'scroll':'crystal';
     theme(skin);root.dataset.mode='question';
     ui.title.textContent=(q.gameId?.startsWith('hanja-')?'📜 ':'🧩 ')+(q.title || '생각해 볼까요?');
-    ui.counter.textContent=(q.index || 1)+' / '+(q.total || 3);
+    ui.counter.textContent=q.paperRetry?'다시 연습 · '+q.index+'번':(q.index || 1)+' / '+(q.total || 3);
     if(q.pondGuided)paragraph('🌿 배움 산책 · '+({math:'수학',korean:'국어',english:'영어',hanja:'한자'}[q.subject]||'새로운 배움')+'에서 만난 이야기','pond-learning-progress');
     showRoundCue(Math.max(0,(q.index||1)-1),q.total||3);
     const order=q.choiceOrder??(q.choices||[]).map((_,i)=>i);
@@ -1637,9 +1689,11 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     voiceText=[result.correct?'맞았어요.':'풀이를 함께 봐요.',result.expectedText?'알맞은 답은 '+result.expectedText+'입니다.':'',result.explanation].filter(Boolean).join(' ');
     if(result.reviewNarration)narrationParts=[result.correct?'맞았어요.':'풀이를 함께 봐요.',...result.reviewNarration];
     if(result.pondGuided)showPondLearningProgress(result.pondSession);
-    const next = button(result.pondGuided&&result.pondSession?.allowed?'연못에 다시 가기 →':'다음 이야기 →',()=>request('NEXT'),'vh-wide');
+    const next=question?.paperRetry?
+      button('내 시험지로 돌아가기',()=>request('AREA_OPEN',{district:'bebsu'}),'vh-wide'):
+      button(result.pondGuided&&result.pondSession?.allowed?'연못에 다시 가기 →':'다음 이야기 →',()=>request('NEXT'),'vh-wide');
     ui.body.append(next);
-    offerPractice(result, next);
+    if(!question?.paperRetry)offerPractice(result, next);
     ui.note.hidden=true;
     ui.listen.hidden = !voiceText;
     pageLesson();
@@ -1834,6 +1888,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
       if(data.district==='career')showCareer(data.career);
       else if(data.district==='pond')showPond(data.pondShop,data.pondNotice,data.pondSession,data.action,data.itemChanged);
       else if(data.district==='ocean')showOcean(data.pondShop,data.pondNotice);
+      else if(data.district==='bebsu')showPaperShelf(data.shelf);
       else if(data.district==='kma'||data.district==='practice')showChallengePicker(data);
       else if(data.district==='shop')showShop(data.shop);
       else if(data.district==='garden')showGarden(data);
@@ -1850,7 +1905,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     else if(data.action==='RELATIONSHIP_OPEN')showFriends(data);
     else if(data.action==='ECOLOGY_OPEN')showEcology(data);
     else if(data.pondLessonComplete)showPondLearningComplete(data);
-    else if (data.action==='START' || data.action==='NEXT'||data.action==='POND_LEARN') {
+    else if (data.action==='START' || data.action==='PAPER_RETRY'||data.action==='NEXT'||data.action==='POND_LEARN') {
       if (data.finished) {
         phase='waiting';
         ui.dialog.setAttribute('aria-busy','true');
@@ -1927,7 +1982,8 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
       case 'adaptive':
         adaptiveGrade=who==='se'?'K':'G1';adaptiveSubject='math';
         return request('ADAPTIVE_OFFER',{subject:adaptiveSubject,grade:adaptiveGrade});
-      default:return travelToDistrict(id==='bebsu'?'kma':id);
+      case 'bebsu':return request('AREA_OPEN',{district:'bebsu'});
+      default:return travelToDistrict(id);
     }
   }
   return {update,announce,close,visit,

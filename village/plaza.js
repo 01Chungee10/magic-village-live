@@ -59,12 +59,13 @@ function wardrobe(){
 }
 const pages={
  academy:[['배움 나무 · 유치~초2','../early/'],['배움터에서 놀기','../learning.html'],['세 과목 모험','academy'],['수학 정원','math'],['영어 소리 탐정','../learning.html?game=growth-english-1'],['영어 숲','english'],['마법 연습장','practice'],['오늘의 세 걸음','adaptive'],['성장의 탑','growth']],
- post:[['편지 분류하기','../moon-post/?mission=sort'],['선물 배달','../moon-post/'],['이야기 모험','quest']],
+ post:[['편지 분류하기','../moon-post/?mission=sort'],['선물 배달','../moon-post/'],['마을 옛이야기','quest']],
  closet:[['옷 갈아입기','../pixel/'],['별 상점','shop'],['모은 선물','../learning.html?view=collection']],
  garden:[['나비와 산책','../pixel/?walk=1'],['나무와 꽃 키우기','garden'],['리본 재단대','../fairy-math-garden/?course=length'],['배움 생태계','ecology'],['열매 바구니','../learning.html?game=fairy-baskets']],
  library:[['단서 두 장 비교하기','../learning.html?game=clue-library'],['국어 이야기','korean'],['한자 수련관','../learning.html?view=hanja'],['문제집','../learning.html?view=workbooks'],['경시대회 성','kma'],['뱁수 25문제','bebsu'],['한자 도전','hanja']],
- harbor:[['생명 연못','pond'],['푸른 바다','ocean'],['직업 탐색관','career'],['마을 친구들','friends'],['이야기 모험','quest']]
+ harbor:[['생명 연못','pond'],['푸른 바다','ocean'],['직업 탐색관','career'],['마을 친구들','friends'],['물가의 축제 · 결말','../festival/#finale']]
 };
+const festival={academy:'물가의 등불',post:'번진 우표',library:'일곱 번째 답장',garden:'빛을 모으는 꽃',closet:'나만의 환영 깃발',harbor:'사진 속 단골손님'};
 const extra=['academy','post','garden','library','closet','harbor'];
 const shortcuts=[['배움터','../learning.html'],['보호자','../learning.html?view=parents']];
 function choice(label,target,style=''){
@@ -92,7 +93,9 @@ function openMenu(id='map'){
    for(const [label,to] of shortcuts)choice(label,to,'parents');
  }else{
    const picture=miniature(id);picture.className='badge';$('places').append(picture);
-   pages[id].forEach(([label,target],i)=>choice(label,target,i?'':'em'));
+   const mission=choice('초대장 · '+festival[id],'../festival/#'+id,'em');
+   mission.classList.add('invite');
+   pages[id].forEach(([label,target])=>choice(label,target));
  }
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
@@ -127,7 +130,7 @@ async function visit(target){
  busy=true;
  message('문을 열고 있어…',0);
  try{
-  const [api]=await Promise.all([import('./rooms.js?v=59'),stylesReady??=prepareStyles()]);
+  const [api]=await Promise.all([import('./rooms.js?v=61'),stylesReady??=prepareStyles()]);
   await api.openRoom(target);
   hint.classList.add('fade');
  }catch(e){

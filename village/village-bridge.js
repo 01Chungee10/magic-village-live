@@ -24,6 +24,23 @@ const BEBSU_GAMES = ['g1','g2','g3','g4','g5','g6','m1','m2','m3']
   .map(grade=>'bebsu-'+grade+'-original');
 const PRACTICE_GAMES=['g1','g2','g3','g4','g5','g6','m1','m2','m3'].map(grade=>'magic-'+grade+'-challenge');
 const ALLOWED=new Set();
+const academySubjects=['math','korean','english'];
+
+// Use each subject’s own placement. An exact growth stage comes first, then
+// adventures containing that stage. Interleave queues before paging.
+function academyOrder(entries,who){
+  const groups=academySubjects.map(subject=>{
+    const stage=Progress.stageSelection(subject,who);
+    const distance=g=>g.stage?2*Math.abs(g.stage-stage):g.minStage&&g.maxStage?
+      1+2*Math.max(0,g.minStage-stage,stage-g.maxStage):2;
+    return entries.filter(g=>g.subject===subject)
+      .sort((a,b)=>distance(a)-distance(b)||a.title.localeCompare(b.title,'ko'));
+  });
+  const rows=[];
+  for(let i=0;i<Math.max(...groups.map(g=>g.length));i++)
+    for(const group of groups)if(group[i])rows.push(group[i]);
+  return rows;
+}
 const DISTRICTS=Object.freeze({
  math:{title:'🔢 수학 정원',intro:'수를 세고, 길이와 무게를 비교하고, 새로운 수학 이야기를 만나요.',subject:'math'},
  korean:{title:'📚 이야기 도서관',intro:'책과 이야기로 낱말·문장·읽기·말하기를 연습해요.',subject:'korean'},
@@ -51,7 +68,7 @@ export function createVillageHost(emit) {
   let catalog;
   let challenges;
   let practiceChallenges;
-  let currentGame;
+  let currentGame, paperRetry=null;
   let currentGameId = '';
   let currentWho = '';
   let currentArea = 'home';
@@ -268,6 +285,33 @@ export function createVillageHost(emit) {
     if(pondVisit.who&&pondVisit.who!==who){stopPond();throw new Error('선택한 아이의 연못을 다시 열어 주세요.');}
   }
 
+  // The library lists the latest saved run for each of the 27 source papers.
+  // Do not infer mistakes from the best score or from a different round.
+  function paperShelf(who){
+    const shelf=[];
+    for(const {grade,title,gameId,papers} of challenges.grades){
+      const {round,completedRounds,records}=Progress.gameProgress(gameId,who);
+      for(const paper of papers){
+        const same=round?.paperId===paper.paperId;
+        const saved=same?round:completedRounds.findLast(r=>r.paperId===paper.paperId);
+        if(!saved)continue;
+        const ids=same?saved.ids:saved.questionIds;
+        if(ids.length!==25||!ids.every((id,i)=>id===paper.questionIds[i]))continue;
+        const wrong=[];
+        ids.forEach((id,i)=>{
+          const record=records[id];
+          const answer=same?saved.answers[i]:record?.attempts.find(a=>a.roundId===saved.id)??
+            (record?.firstAttempt?.roundId===saved.id?record.firstAttempt:null);
+          if(answer?.correct===false)wrong.push(i+1);
+        });
+        const resume=same&&!saved.finished;
+        shelf.push({gameId,grade,gradeName:title,paperId:paper.paperId,title:paper.title,label:paper.label,
+          roundId:saved.id,resume,number:resume?saved.index+1:25,wrong,at:same?saved.updatedAt:saved.at});
+      }
+    }
+    return shelf.sort((a,b)=>Number(b.resume)-Number(a.resume)||b.at-a.at);
+  }
+
   async function execute(request) {
     if (!request || typeof request !== 'object' || Array.isArray(request))
       throw new Error('Unity 요청 형식이 올바르지 않아요.');
@@ -278,6 +322,7 @@ export function createVillageHost(emit) {
     await prepare();
     const who = Progress.learner();
     if(pondVisit&&pondVisit.who&&pondVisit.who!==who)stopPond();
+    if(['CANCEL','START','AREA_OPEN','POND_LEARN'].includes(action))paperRetry=null;
     if(['CANCEL','START','POND_LEARN'].includes(action)||(action==='AREA_OPEN'&&district!=='pond')||action==='OCEAN_OPEN')stopPond();
     if(['POND_BEGIN','POND_RESUME','POND_TICK','POND_PAUSE','POND_CLOSE'].includes(action)){
       if(action==='POND_CLOSE'){stopPond();}
@@ -294,6 +339,36 @@ export function createVillageHost(emit) {
       }
       const pondStatus=pondVisit?.status||PondSession.status(who,{catalog});
       return respond(action,requestId,{who,pondSession:pondStatus,pondRunning:pondActive,resources:{available:Resources.wallet(catalog,who).available}});
+    }
+    if(action==='PAPER_RETRY'){
+      const saved=paperShelf(who).find(r=>r.gameId===gameId&&r.paperId===paperId&&r.roundId===roundId);
+      if(!saved?.wrong.includes(request.number))throw Error('다시 볼 문제 번호를 확인해 주세요.');
+      const game=await loadGame(gameId);
+      if(Progress.learner()!==who)throw Error('아이가 바뀌었어요. 내 시험지를 다시 열어 주세요.');
+      const paper=challenges.grades.find(g=>g.gameId===gameId).papers.find(p=>p.paperId===paperId);
+      const index=request.number-1;
+      const item=game.questions.find(q=>q.id===paper.questionIds[index]);
+      if(!item)throw Error('이 문제를 불러오지 못했어요.');
+      guidedQuestion=null;
+      currentGame=game;currentGameId=gameId;currentWho=who;
+      paperRetry={who,gameId,item,sessionId:'retry-'+requestId+'-'+Date.now(),shownAt:Date.now(),hinted:false,answered:false};
+      const question=publicQuestion(game,{id:paperRetry.sessionId,ids:paper.questionIds,index,paperId},who);
+      return snapshot(action,requestId,{question:{...question,paperRetry:true}});
+    }
+    if(paperRetry&&['HINT','SUBMIT','NEXT','COMPLETE_WORLD','REFLECT'].includes(action)){
+      // An isolated retry never calls beginRound, answerQuestion or nextQuestion.
+      const retry=paperRetry;
+      if(retry.who!==who||gameId!==retry.gameId||retry.answered)throw Error('내 시험지로 다시 돌아가 주세요.');
+      if(action==='HINT'){
+        if(!retry.hinted)Progress.recordPracticeHint(currentGame,retry.item.id,retry);
+        retry.hinted=true;
+        const hint=hintFor(retry.item,currentGame);
+        return snapshot(action,requestId,{hintNarration:hint,hint:decorate(hint,who)});
+      }
+      if(action!=='SUBMIT'||typeof response!=='string'||response.length>1024)throw Error('연습할 답을 확인해 주세요.');
+      const result=Progress.recordPracticeRetry(currentGame,retry.item.id,JSON.parse(response),retry);
+      retry.answered=true;
+      return snapshot(action,requestId,{earned:0,correct:result.correct,...reviewedAnswer(retry.item,result,who)});
     }
     if(action==='POND_LEARN'){
       guidedQuestion=null;return nextPondQuestion(action,requestId,who);
@@ -457,25 +532,31 @@ export function createVillageHost(emit) {
         (group.subject==='all'||g.subject===group.subject));
       // Bring age-appropriate tasks forward while still exposing all subject
       // games to parents through the full area list.
-      const stage=Progress.stageSelection(group.subject==='all'?'math':group.subject,who);
-      const sorted=[...list].sort((a,b)=>{
+      const mixed=group.subject==='all';
+      const stage=mixed?null:Progress.stageSelection(group.subject,who);
+      const sorted=mixed?academyOrder(list,who):[...list].sort((a,b)=>{
         if(group.subject==='hanja')return HANJA_GRADE_ORDER.indexOf(a.gradeBand)-HANJA_GRADE_ORDER.indexOf(b.gradeBand);
         const stageRank=g=>g.stage?Math.abs(g.stage-stage):g.gradeBand?
           (g.gradeBand===(who==='se'?'K':'G1')?0:2):1;
         return stageRank(a)-stageRank(b)||a.title.localeCompare(b.title,'ko')||a.id.localeCompare(b.id);
       });
-      return {id,title:group.title,intro:group.intro,games:sorted.map(g=>({
-        id:g.id,title:g.title,description:g.description,subject:g.subject,
-        emoji:g.emoji||'🧩',levelLabel:g.levelLabel||g.gradeBand||'선택 놀이',
-        questionCount:g.questionCount,
-        studied:Object.keys(Progress.gameProgress(g.id,who).records).length,
-        mastered:Object.values(Progress.gameProgress(g.id,who).records).filter(r=>r.best===10).length,
-        rounds:Progress.gameProgress(g.id,who).finishedRounds,
-        resume:Boolean(Progress.gameProgress(g.id,who).round&&!Progress.gameProgress(g.id,who).round.finished)
-      }))};
+      return {id,title:group.title,intro:group.intro,games:sorted.map(g=>{
+        const progress=Progress.gameProgress(g.id,who);
+        return {
+          id:g.id,title:g.title,description:g.description,subject:g.subject,
+          emoji:g.emoji||'🧩',levelLabel:g.levelLabel||g.gradeBand||'선택 놀이',
+          questionCount:g.questionCount,
+          studied:Object.keys(progress.records).length,
+          mastered:Object.values(progress.records).filter(r=>r.best===10).length,
+          rounds:progress.finishedRounds,
+          resume:Boolean(progress.round&&!progress.round.finished)
+        };
+      })};
     };
     if(action==='AREA_OPEN'){
       const chosen=(district||response||'').toLowerCase();
+      // One library visit receipt covers both the picker and the saved shelf.
+      if(chosen==='bebsu')return visit('kma',{district:'bebsu',shelf:paperShelf(who)});
       if(!Object.hasOwn(DISTRICTS,chosen))throw new Error('마법마을 지역을 선택해 주세요.');
       if(chosen==='career')return visit(chosen,{district:chosen,career:careerView()});
       if(chosen==='pond'||chosen==='ocean'){
@@ -484,7 +565,8 @@ export function createVillageHost(emit) {
         return answer;
       }
       if(chosen==='kma')return visit(chosen,{district:chosen,
-        challenges:paperOptions(challenges),difficultyNote:challenges.accuracyNote});
+        challenges:paperOptions(challenges),difficultyNote:challenges.accuracyNote,
+        pendingPapers:paperShelf(who).filter(p=>p.resume)});
       if(chosen==='practice')return visit(chosen,{district:chosen,
         challenges:paperOptions(practiceChallenges),publicPractice:true,
         completionBonus:practiceChallenges.completionBonus,
@@ -519,6 +601,11 @@ export function createVillageHost(emit) {
         const row=bank.grades.find(grade=>grade.gameId===gameId);
         if (!row?.papers.some(paper=>paper.paperId===paperId))
           throw new Error('학년과 시험지를 선택한 뒤 시작해 주세요.');
+        if(roundId){
+          const active=Progress.gameProgress(gameId,who).round;
+          if(!active||active.finished||active.id!==roundId||active.paperId!==paperId)
+            throw Error('다른 창에서 이어 풀기 위치가 바뀌었어요. 내 시험지를 다시 열어 주세요.');
+        }
         round = Progress.beginRound(game, {paperId});
       } else round = Progress.beginRound(game, {size: Progress.LEARNERS[who].roundSize,strategy:strategy||'adaptive',purpose});
       currentGame = game;

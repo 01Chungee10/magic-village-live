@@ -76,7 +76,48 @@ export function chooseByFit(who,source,subject,candidates,target=.72){
 }
 export function historyIndex(who,source,subject){return index(who,source,subject)}
 const text=x=>x==null?'':String(x);
+const festivalId=/^festival-(post|library|academy|garden|closet|harbor|finale|choice)-([012])-([01])$/;
+const festivalSubjects=['math','korean','life'];
+// Existing family rules used answer/retry with a null score. Derive the same
+// disposition for old rows and new exports, never trust a user-supplied label.
+export function activityKind(r){
+ if(!['answer','retry'].includes(r.event)||r.correct!==null||r.practice!==true||r.independent!==false)return '';
+ if(r.source==='post'&&r.subject==='math'&&r.itemId==='post-family-make')return 'creation';
+ if(r.source!=='festival')return '';
+ const house=festivalId.exec(r.itemId)?.[1];
+ return house==='closet'?'creation':house==='choice'||house==='finale'?'choice':'';
+}
+export function validFestivalTrace(r){
+ const house=festivalId.exec(r.itemId)?.[1];
+ if(!house||r.mode!=='festival'||!festivalSubjects.includes(r.subject)||!['answer','retry','hint'].includes(r.event))return false;
+ if(['closet','finale','choice'].includes(house)){
+  return r.practice===true&&r.independent===false&&r.correct===null&&r.b===null&&r.c===0;
+ }
+ return Number.isFinite(r.b)&&Math.abs(r.b)<=15&&Number.isFinite(r.c)&&r.c>=0&&r.c<=.5&&
+   (r.event==='hint'?r.correct===null:typeof r.correct==='boolean');
+}
+// Only compact, bounded values can cross devices. Never turn an imported
+// prompt, response string, file path or arbitrary property into a decoration.
+export function artworkField(r){
+ const match=festivalId.exec(r.itemId),a=r.artwork;
+ if(r.source!=='festival'||!match||!validFestivalTrace(r)||r.event==='hint'||
+   !Array.isArray(a)||!a.length||a.length>6||!Array.from(a).every(Number.isSafeInteger))return null;
+ const [,house,level,variant]=match,grade=Number(level);
+ if(house==='closet'||house==='choice'){
+  return a.length===6&&a.every(n=>n>=0&&n<=3)?{grade,field:'flags'}:null;
+ }
+ if(house==='finale')return a.length===1&&[1,2].includes(a[0])?{grade,field:'ending'}:null;
+ if(r.correct!==true)return null;
+ if(house==='garden')return a.length===1&&a[0]>=1&&a[0]<=3?{grade,field:'bloom'}:null;
+ if(house==='academy'&&variant==='0'){
+  const bundles=[[1,2],[2,3,5],[2,4,6]][grade],count=[0,3,4][grade];
+  if((!count||a.length===count)&&a.every(n=>bundles.includes(n))&&
+      a.reduce((total,n)=>total+n,0)===[5,11,16][grade])return {grade,field:'lights'};
+ }
+ return null;
+}
 function updateIndex(items,r){
+ if(activityKind(r))return;
  const previous=Object.hasOwn(items,r.itemId)?items[r.itemId]:null;
  const entry=previous?{...previous}:{answers:0,hints:0};
  if(r.event==='hint')entry.hints++;
@@ -103,14 +144,21 @@ export function recordTrace(input){
   expected:practice||probability(before.theta,{b,c})==null?null:round(probability(before.theta,{b,c})),
   ...(input.context?{context:text(input.context)}:{}),...(input.options?{options:input.options.map(text)}:{})
  };
- if(source==='early'){
-   row.mode=input.mode||(practice?'practice':'lesson');
+ if(source==='early'||source==='festival'){
+   row.mode=source==='festival'?'festival':input.mode||(practice?'practice':'lesson');
    if(event==='hint')row.trigger=input.trigger==='auto'?'auto':'request';
    if(input.reason)row.reason=text(input.reason);
    if(event==='answer'&&!practice){
     row.tick=Object.values(table).reduce((t,v)=>Math.max(t,(v?.study?.last||0)+1),at);
    }
  }
+ if(source==='festival'&&!validFestivalTrace(row))throw Error('축제의 활동 기록을 확인해 주세요.');
+ if(input.artwork!=null){
+  if(!artworkField({...row,artwork:input.artwork}))throw Error('작품 정보를 확인해 주세요.');
+  row.artwork=input.artwork.slice();
+ }
+ const activity=activityKind(row);
+ if(activity){row.activity=activity;row.attempt=null}
  updateIndex(table,row);
  const after=independent?model(table):before;
  row.thetaAfter=practice?null:after.theta;
@@ -122,8 +170,10 @@ export function recordTrace(input){
  }catch{
   saved=false;ram.set(row.id,row);note('저장이 제한되어 기록이 사라질 수 있어요.');
  }
- setIndex(key(who,source,subject),table);
- if(source==='early')markSize(who,subject,table);
+ if(!activity){
+  setIndex(key(who,source,subject),table);
+  if(source==='early'||source==='festival')markSize(who,source,subject,table);
+ }
  void archive(row);
  return {...row,saved};
 }
@@ -145,11 +195,19 @@ async function readLocal(who){
 }
 const catalogKey=who=>'mv-trace-index-v2:'+who;
 const earlySubjects=['math','korean','life','english','hanja'];
-function markSize(who,subject,table){
+// Preserve the original early keys for browsers with a cached v60 bundle.
+function indexSizes(who){
+ const sizes={};
+ for(const subject of earlySubjects)sizes[subject]=Object.keys(index(who,'early',subject)).length;
+ for(const subject of festivalSubjects)sizes['festival:'+subject]=Object.keys(index(who,'festival',subject)).length;
+ return sizes;
+}
+function markSize(who,source,subject,table){
+ const scope=source==='festival'?'festival:'+subject:subject;
  try{
   const s=storage(),info=JSON.parse(s.getItem(catalogKey(who)));
-  if(info&&typeof info==='object'&&info[subject]!==Object.keys(table).length){
-   info[subject]=Object.keys(table).length;s.setItem(catalogKey(who),JSON.stringify(info));
+  if(info&&typeof info==='object'&&info[scope]!==Object.keys(table).length){
+   info[scope]=Object.keys(table).length;s.setItem(catalogKey(who),JSON.stringify(info));
   }
  }catch{}
 }
@@ -159,7 +217,7 @@ function rebuild(who,rows){
  const batches=new Map();
  const sorted=[...rows].sort((a,b)=>(a.tick??a.at)-(b.tick??b.at)||a.at-b.at||a.id.localeCompare(b.id));
  for(const r of sorted){
-  if(r.who!==who||!['early','garden','post','practice'].includes(r.source)||!r.itemId||
+  if(r.who!==who||!['early','garden','post','practice','festival'].includes(r.source)||!r.itemId||
      ['__proto__','constructor','prototype'].includes(r.itemId))continue;
   const k=key(who,r.source,r.subject);
   if(!batches.has(k))batches.set(k,{source:r.source,subject:r.subject,items:Object.create(null)});
@@ -176,7 +234,7 @@ function rebuild(who,rows){
   if(changed)setIndex(k,current);
  }
  if(!warning)try{
-  const sizes=Object.fromEntries(earlySubjects.map(id=>[id,Object.keys(index(who,'early',id)).length]));
+  const sizes=indexSizes(who);
   storage()?.setItem(catalogKey(who),JSON.stringify(sizes));
  }catch{}
 }
@@ -184,19 +242,20 @@ export async function restoreIndex(who){
  if(!['tae','se'].includes(who))throw Error('아이를 선택해 주세요.');
  try{
    const sizes=JSON.parse(storage()?.getItem(catalogKey(who))||'null');
-   if(sizes&&earlySubjects.every(id=>sizes[id]===Object.keys(index(who,'early',id)).length))return;
+   if(sizes&&Object.entries(indexSizes(who)).every(([scope,n])=>sizes[scope]===n))return;
  }catch{}
  rebuild(who,await readLocal(who));
 }
 // An explicit user action in the parent view is the only caller. A single
 // add-only transaction leaves existing rows untouched, even across tabs.
-export async function addArchive(who,rows){
+export async function addArchive(who,rows){return (await addArchiveRows(who,rows)).length}
+export async function addArchiveRows(who,rows){
  if(!['tae','se'].includes(who)||!Array.isArray(rows)||rows.some(r=>r.who!==who))throw Error('아이를 확인해 주세요.');
- if(!rows.length)return 0;
+ if(!rows.length)return [];
  const db=await dataBase();
  if(!db)throw Error('이 기기에서 기록 보관함을 열 수 없어요.');
  const queued=new Set(pending().map(r=>r.id));
- let count=0;
+ const added=[];
  try{storage()?.removeItem(catalogKey(who))}catch{}
  await new Promise((resolve,reject)=>{
   const tx=db.transaction('actions','readwrite'),store=tx.objectStore('actions');
@@ -208,11 +267,11 @@ export async function addArchive(who,rows){
     if(queued.has(row.id)||checked.has(row.id))continue;
     checked.add(row.id);
     const read=store.getKey(row.id);
-    read.onsuccess=()=>{if(read.result===undefined){store.add(row);count++}};
+    read.onsuccess=()=>{if(read.result===undefined){store.add(row);added.push(row)}};
    }
   }catch{tx.abort()}
  });
- return count;
+ return added;
 }
 export async function readAll(who){
  if(!['tae','se'].includes(who))throw Error('아이를 선택해 주세요.');
@@ -224,7 +283,10 @@ export async function readAll(who){
    school=await readSchool(who);
  }catch{note('기존 배움터 기록 일부를 읽지 못했어요.')}
  const originals=new Set(school.map(r=>r.id));
- const rows=local.filter(r=>r.source!=='school'||!originals.has(r.id));
+ const rows=local.filter(r=>r.source!=='school'||!originals.has(r.id)).map(r=>{
+  const activity=activityKind(r);
+  return activity?{...r,activity,attempt:null}:r;
+ });
  // Two devices may have marked the same item independent. Retain both
  // original logs, but count only the first eligible exposure per scale.
  const seen=new Set();
