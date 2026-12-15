@@ -1,5 +1,6 @@
 import {VERSION,estimate,probability,rank} from './route-irt.js?v=60';
 import {observeStudy} from './study.js?v=60';
+import {observeWin,starDelta} from './trace-stars.js';
 
 // Device-local append-only trace. This database has no sync or analytics client.
 // Write each action to a journal before yielding control; archive transactions
@@ -63,8 +64,8 @@ function index(who,source,subject){
  return {};
 }
 function setIndex(k,d){
- try{const s=storage();if(!s)throw Error();s.setItem(k,JSON.stringify(d));fallback.delete(k)}
- catch{fallback.set(k,d);note('기록 저장 공간이 부족해요. 내역을 내려받아 두세요.')}
+ try{const s=storage();if(!s)throw Error();s.setItem(k,JSON.stringify(d));fallback.delete(k);return true}
+ catch{fallback.set(k,d);note('기록 저장 공간이 부족해요. 내역을 내려받아 두세요.');return false}
 }
 function model(items){
  return estimate(Object.values(items).filter(x=>x?.first).map(x=>x.first));
@@ -132,13 +133,14 @@ export function artworkField(r){
  return null;
 }
 function updateIndex(items,r){
- if(activityKind(r))return;
+ if(r.reference||activityKind(r))return;
  const previous=Object.hasOwn(items,r.itemId)?items[r.itemId]:null;
  const entry=previous?{...previous}:{answers:0,hints:0};
  if(r.event==='hint')entry.hints++;
  else{entry.answers++;entry.lastCorrect=r.correct}
  if(r.independent&&!entry.first)entry.first={correct:r.correct,b:r.b,c:r.c,at:r.at};
  observeStudy(entry,r);
+ observeWin(entry,r);
  entry.at=r.at;items[r.itemId]=entry;
 }
 export function recordTrace(input){
@@ -147,12 +149,13 @@ export function recordTrace(input){
  const at=Date.now(),shownAt=Number.isFinite(input.shownAt)?Math.min(input.shownAt,at):null;
  const table=index(who,source,subject),prior=table[itemId],before=model(table);
  const b=Number.isFinite(input.b)?input.b:null,c=Number.isFinite(input.c)?input.c:0;
- const practice=!!input.practice||source==='practice',assisted=!!input.assisted||event!=='answer';
+ const practice=!!input.practice||source==='practice'||input.mode==='practice',assisted=!!input.assisted||event!=='answer';
  const correct=event==='hint'?null:typeof input.correct==='boolean'?input.correct:null;
- const independent=event==='answer'&&!practice&&!assisted&&!prior&&correct!==null&&probability(0,{b,c})!=null;
+ const independent=event==='answer'&&!input.reference&&!practice&&!assisted&&!prior&&correct!==null&&probability(0,{b,c})!=null;
  const row={
   v:1,id:sessionId(),who,source,subject,skill:text(skill),itemId,session:text(input.session),
   event,correct,practice,independent,assisted,at,shownAt,ms:shownAt===null?null:Math.max(0,at-shownAt),
+  ...(input.reference?{reference:true}:{}),
   prompt:text(input.prompt),response:text(input.response),solution:text(input.solution),
   attempt:(prior?.answers||0)+(event==='hint'?0:1),b,c,
   model:VERSION,thetaBefore:practice?null:before.theta,
@@ -193,12 +196,13 @@ export function recordTrace(input){
  }catch{
   saved=false;ram.set(row.id,row);note('저장이 제한되어 기록이 사라질 수 있어요.');
  }
- if(!activity&&source!=='season'){
-  setIndex(key(who,source,subject),table);
-  if(source==='early'||source==='festival')markSize(who,source,subject,table);
+ let earned=0;
+ if(!activity&&!row.reference&&source!=='season'){
+  if(setIndex(key(who,source,subject),table))earned=starDelta(row,prior,table[itemId]);
+  if(source==='early'||source==='festival'||source==='post')markSize(who,source,subject,table);
  }
  void archive(row);
- return {...row,saved};
+ return {...row,saved,earned};
 }
 async function readLocal(who){
  const rows=new Map(),add=r=>{if(r?.who===who&&r.id)rows.set(r.id,r)};
@@ -216,17 +220,19 @@ async function readLocal(who){
  for(const row of buffer)void archive(row);
  return [...rows.values()];
 }
-const catalogKey=who=>'mv-trace-index-v2:'+who;
+// Rebuild once from the journal so pre-wardrobe guided successes count too.
+const catalogKey=who=>'mv-trace-index-v3:'+who;
 const earlySubjects=['math','korean','life','english','hanja'];
 // Preserve the original early keys for browsers with a cached v60 bundle.
 function indexSizes(who){
  const sizes={};
  for(const subject of earlySubjects)sizes[subject]=Object.keys(index(who,'early',subject)).length;
  for(const subject of festivalSubjects)sizes['festival:'+subject]=Object.keys(index(who,'festival',subject)).length;
+ for(const subject of ['math','korean'])sizes['post:'+subject]=Object.keys(index(who,'post',subject)).length;
  return sizes;
 }
 function markSize(who,source,subject,table){
- const scope=source==='festival'?'festival:'+subject:subject;
+ const scope=source==='early'?subject:source+':'+subject;
  try{
   const s=storage(),info=JSON.parse(s.getItem(catalogKey(who)));
   if(info&&typeof info==='object'&&info[scope]!==Object.keys(table).length){

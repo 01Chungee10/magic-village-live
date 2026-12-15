@@ -10,18 +10,20 @@
   <link rel="icon" href="./assets/star.svg">
   <link rel="preload" href="./assets/twilight.webp" as="image">
   <link rel="preload" href="../assets/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./closet.css?v=64">
+  <link rel="stylesheet" href="./closet.css?v=67">
   <link rel="stylesheet" href="./walk.css?v=55">
+  <script type="importmap">{"imports":{"../early/path.js?v=65":"../early/path.js?v=67","../platform/trace.js?v=60":"../platform/trace.js?v=67","./sprites.js":"./sprites.js?v=67","./platform.js":"./platform.js?v=67","./gifts.js":"./gifts.js?v=67","../platform/rewards.js":"../platform/rewards.js?v=67","../platform/reward-catalog.js":"../platform/reward-catalog.js?v=67"}}</script>
 </head>
 <body>
   <main id="closet">
     <canvas data-pc="closet" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1"></canvas>
     <nav class="bar" aria-label="옷장 메뉴">
       <a class="gem" id="home" href="../village/"><i data-icon="prev"></i>마을</a>
+      <h1>별과 달의 옷장</h1>
       <button class="gem" id="pair" aria-haspopup="dialog"><i data-icon="pair"></i>둘이 보기</button>
     </nav>
+    <section id="dressing" aria-label="내 모습">
     <header class="intro">
-      <h1><i data-icon="glint"></i>별과 달의 옷장<i data-icon="glint"></i></h1>
       <div class="people" role="group" aria-label="누구의 옷장인가요?">
         <button data-who="tae" aria-pressed="true"><i data-icon="star"></i>태희</button>
         <button data-who="se" aria-pressed="false"><i data-icon="moon"></i>세희</button>
@@ -29,6 +31,7 @@
     </header>
     <section id="stage" aria-label="마음에 드는 모습을 골라 보세요" aria-busy="true">
       <div id="spot"><canvas width="224" height="262" aria-hidden="true"></canvas></div>
+      <span id="preview-tag" hidden>미리 보기</span>
       <div class="looks" role="group" aria-label="세 가지 모습">
         <button class="look" data-look="0"><canvas width="224" height="262" aria-hidden="true"></canvas><span></span></button>
         <button class="look" data-look="1"><canvas width="224" height="262" aria-hidden="true"></canvas><span></span></button>
@@ -44,19 +47,51 @@
       </div>
       <div class="actions">
         <button class="gem path" id="walk" aria-haspopup="dialog"><i data-icon="flower"></i>정원 산책</button>
-        <button class="gem gold" id="save"><i data-icon="heart"></i><span>이 모습 고르기</span></button>
+        <button class="gem gold" id="save" aria-label="기본 모습 저장"><i data-icon="heart"></i><span>모습 저장</span></button>
       </div>
       <p id="status" role="status" aria-live="polite"></p>
     </footer>
     <div class="sr" id="description" role="status"></div>
+    </section>
+    <section id="shop" aria-label="별 상점">
+      <header class="shop-head">
+        <div role="group" aria-label="상점 보기" id="views">
+          <button id="browse" aria-pressed="true">별 상점</button>
+          <button id="owned" aria-pressed="false">내 물건</button>
+        </div>
+        <button id="balance" aria-haspopup="dialog"><i data-icon="star"></i><span id="stars">…</span><span>별 모으기</span></button>
+      </header>
+      <nav id="categories" aria-label="물건 종류"></nav>
+      <div id="goods" role="group" aria-label="물건 고르기" tabindex="0"></div>
+      <div id="counter">
+        <div aria-live="polite"><h2 id="product">물건을 골라 봐!</h2><p id="receipt">누르면 내 모습을 미리 볼 수 있어.</p></div>
+        <button class="gem gold" id="buy" hidden></button>
+        <button class="gem" id="learn" aria-haspopup="dialog">문제 풀기</button>
+      </div>
+    </section>
   </main>
+  <dialog id="study" aria-labelledby="study-title">
+    <form method="dialog"><button class="gem" aria-label="닫기">×</button></form>
+    <h2 id="study-title">별 모으기</h2>
+    <div class="target"><canvas width="32" height="32" aria-hidden="true"></canvas>
+      <div><b id="target-name"></b><p id="target-text"></p><progress id="goal"></progress></div>
+    </div>
+    <p id="guidance"></p>
+    <div id="subjects" role="group" aria-label="과목 고르기"></div>
+    <a id="practice" class="gem gold">맞춤 문제 풀기</a>
+    <details><summary>별은 어떻게 모을까?</summary>
+      <p>학년별 문제에서 답을 찾으면 별을 받아. 힌트를 보거나 다시 풀어 맞히면 4개, 혼자 맞히면 6개야. 응용과 복습 문제를 혼자 맞히면 10개야.</p>
+      <p>같은 문제에서는 가장 잘했을 때의 별만 남아. 4개를 받은 뒤 혼자 풀어 6개가 되면 2개를 더 받아. 틀려도 별은 줄지 않아.</p>
+      <p>과목별 놀이에서는 처음 맞힌 문제마다 10개를 받아. 문제 모음에서 해 보는 연습은 별을 세지 않아.</p>
+    </details>
+  </dialog>
   <dialog id="together" aria-labelledby="pairTitle">
     <button class="gem" id="close"><i data-icon="prev"></i>돌아가기</button>
     <h2 id="pairTitle">우리 둘이 나란히</h2>
     <div id="twins"></div>
     <p>이 기기에서 고른 모습이에요.</p>
   </dialog>
-  <script type="module" src="./closet.js?v=57"></script>
+  <script type="module" src="./closet.js?v=67"></script>
   <script type="module" src="./ambient.js?v=57"></script>
 <script type="module" src="../platform/music.js?v=66"></script>
 </body>

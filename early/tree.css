@@ -55,7 +55,10 @@ b,strong{font-weight:400}
 .seed[data-l="1"]{background:#ffe4b8;border-color:#dfa95a;box-shadow:inset 0 -3px #f3c785}
 .seed[data-l="2"],.seed[data-l="3"]{background:#ccf3d9;border-color:#6da586;box-shadow:inset 0 -3px #99cbaf}
 .seed .px{width:23px;height:23px}.seed small{font-size:14px;color:#54435a;grid-column:1/-1;text-align:center}
-.endlinks{margin-top:19px;justify-content:center}
+.endlinks{margin-top:19px;justify-content:center;flex-wrap:wrap}
+.endlinks a.shop-link{color:var(--gold);border-color:#e7b866}
+.shop-link .px{width:21px;height:21px}
+.feedback .earned{display:inline-block;white-space:nowrap;margin-left:.5em;padding:0 .45em;border-radius:5px;background:#ffdf83;color:#653821;font-size:.9em}
 .section-title{padding:8px 0 20px}
 .section-title p{color:var(--muted);font-size:16px;margin-top:6px}
 .section-title a{flex:none}

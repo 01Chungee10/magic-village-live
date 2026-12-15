@@ -1,4 +1,4 @@
-import {KMA_PAPERS} from './kma-paper-index-v49.js';
+import {traceWins,traceStars as countTraceStars,validateWins,mergeWins} from './trace-stars.js';
 import * as Progress from './progress.js';
 
 /** Rewards never rewrite learning stars. The separate ledger keeps two siblings
@@ -9,7 +9,7 @@ import {REWARD_ITEMS,OUTFIT_SLOTS} from './reward-catalog.js';
 const BY_ID=new Map(REWARD_ITEMS.map(item=>[item.id,item]));
 const LEARNERS=['tae','se'],KINDS=['hint','retry','session','reflection'];
 const MAX_ENTRIES=50000,MAX_RECEIPTS=3000;
-const profile=()=>({events:{},purchases:{},equipped:null,outfit:{}});
+const profile=()=>({wins:{},events:{},purchases:{},equipped:null,outfit:{}});
 const blank=()=>({version:1,profiles:{tae:profile(),se:profile()}});
 let memory=blank(),dirty=false,storageOK=true,writeFailed=false,configuredCatalog=null;
 const copy=value=>JSON.parse(JSON.stringify(value));
@@ -25,7 +25,8 @@ function validate(raw){
  keys(raw,['version','profiles']);if(raw.version!==1)fail();keys(raw.profiles,LEARNERS);
  const next=blank();
  for(const who of LEARNERS){
-  const src=raw.profiles[who];keys(src,['events','purchases','equipped','outfit']);const dest=next.profiles[who];
+  const src=raw.profiles[who];keys(src,['wins','events','purchases','equipped','outfit']);const dest=next.profiles[who];
+  if(src.wins!==undefined)dest.wins=validateWins(src.wins);
   for(const [id,event] of boundedMap(src.events,MAX_ENTRIES)){
    keys(event,['id','kind','gameId','questionId','roundId','at']);
    if(!validId(id)||event.id!==id||!KINDS.includes(event.kind)||!validId(event.gameId)||!validTime(event.at))fail();
@@ -77,6 +78,7 @@ function mergeStates(current,incoming){
  const merged=copy(current);
  for(const who of LEARNERS){
   const dest=merged.profiles[who],src=incoming.profiles[who];
+  dest.wins=mergeWins(dest.wins,src.wins);
   for(const [id,event] of Object.entries(src.events)){
    const old=Object.hasOwn(dest.events,id)?dest.events[id]:undefined;
    if(old&&(old.kind!==event.kind||old.gameId!==event.gameId||old.questionId!==event.questionId||old.roundId!==event.roundId))throw new Error('같은 노력 기록의 내용이 달라요.');
@@ -96,11 +98,23 @@ function mergeStates(current,incoming){
  }
  return validate(merged);
 }
-function assertFunding(state){
+// Scores from earlier versions include effort and incorrect attempts. Keep
+// those records for feedback, but only a solved item funds a purchase.
+const spentBy=p=>Object.values(p.purchases).reduce((sum,r)=>sum+r.cost,0);
+function earnings(results,who,p){
+ const learningStars=results.mastered*10;
+ const traceStars=countTraceStars(who,p.wins);
+ return {learningStars,traceStars,lifetime:learningStars+traceStars};
+}
+function assertFunding(state,previous){
  if(!configuredCatalog)throw new Error('놀이 목록을 먼저 불러 주세요.');
  for(const who of LEARNERS){
-  const p=state.profiles[who],spent=Object.values(p.purchases).reduce((sum,r)=>sum+r.cost,0),earned=Progress.summary(configuredCatalog,who).stars+effortTotal(p)+bebsuChallengeStars(configuredCatalog,who);
-  if(spent>earned)throw new Error('이 보상에 연결된 학습 기록을 먼저 가져와 주세요.');
+  const p=state.profiles[who],spent=spentBy(p);
+  // Existing receipts survive a rule change. Never block one child's
+  // transaction for a sibling's legacy purchases, or increase an overdraft.
+  if(spent<=spentBy(previous.profiles[who]))continue;
+  const {lifetime}=earnings(Progress.summary(configuredCatalog,who),who,p);
+  if(spent>lifetime)throw new Error('이 보상에 연결된 학습 기록을 먼저 가져와 주세요.');
  }
 }
 function save(state,{spending=false}={}){
@@ -109,7 +123,11 @@ function save(state,{spending=false}={}){
  if(spending){
   let persisted,candidate;
   try{persisted=globalThis.localStorage.getItem(REWARDS_KEY);}catch{storageOK=false;return {ok:false,reason:'storage-unavailable'};}
-  try{candidate=persisted===null?validate(state):mergeStates(validate(JSON.parse(persisted)),state);assertFunding(candidate);}
+  try{
+   const previous=persisted===null?blank():validate(JSON.parse(persisted));
+   candidate=mergeStates(previous,state);
+   assertFunding(candidate,previous);
+  }
   catch{return {ok:false,reason:'balance-changed'};}
   try{globalThis.localStorage.setItem(REWARDS_KEY,JSON.stringify(candidate));}catch{writeFailed=true;storageOK=false;return {ok:false,reason:'storage-unavailable'};}
   memory=candidate;dirty=false;writeFailed=false;storageOK=true;return {ok:true};
@@ -125,76 +143,6 @@ function save(state,{spending=false}={}){
 }
 function configure(catalog){if(!Array.isArray(catalog))throw new Error('놀이 목록을 확인해 주세요.');configuredCatalog=catalog;return catalog;}
 const quizEntry=(catalog,id)=>catalog.find(game=>game.id===id&&game.status==='published'&&game.kind==='quiz');
-const BEBSU_CHALLENGE_BONUS={tae:160,se:60};
-const isBebsuOriginal=id=>/^bebsu-(?:g[1-6]|m[1-3])-original$/.test(id);
-function validBebsuCompletion(round,entry){
- const paper=KMA_PAPERS[entry.id]?.[round.paperId];
- // Before v49 the bonus accepted ANY 25 items from this grade, even when the
- // paper ID referred to a different exam. Verify exact SOURCE PAPER identity.
- // Keep set equivalence for valid legacy rounds that presented the same 25 items
- // in a different order; do not retroactively revoke verified earnings.
- return Boolean(paper&&Array.isArray(round.questionIds)&&round.questionIds.length===25&&
-  paper.length===25&&new Set(round.questionIds).size===25&&
-  paper.every(id=>round.questionIds.includes(id)));
-}
-export function bebsuChallengeStars(catalog,who=Progress.learner()){
- whoId(who);
- let completedPapers=0;
- for(const entry of catalog.filter(e=>e.kind==='quiz'&&e.status==='published'&&isBebsuOriginal(e.id))){
-  const seen=new Set();
-  for(const round of Progress.gameProgress(entry.id,who).completedRounds||[]){
-   if(!validBebsuCompletion(round,entry)||seen.has(round.paperId))continue;
-   seen.add(round.paperId);completedPapers++;
-  }
- }
- return completedPapers*BEBSU_CHALLENGE_BONUS[who];
-}
-const MAGIC_PRACTICE_BONUS={tae:80,se:35};
-const isMagicPractice=id=>/^magic-(?:g[1-6]|m[1-3])-challenge$/.test(id);
-function validPracticeCompletion(round,entry){
- const paper=entry.papers?.find(p=>p.paperId===round.paperId);
- return Boolean(paper&&Array.isArray(round.questionIds)&&round.questionIds.length===25&&
-  paper.questionIds.length===25&&paper.questionIds.every((id,i)=>round.questionIds[i]===id));
-}
-export function magicPracticeStars(catalog,who=Progress.learner()){
- whoId(who);
- let count=0;
- for(const entry of catalog.filter(e=>e.kind==='quiz'&&e.status==='published'&&isMagicPractice(e.id))){
-  const seen=new Set();
-  for(const round of Progress.gameProgress(entry.id,who).completedRounds||[]){
-   if(!validPracticeCompletion(round,entry)||seen.has(round.paperId))continue;
-   seen.add(round.paperId);count++;
-  }
- }
- return count*MAGIC_PRACTICE_BONUS[who];
-}
-// First verified paper completion is awarded only once per child.
-// KMA source and self-authored practice have independent bonuses, but one
-// authoritative wallet for NEW rounds played in the unified village.
-export function challengeRoundBonus(catalog,who,gameId,roundId){
- whoId(who);const entry=quizEntry(catalog,gameId);
- if(!entry||(!isBebsuOriginal(gameId)&&!isMagicPractice(gameId)))return 0;
- const rounds=Progress.gameProgress(gameId,who).completedRounds||[];
- const round=rounds.find(r=>r.id===roundId);
- const verified=isMagicPractice(gameId)?validPracticeCompletion:validBebsuCompletion;
- if(!round||!verified(round,entry))return 0;
- const first=rounds.filter(r=>r.paperId===round.paperId&&verified(r,entry))
-  .sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))[0];
- return first?.id===roundId?(isMagicPractice(gameId)?MAGIC_PRACTICE_BONUS[who]:BEBSU_CHALLENGE_BONUS[who]):0;
-}
-function effortTotal(p){
- const questionCounts=new Map(),rounds=new Set(),dates=new Set();let total=0;
- for(const event of Object.values(p.events).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))){
-  if(['hint','retry'].includes(event.kind)){
-   const key=`${event.gameId}/${event.questionId}`,count=questionCounts.get(key)||0;
-   if(count<2){total++;questionCounts.set(key,count+1);}
-  }else{
-   const key=`${event.gameId}/${event.roundId}`,date=day(event.at);
-   if(!rounds.has(key)&&!dates.has(date)){total+=3;rounds.add(key);dates.add(date);}
-  }
- }
- return total;
-}
 function evidence(catalog,who,p){
  const results=Progress.summary(catalog,who),subjects=new Set(),correctDates=new Set(),retryTimes=new Map();let completed=0,retry=false;
  for(const event of Object.values(p.events))if(event.kind==='retry'){const key=`${event.gameId}/${event.questionId}`;retryTimes.set(key,Math.max(retryTimes.get(key)||0,event.at));}
@@ -237,8 +185,9 @@ export function syncRewards(catalog,who=Progress.learner()){
  return wallet(catalog,who);
 }
 export function wallet(catalog,who=Progress.learner()){
- configure(catalog);whoId(who);const p=load().profiles[who],ev=evidence(catalog,who,p),effortStars=effortTotal(p);
- const learningStars=ev.results.stars,challengeStars=bebsuChallengeStars(catalog,who)+magicPracticeStars(catalog,who),lifetime=learningStars+effortStars+challengeStars,purchases=Object.values(p.purchases).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)),spent=purchases.reduce((total,receipt)=>total+receipt.cost,0),available=Math.max(0,lifetime-spent);
+ configure(catalog);whoId(who);const p=load().profiles[who],ev=evidence(catalog,who,p);
+ const {learningStars,traceStars,lifetime}=earnings(ev.results,who,p);
+ const purchases=Object.values(p.purchases).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)),spent=spentBy(p),available=Math.max(0,lifetime-spent);
  const badges=[
   {id:'first-round',title:'첫 모험 완주',emoji:'🌱',description:'놀이 한 판을 끝까지 해냈어요.',unlocked:ev.completed>=1,progress:Math.min(1,ev.completed),target:1},
   {id:'three-subjects',title:'세 가지 탐험가',emoji:'🧭',description:'수학·국어·영어를 골고루 만났어요.',unlocked:ev.subjects>=3,progress:ev.subjects,target:3},
@@ -253,7 +202,7 @@ export function wallet(catalog,who=Progress.learner()){
   return {...item,owned,equipped:(item.category==='light'?p.equipped?.id:p.outfit[item.category]?.id)===item.id,pending:pending?copy(pending):null,canPurchase:!owned&&!pending&&available>=item.cost};
  });
  const look=Object.fromEntries(['light',...OUTFIT_SLOTS].map(slot=>[slot,BY_ID.get(slot==='light'?p.equipped?.id:p.outfit[slot]?.id)||null]));
- return {look,who,learningStars,effortStars,challengeStars,lifetime,spent,available,items,equipped:p.equipped?.id||null,badges,milestones,nextMilestone:milestones.find(mark=>!mark.unlocked)||null,purchases:copy(purchases),requests:copy(purchases.filter(receipt=>BY_ID.get(receipt.rewardId).kind==='family')),storageAvailable:storageOK};
+ return {look,who,learningStars,traceStars,effortStars:0,challengeStars:0,lifetime,spent,available,items,equipped:p.equipped?.id||null,badges,milestones,nextMilestone:milestones.find(mark=>!mark.unlocked)||null,purchases:copy(purchases),requests:copy(purchases.filter(receipt=>BY_ID.get(receipt.rewardId).kind==='family')),storageAvailable:storageOK};
 }
 export function recordEffort({who=Progress.learner(),eventId,kind,gameId,questionId,roundId,at=Date.now()}={}){
  whoId(who);if(!configuredCatalog)throw new Error('놀이 목록을 먼저 불러 주세요.');
@@ -268,8 +217,7 @@ export function recordEffort({who=Progress.learner(),eventId,kind,gameId,questio
   if(!hasQuestionEvidence(game,questionId))throw new Error('지금 풀고 있거나 풀어 본 문제에서 도움을 받아 주세요.');
   if(kind==='retry'&&!Object.hasOwn(game.records,questionId))throw new Error('먼저 풀어 본 문제를 다시 연습해 주세요.');
   const count=Object.values(p.events).filter(e=>e.gameId===gameId&&e.questionId===questionId).length;
-  // Two hint credits cannot erase later successful practice. Keep one capped
-  // retry as badge evidence, while effortTotal still awards at most two stars.
+  // Keep at most one extra retry as badge evidence after two hints.
   if(count>=2&&(kind!=='retry'||Object.values(p.events).some(e=>e.kind==='retry'&&e.gameId===gameId&&e.questionId===questionId)))return {added:false,earned:0,reason:'question-cap'};
   event={id:eventId,kind,gameId,questionId,at};
  }else{
@@ -280,18 +228,22 @@ export function recordEffort({who=Progress.learner(),eventId,kind,gameId,questio
   if(Object.values(p.events).some(e=>['session','reflection'].includes(e.kind)&&((e.gameId===gameId&&e.roundId===round.id)||day(e.at)===day(round.at))))return {added:false,earned:0,reason:'daily-cap'};
  }
  if(Object.keys(p.events).length>=MAX_ENTRIES)return {added:false,earned:0,reason:'ledger-full'};
- const before=effortTotal(p);p.events[eventId]=event;const earned=effortTotal(p)-before;save(state);
- return {added:true,earned,reason:earned?'earned':['hint','retry'].includes(kind)?'question-cap':'daily-cap'};
+ p.events[eventId]=event;save(state);
+ return {added:true,earned:0,reason:'recorded'};
 }
 export function purchaseReward(id,catalog,who=Progress.learner()){
  configure(catalog);whoId(who);const item=BY_ID.get(id);if(!item)throw new Error('별로 고를 선물을 확인해 주세요.');
- syncRewards(catalog,who);const balance=wallet(catalog,who),state=copy(load()),p=state.profiles[who];
+ const balance=wallet(catalog,who),state=copy(load()),p=state.profiles[who];
+ // After a quota error retry the durable write. save() re-reads and
+ // validates the entire ledger before any new receipt becomes visible.
+ if((!storageOK&&!writeFailed)||!Progress.storageAvailable)return {ok:false,reason:'storage-unavailable',wallet:balance};
  const existing=item.kind==='cosmetic'?p.purchases[`cosmetic-${id}`]:Object.values(p.purchases).find(receipt=>receipt.rewardId===id&&receipt.completedAt===undefined);
  if(existing)return {ok:true,duplicate:true,purchase:copy(existing),wallet:balance};
  if(balance.available<item.cost)return {ok:false,reason:'insufficient-stars',wallet:balance};
  if(Object.keys(p.purchases).length>=MAX_RECEIPTS)return {ok:false,reason:'ledger-full',wallet:balance};
  const number=Object.values(p.purchases).filter(receipt=>receipt.rewardId===id).length+1;
  const receipt={id:item.kind==='cosmetic'?`cosmetic-${id}`:`request-${id}-${number}`,rewardId:id,cost:item.cost,at:Date.now()};
+ p.wins=mergeWins(p.wins,traceWins(who));
  p.purchases[receipt.id]=receipt;if(item.kind==='cosmetic')wear(p,item,receipt.at);
  const saved=save(state,{spending:true});
  if(!saved.ok)return {...saved,wallet:wallet(catalog,who)};
@@ -322,7 +274,14 @@ export function completeFamilyReward(requestId,who=Progress.learner()){
  if(receipt.completedAt!==undefined)return copy(receipt);
  receipt.completedAt=Math.max(Date.now(),receipt.at);save(state);return copy(receipt);
 }
-export function exportRewards(){return {format:'sparkle-rewards-backup',version:1,state:copy(load())};}
+export function exportRewards(){
+ const state=copy(load());
+ for(const who of LEARNERS){
+  const p=state.profiles[who];
+  p.wins=mergeWins(p.wins,traceWins(who));
+ }
+ return {format:'sparkle-rewards-backup',version:1,state};
+}
 export function importRewards(raw){
  keys(raw,['format','version','state']);if(raw.format!=='sparkle-rewards-backup'||raw.version!==1)fail();
  if(!configuredCatalog)throw new Error('놀이 목록을 먼저 불러 주세요.');
@@ -347,7 +306,7 @@ export function importRewards(raw){
   // may contain older rewards, but never more unique rounds than were played.
   for(const [gameId,ids] of roundsByGame)if(ids.size>Progress.gameProgress(gameId,who).finishedRounds)throw new Error('완료한 학습 회차보다 노력 기록이 많아요.');
  }
- assertFunding(merged);
+ assertFunding(merged,current);
  const saved=save(merged,{spending:true});
  if(!saved.ok)throw new Error(saved.reason==='storage-unavailable'?'보상 기록을 저장할 수 없어요. 저장 공간을 확인해 주세요.':'보상 기록이 바뀌었어요. 다시 확인해 주세요.');
  return exportRewards();

@@ -1,3 +1,5 @@
+import {drawWear} from './wear-art.js';
+import {drawTreats} from './treat-art.js';
 // Source rectangles in the original six-pose sheets. Origins are anchored
 // between the boots, not to the bounding box of long hair or wings.
 export const looks = {
@@ -31,7 +33,7 @@ export function sheets(who){
   return cache.get(who);
 }
 export const frame={front:0,stride:1,back:2,wave:3,right:4,left:4,jump:5};
-export function stamp(c,images,who,variant,x,y,height,pose,mirror=false) {
+export function stamp(c,images,who,variant,x,y,height,pose,mirror=false,outfit=null) {
   const col=pose%3, [top,end]=rows[variant];
   const scale=height/208, left=edges[col], w=edges[col+1]-left;
   const origin=anchors[who][variant][pose],foot=bottom[who][variant][pose];
@@ -43,17 +45,22 @@ export function stamp(c,images,who,variant,x,y,height,pose,mirror=false) {
   c.drawImage(images[Number(pose>=3)],left,top,w,end-top,
     Math.round((left-origin)*scale),Math.round((top-foot)*scale),
     Math.round(w*scale),Math.round((end-top)*scale));
+  if(outfit){
+    c.scale(scale,scale);
+    drawWear(c,who,variant,pose,outfit,{image:images[Number(pose>=3)],sx:left,sy:top,w,h:end-top,origin,foot});
+    drawTreats(c,who,variant,pose,outfit);
+  }
   c.restore();
 }
 
 // Walking uses separate contact and passing poses. At garden scale a
 // two-pixel alternating boot and a moving heel read even in vertical travel.
-export function walker(images,who,variant){
+export function walker(images,who,variant,outfit=null){
   return function draw(c,x,y,h,dir,moving,time,celebrate=Infinity) {
     if(!moving&&celebrate<880){
       const hop=celebrate<460;
       const lift=hop?Math.round(Math.max(0,1-((celebrate-230)/230)**2)*6):0;
-      stamp(c,images,who,variant,x,y-lift,h,hop?frame.jump:frame.wave);
+      stamp(c,images,who,variant,x,y-lift,h,hop?frame.jump:frame.wave,false,outfit);
       return;
     }
     const side=dir==='left'||dir==='right';
@@ -61,7 +68,7 @@ export function walker(images,who,variant){
     const contact=moving&&phase%2===1;
     const pose=side&&contact?frame.stride:frame[dir]??0;
     const lift=contact?0:moving?1:0;
-    stamp(c,images,who,variant,x,y-lift,h,pose,dir==='left');
+    stamp(c,images,who,variant,x,y-lift,h,pose,dir==='left',outfit);
     if(moving&&!side&&contact){
       const offset=phase===1?-1:1;
       const left=Math.round(x+h*.06*offset-1.5),sole=Math.round(y);

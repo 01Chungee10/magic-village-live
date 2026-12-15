@@ -85,7 +85,8 @@ function map(){
  ${due.length?`<h3>다시 만날 때가 됐어요</h3>${badges(due)}`:''}
  <p>핵심과 적용을 첫 시도에 혼자 풀면 새싹이 납니다. 다음 날 다른 문제로 확인해 꽃을 피우고, 이후 3일, 7일 간격으로 다시 만납니다. 도움이 필요하면 디딤돌로 돌아갑니다.</p>
  <p>유치·초1·초2는 풀 수 있는 추천 단계입니다. 초3 이후는 연계 예시로, 고교 선택과목은 관심에 따라 갈라집니다. 초1~2의 학년 배치는 학년군 안에서 정한 활동 순서입니다. 영어와 한자는 선택 놀이입니다.</p>
- <p>모든 제출과 힌트를 이 브라우저에 아이별로 기록합니다. 맞춤 모험에서 처음에 틀리거나 도움을 받았다면 다음 날 다른 문제로 다시 확인합니다. 새싹은 가지별로 완주하면 얻습니다. 배움터의 별과 성적에는 영향을 주지 않습니다.</p></div>
+ <p>모든 제출과 힌트를 이 브라우저에 아이별로 기록합니다. 맞춤 모험에서 처음에 틀리거나 도움을 받았다면 다음 날 다른 문제로 다시 확인합니다. 새싹은 가지별로 완주하면 얻습니다.</p>
+ <p><b>옷장에서 쓰는 별</b> · 힌트를 보거나 다시 풀어 맞히면 별 4개를 받습니다. 혼자 맞히면 기본 문제는 6개, 적용·복습·도전 문제는 10개를 받습니다. 별 4개를 받은 기본 문제를 나중에 혼자 맞히면 2개를 더 받습니다. 문제 모음의 연습에는 별이 없습니다.</p></div>
  ${tabs()}${treeDiagram(s,state.grade,status,level)}
  ${subjects.map(subject=>`<section class="mapblock ${s===subject?'chosen':''}"><h2>${subject.name} · ${subject.paths.length}가지 <small class="print-info">마법마을 &nbsp; / &nbsp; ${sizeOf(subject)}문제</small></h2>
  <div class="mapgrid">${subject.paths.map((p,index)=>`${index===6?'<h2 class="print-part">수학 · 도형과 측정, 규칙, 자료</h2>':''}<article class="sheet"><h3>${p.title} <small>${groups[p.id]||subject.name}</small></h3>${ladder(p)}</article>`).join('')}</div></section>`).join('')}
@@ -150,7 +151,8 @@ function question(){
  const guide=animal(guideOf(n.p),f?.ok?'glad':f||hintOpen?'think':'ready');
  const extra=q.text?`<div class="passage ${s.id==='en'?'english':''} ${s.id==='hj'?'ideogram':''}" lang="${s.id==='en'?'en':'ko'}">${label(q.text)}</div>`:'';
  const info=q.art||q.text?`<div class="evidence">${extra}${diagram(q,r.marked,!f)}</div>`:'';
- const right=f?`<div class="feedback" role="status"><strong>${f.ok?(f.solo?'찾았어!':'다시 해냈어!'):'같이 살펴보자'}</strong><div class="correct">${esc(answer(q))}</div>${!f.ok?`<small>내가 고른 답 · ${esc(selectedReply(q,r))}</small>`:''}<p>${esc(q.why)}</p></div>`:
+ const bonus=f?.ok&&Number.isInteger(f.earned)&&f.earned>0&&f.earned<=10?`<span class="earned">별 +${f.earned}</span>`:'';
+ const right=f?`<div class="feedback" role="status"><strong>${f.ok?(f.solo?'찾았어!':'다시 해냈어!'):'같이 살펴보자'}</strong>${bonus}<div class="correct">${esc(answer(q))}</div>${!f.ok?`<small>내가 고른 답 · ${esc(selectedReply(q,r))}</small>`:''}<p>${esc(q.why)}</p></div>`:
  `<div class="task">${controls(q,r)}<div class="instruction ${hintOpen?'help':''}" aria-live="polite">${hintOpen?esc(q.hint):r.tries?'다시 생각해 봐. 선택을 바꿀 수 있어.':t==='multi'||t==='order'?command+' · '+r.selected.length+' / '+needOf(q):command}</div></div>`;
  const pos=r.roaming?r.past.length:r.i,total=r.roaming?3:r.queue.length;
  const final=pos+1===total;
@@ -164,6 +166,7 @@ function question(){
  ${!f?`<button data-hint aria-pressed="${hintOpen}">${hintOpen?'힌트 닫기':'힌트'}</button><button data-send class="gold" ${ready(q,r)?'':'disabled'}>확인</button>`:
  `${page==='try'?'<button data-repeat>한 번 더</button>':''}<button data-next class="gold">${page==='try'?'모음으로':final?'마무리':'다음 문제'} ›</button>`}</div></main>`;
 }
+const shopLink=`<a class="shop-link" href="../pixel/?who=${who}#shop">${pic('star','')}옷장</a>`;
 function done(){
  const n=nodes[key],pr=state.progress[key],next=links(key,state);
  if(!pr)return home();
@@ -171,10 +174,10 @@ function done(){
  <section class="celebrate">${animal(guideOf(n.p),'glad')}<div><small>${grades[n.g]} · ${n.title}</small><h2>${['','방법을 하나 더 배웠어!','새싹이 났어!','기억의 꽃이 피었어!'][pr.level]}</h2>
  <p>${pr.total}문제 중 ${pr.independent}문제를 혼자 풀었어.</p></div>${pic(pr.level===3?'flower':'sprout','')}</section>
  ${realLife(key)}
- <div class="notes">${pr.level===1?'디딤돌부터 한 번 더 해 볼 수 있어.':'다른 주제도 풀어 볼까?'} ${pr.due-day()<=0?'오늘 복습할 수 있어.':(pr.due-day())+'일 뒤에 이 가지를 다시 만나자.'}</div>
+ <div class="notes">${pr.level===1?'힌트를 써도 좋아. 디딤돌 문제부터 차근차근 풀어 보자.':'오늘 찾은 방법을 새로운 문제에도 써 볼까?'} ${pr.due-day()<=0?'오늘 복습할 수 있어.':(pr.due-day())+'일 뒤에 이 가지를 다시 만나자.'}</div>
  <h3>${pr.level===1?'도움이 되는 가지':'다음 모험'}</h3>
  <div class="next">${next.map(k=>`<a href="#play/${k}"><small>${grades[nodes[k].g]} · ${nodes[k].p.title}</small><b>${nodes[k].title} ›</b></a>`).join('')}</div>
- <div class="endlinks"><a href="#home">나무로</a><a href="#play/${key}">한 번 더</a><a href="../village/?who=${who}">마을로</a></div></main>`;
+ <div class="endlinks"><a href="#home">나무로</a><a href="#play/${key}">한 번 더</a><a href="../village/?who=${who}">마을로</a>${shopLink}</div></main>`;
 }
 let speaking=false,call=0;
 function hush(){call++;stopNarration();speaking=false;voice.textContent='';voice.classList.remove('bad')}
@@ -212,8 +215,8 @@ function persist(){
 function fitEnd(){
  const {n,misses,solved}=finishFit;
  const resolved=plans(who,state.subject).some(g=>g.resolved&&solved.some(x=>x.key===g.key));
- const summary=misses.length?'도움을 받은 가지는 내일 다른 문제로 만나자.':
-  resolved?'다른 문제도 스스로 해결했어!':'세 문제 모두 혼자 풀었어!';
+ const summary=misses.length?'힌트를 써도 좋아. 내일은 같은 주제의 다른 문제를 풀어 보자.':
+  resolved?'다른 문제도 스스로 해결했어! 다음 주제로 가 볼까?':'세 문제 모두 혼자 풀었어! 새 주제에 도전해 볼까?';
  const stamps=solved.map(x=>{
   const symbol=x.solo?'flower':x.ok?'sprout':'book';
   return `<li>${pic(symbol,'')}<strong>${roles[x.slot]}</strong><span>${x.solo?'혼자 해결':x.ok?'도움받아 해결':'함께 살펴봄'}</span></li>`;
@@ -225,7 +228,7 @@ function fitEnd(){
  ${realLife(misses[0]||key)}
  <h3>${misses.length?'복습할 주제':'다음에 풀 주제'}</h3>
  <div class="next">${(misses.length?[...new Set(misses)]:links(key,state)).map(k=>`<a href="#play/${k}"><small>${grades[nodes[k].g]} · ${nodes[k].p.title}</small><b>${nodes[k].title} ›</b></a>`).join('')}</div>
- <div class="endlinks"><a href="#home">나무로</a><a href="#fit/${state.subject}">맞춤 세 문제</a></div></main>`;
+ <div class="endlinks"><a href="#home">나무로</a><a href="#fit/${state.subject}">맞춤 세 문제</a>${shopLink}</div></main>`;
 }
 function fit(){
  const wrap=$('.quiz');
@@ -299,6 +302,7 @@ function input(a){
      }
      if(advance(r,nodes[key])){
        state.progress[key]=finish(r,state.progress[key]);delete state.runs[key];state.last='';
+       state.completed=key;
        save();go('done/'+key,true);return;
      }
      r.shownAt=Date.now();hintOpen=false;paintQuiz(true);return;
@@ -324,8 +328,9 @@ function input(a){
    if(hintOpen)logEarly(who,key,r,q,'hint',answer(q),'');
  }
  else if(a.send!=null&&ready(q,r)){
-   logEarly(who,key,r,q,r.tries?'retry':'answer',answer(q),selectedReply(q,r));
+   const {earned}=logEarly(who,key,r,q,r.tries?'retry':'answer',answer(q),selectedReply(q,r));
    const result=submit(r,q);
+   if(earned>0&&r.feedback?.ok)r.feedback.earned=earned;
    if(result==='retry')logEarly(who,key,r,q,'hint',answer(q),'','auto');
    hintOpen=result==='retry';paintQuiz(true);return;
  }else return;

@@ -1,10 +1,10 @@
-import {REWARD_ITEMS} from '../platform/reward-catalog.js';
+import {REWARD_ITEMS,OUTFIT_SLOTS} from '../platform/reward-catalog.js';
 import {read} from '../platform/learner.js';
-import {drawCompanion} from './companions.js';
+import {drawPet as drawCompanion} from './treat-art.js';
 
 export const giftKey='sparkle-rewards-v1';
 const catalog=new Map(REWARD_ITEMS.map(g=>[g.id,g]));
-const slots=['mark','friend','title','background','light'];
+const slots=[...OUTFIT_SLOTS,'light'];
 const colors=['#ff6098','#ff9453','#ffc33e','#8cdd55','#33deda','#5eb1ff','#be8aff'];
 const {round,sin,cos,PI}=Math;
 
@@ -15,7 +15,11 @@ export function readGifts(who){
  for(const slot of slots){
   const choice=slot==='light'?profile.equipped:profile.outfit?.[slot];
   const g=catalog.get(choice?.id);
-  if(g?.category===slot&&profile.purchases?.['cosmetic-'+g.id]?.rewardId===g.id)gifts[slot]=g;
+  if(g?.category!==slot)continue;
+  const key='cosmetic-'+g.id,receipt=profile.purchases?.[key];
+  if(receipt?.rewardId!==g.id)continue;
+  if(g.wardrobe&&(receipt.id!==key||receipt.cost!==g.cost||!Number.isSafeInteger(receipt.at)))continue;
+  gifts[slot]=g;
  }
  return gifts;
 }

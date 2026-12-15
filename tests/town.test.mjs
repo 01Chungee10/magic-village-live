@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {layout,trails,names} from '../village/landscape.js';
 import {readGifts,giftKey} from '../pixel/gifts.js';
-import {drawCompanion} from '../pixel/companions.js';
+import {drawPet} from '../pixel/treat-art.js';
 import {REWARD_ITEMS} from '../platform/reward-catalog.js';
 
 test('entrance has exactly two characters and one link to enter',()=>{
@@ -34,11 +34,11 @@ test('every companion and badge has a distinct pixel drawing',()=>{
  for(const g of REWARD_ITEMS.filter(i=>['friend','mark'].includes(i.category))){
   const pixels=[];
   const ctx={save(){},restore(){},fillRect(...rect){pixels.push([this.fillStyle,...rect])}};
-  drawCompanion(ctx,g.id,0,0,0);
+  drawPet(ctx,g.id,0,0,0);
   assert(pixels.length>0,g.id);
   drawings.add(JSON.stringify(pixels));
  }
- assert.equal(drawings.size,16);
+ assert.equal(drawings.size,REWARD_ITEMS.filter(i=>['friend','mark'].includes(i.category)).length);
 });
 
 test('decoration display is per profile, read-only and ignores missing purchases',()=>{

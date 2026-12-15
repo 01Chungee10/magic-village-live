@@ -77,6 +77,7 @@ export function restore(raw,who){
    s.runs[key]=r;
  }
  if(Object.hasOwn(s.runs,raw.last))s.last=raw.last;
+ if(Object.hasOwn(s.progress,raw.completed))s.completed=raw.completed;
  return s;
 }
 export function mix(n,random=Math.random){

@@ -55,7 +55,7 @@ function wardrobe(){
  canvas.dataset.who=who;canvas.dataset.look=variant;
  sheets(who).then(images=>{
    if(turn!==lookRequest)return;
-   actor=walker(images,who,variant);paint();
+   actor=walker(images,who,variant,gifts);paint();
  }).catch(()=>message('캐릭터를 불러오지 못했어. 건물을 눌러 놀 수 있어.'));
  try{lampColor=localStorage.getItem('magic-village-post-lamp-v1:'+who)==='mint'?'mint':'gold'}catch{}
  fx.dataset.tone=lampColor;
@@ -78,7 +78,7 @@ const pages={
   ['이야기 읽고 길 고르기','quest']
  ],
  closet:[
-  ['캐릭터 옷 갈아입기','../pixel/'],
+  ['옷과 소품 고르기','../pixel/'],
   ['모은 별로 선물 사기','shop'],
   ['내 선물과 놀이 기록 보기','../learning.html?view=collection']
  ],
@@ -109,7 +109,7 @@ const pages={
 const guides={
  post:['bunny','편지 분류·선물 배달','도장이 같은 편지를 모으고, 선물을 배달할 길도 찾아보자.'],
  academy:['teacher','과목별 문제·복습','어떤 과목을 해 볼까? 풀던 문제를 이어서 해도 좋아.'],
- closet:['cat','옷 갈아입기·선물','오늘 입을 옷을 고를까? 모은 별로 선물도 살 수 있어.'],
+ closet:['cat','옷 갈아입기·선물','문제를 풀어 모은 별로 옷과 간식, 동물 친구를 골라 봐.'],
  library:['owl','글 읽기·한자·시험지','단서를 읽고 사건을 풀어 보자. 풀던 시험지도 여기 있어.'],
  garden:['squirrel','식물 키우기·길이 재기','꽃에 물을 주거나 리본 길이를 재 볼까?'],
  harbor:['fox','물고기 돌보기·직업','물고기에게 먹이를 주고 바다에 사는 친구들을 만나 보자.']
@@ -192,7 +192,7 @@ async function visit(target){
  busy=true;
  message('문을 열고 있어…',0);
  try{
-  const [api]=await Promise.all([import('./rooms.js?v=66'),stylesReady??=prepareStyles()]);
+  const [api]=await Promise.all([import('./rooms.js?v=67'),stylesReady??=prepareStyles()]);
   await api.openRoom(target);
   hint.classList.add('fade');
  }catch(e){
@@ -202,7 +202,7 @@ async function visit(target){
   busy=false;start();
  }
 }
-window.addEventListener('village-room-close',()=>{held.clear();equip();start()});
+window.addEventListener('village-room-close',()=>{held.clear();wardrobe();start()});
 function stopTravel(){
  route=[];arrival=null;
  for(const b of portals.children)b.removeAttribute('data-near');

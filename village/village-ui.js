@@ -27,7 +27,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     '<section id="village-info" class="vh-card" aria-label="마을 상태">',
     ' <div class="vh-avatar" aria-hidden="true"></div>',
     ' <div class="vh-meta"><h2 id="vh-name">마법마을</h2>',
-    ' <p><span id="vh-area">내 마을</span><span class="vh-old-stars" hidden> · 옛 별 <span id="vh-stars">0</span>개</span></p>',
+    ' <p><span id="vh-area">내 마을</span><span class="vh-old-stars" hidden> · 쓸 수 있는 별 <span id="vh-stars">0</span>개</span></p>',
     ' <div class="vh-resource-hud" aria-label="과목별 모은 배움 재료">',
     '  <span title="수학 수정">💎<b data-hud-resource="math">0</b></span>',
     '  <span title="국어 꽃잎">🌸<b data-hud-resource="korean">0</b></span>',
@@ -120,7 +120,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
   let who = 'tae', zone = 'home', gameId = '', question = null;
   let phase = 'explore', busy = false, lastFocus = null, voiceText = '';
   let requestNumber = 0, pendingRequest = '', sessionRounds = 0;
-  let mostRecentRoundId = '', reinforcementStars = 0;
+  let mostRecentRoundId = '';
   const resourceMeta={math:['💎','수정'],korean:['🌸','꽃잎'],english:['🪶','깃털'],hanja:['🖋️','먹방울']};
   const resourceBalancesByWho={tae:null,se:null};
   let gainedFromAnswer=[];
@@ -698,6 +698,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     ui.title.focus({preventScroll:true});
   }
   function resetBody() {
+    ui.counter.removeAttribute('aria-label');
     ui.dialog.querySelector('dialog.skill-practice[open]')?.close();
     ui.dialog.querySelector('dialog.mv-hints[open]')?.close();
     stepHintTrigger=null;
@@ -1285,10 +1286,15 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     root.dataset.mode='shop';
     ui.title.textContent='🎁 모은 별로 선물 사기';
     ui.counter.textContent='⭐ '+shop.available+'개';
+    ui.counter.setAttribute('aria-label','쓸 수 있는 별 '+shop.available+'개');
     ui.hint.hidden=true;ui.listen.hidden=true;
-    ui.note.textContent=banner?'고른 장식은 마을로 돌아가면 볼 수 있어요.':'착용한 꾸미기는 마을의 요정과 별빛에 바로 반영돼요.';
-    paragraph(banner?'모은 별로 마음에 드는 선물을 골라 봐요.':'모은 별을 써서 나만의 요정을 꾸며요. 선물을 선택하면 바로 입어 볼 수 있어요.','vh-story');
-    ui.body.append(scenicBanner('shop'));
+    ui.note.textContent='한 번 산 장식은 언제든 다시 쓸 수 있어요.';
+    const wardrobe=label('a','','vh-wardrobe-link');
+    wardrobe.href='../pixel/?who='+who+'#shop';
+    wardrobe.style.display='block';
+    wardrobe.append(scenicBanner('shop','옷장 열기 · 옷과 소품 입어 보기 ›'));
+    ui.body.append(wardrobe);
+    paragraph('문제를 맞혀 모은 별로 선물을 사요.','vh-story');
     const categories=[
       ['light','✨ 별빛'],['background','🌈 마을 하늘'],['friend','🐰 친구'],
       ['mark','🎀 응원 마크'],['title','🏷️ 이름표']
@@ -1313,7 +1319,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
       card.append(icon,label('strong',item.title,'vh-shop-name'));
       card.append(label('p',item.description||'','vh-shop-description'));
       const command=item.equipped?'SHOP_UNEQUIP':item.owned?'SHOP_EQUIP':'SHOP_BUY';
-      const text=item.equipped?'✓ 착용 중 · 해제':item.owned?'장착하기':'⭐ '+item.cost+'개로 받기';
+      const text=item.equipped?'✓ 착용 중 · 해제':item.owned?'장착하기':'별 '+item.cost+'개로 사기';
       const action=button(text,()=>request(command,command==='SHOP_UNEQUIP'?
         {category:item.category}:{itemId:item.id}),'vh-shop-buy');
       action.disabled=!item.equipped&&!item.owned&&!item.canPurchase;
@@ -1661,7 +1667,8 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     root.dataset.mode='feedback';
     contentWorld?.pulse(result.correct?'correct':'learn');
     ui.title.textContent=result.correct?'맞았어요!':'풀이를 함께 볼까요?';
-    ui.counter.textContent='이번 문제';
+    const gainedStars=result.correct&&result.earned>0;
+    ui.counter.textContent=gainedStars?'별 +'+result.earned:'이번 문제';
     showRoundCue(question?.index||1,question?.total||3);
     const comparison=label('dl','','vh-answer-comparison');
     const addAnswer=(title,value)=>{
@@ -1676,7 +1683,10 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     if(result.explanation)paragraph(result.explanation,'vh-explanation');
     showOriginalImage(question?.solutionImage,'경시대회 '+(question?.index||1)+'번 풀이 그림');
     const coins=gainedFromAnswer.map(gain=>resourceMeta[gain.subject][0]+' '+resourceMeta[gain.subject][1]+' +'+gain.amount).join(' · ');
-    if(result.correct && result.earned>0)showRewardArt(gameId==='kind-dialogue'?'star_purple':'star_yellow');
+    if(gainedStars){
+      showRewardArt(gameId==='kind-dialogue'?'star_purple':'star_yellow');
+      ui.counter.setAttribute('aria-label',ui.counter.getAttribute('aria-label')+', 별 '+result.earned+'개 획득');
+    }
     if(coins)paragraph('모은 재료 '+coins,'vh-answer-reward');
     if((result.recoveryEarned??0)>0)paragraph('다시 풀어서 찾은 답이에요.','vh-learning-bonus');
     voiceText=[result.correct?'맞았어요.':'풀이를 함께 봐요.',result.expectedText?'알맞은 답은 '+result.expectedText+'입니다.':'',result.explanation].filter(Boolean).join(' ');
@@ -1703,7 +1713,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
       '🌷 오늘도 새로 발견했어!';
     ui.counter.textContent='완료';
     showRoundCue(question?.total||3,question?.total||3);
-    showRewardArt(isChallenge?'star_rainbow':'bloom');
+    showRewardArt('bloom');
     if(result.gardenAdded!==false)sessionRounds++;
     paragraph(result.gardenAdded===false?'이 이야기의 꽃은 이미 정원에 피어 있어요.':'마을에 새로운 꽃이 피었어요!','vh-feedback');
     if(['memory-30','memory-14','memory-7'].includes(result.memoryMoment)){
@@ -1722,9 +1732,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
       scene.append(label('strong',storyResult,'vh-story-success-text'));
       ui.body.append(scene);
     }
-    if(isChallenge)paragraph((result.challengeBonus||0)>0?
-      '🎁 오늘의 탐험 선물이 도착했어요!':
-      '🌱 전에 만난 문제도 다시 살펴봐도 좋아요.','vh-challenge-bonus');
+    if(isChallenge)paragraph('어려웠던 문제를 골라 다시 풀어 봐요.','vh-challenge-bonus');
     paragraph('내 마을의 꽃 '+(result.flowers ?? 0)+'송이 · 가족 광장 '+(result.familyFlowers ?? 0)+'송이','vh-prompt');
     paragraph('어떤 단서를 보고 답을 골랐나요? 가족에게 내 생각을 한 문장으로 들려주세요.','vh-explanation');
     if(sessionRounds>=3)paragraph('세 번의 이야기를 마쳤어요. 눈과 몸도 잠깐 쉬어볼까요?','vh-small');
@@ -1769,13 +1777,11 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     ui.note.textContent='실제 설명 내용을 검사하거나 음성을 저장하지 않아요.';
     ui.title.focus({preventScroll:true});
   }
-  function showReflectionResult(result){
+  function showReflectionResult(){
     phase='reflection-result';open();resetBody();theme('celebrate');
-    ui.title.textContent=result.reflectionEarned>0?'🌟 생각을 설명했어요!':'🌱 오늘의 생각을 기억해요';
-    ui.counter.textContent='나의 이야기';showRewardArt(result.reflectionEarned>0?'star_blue':'sprout');
-    paragraph(result.reflectionEarned>0?'내가 생각한 방법을 나눴어요!':
-      result.reflectionReason==='daily-cap'?'오늘은 충분히 이야기했어요. 내일 또 만나 봐요.':
-      '전에 나눈 이야기예요. 같은 생각도 다시 말해도 좋아요.','vh-learning-bonus');
+    ui.title.textContent='🌱 오늘의 생각을 기억해요';
+    ui.counter.textContent='나의 이야기';showRewardArt('sprout');
+    paragraph('다음에 비슷한 문제를 만나면 오늘 쓴 방법을 떠올려 봐요.','vh-learning-bonus');
     ui.body.append(button('🏡 마을로 돌아가기',close,'vh-wide'));
     ui.listen.hidden=true;ui.exit.hidden=true;
     ui.title.focus({preventScroll:true});
@@ -1869,11 +1875,9 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
       root.dataset.friend=data.cosmetics.friend||'';
       root.dataset.background=data.cosmetics.background||'';
     }
-    if(Number.isFinite(data.reinforcementStars))reinforcementStars=data.reinforcementStars;
     if (Number.isFinite(data.flowers) && Number.isFinite(data.familyFlowers)) {
       ui.progress.textContent='배움 꽃 '+data.flowers+'송이 · 가족 꽃 '+data.familyFlowers+'송이'+
-        (data.garden?' · 가꾸는 식물 '+data.garden.plants.length+'개':'')+
-        (reinforcementStars>0?' · 생각·복습 별 '+reinforcementStars+'개':'');
+        (data.garden?' · 가꾸는 식물 '+data.garden.plants.length+'개':'');
     }
     if(data.action.startsWith('GARDEN_'))showGarden(data);
     else if(data.action==='AREA_OPEN'){
@@ -1953,7 +1957,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     } else if(data.action==='COMPLETE_WORLD') {
       complete(data);
     } else if(data.action==='REFLECT') {
-      showReflectionResult(data);
+      showReflectionResult();
     }
   }
   // A dot village already supplies the setting behind its dialog.

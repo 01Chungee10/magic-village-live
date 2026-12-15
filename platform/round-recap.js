@@ -49,11 +49,15 @@ export function renderReviewShelf(games, who, filter, esc) {
   return list+(time?`<p>다음 기억 꺼내기 · ${time}</p>`:'')||'<p>지금은 다시 풀 문제가 없어요.</p>';
 }
 
+// Older progress records store 2 for a miss and 8 more on recovery.
+// The wallet credits each school or unit-garden problem once, on success.
+export const earnedStars=answer=>answer?.correct===true&&answer.earned>0?10:0;
+
 export function roundEvidence(round,records) {
   return round.answers.map((answer,i)=>{
     const event=records[answer.id]?.attempts?.find(t=>t.roundId===round.id);
     const status=!answer.correct?'retry':event?.assisted===false?'solo':event?.assisted===true?'hint':'unknown';
-    return {i,status,stars:answer.earned};
+    return {i,status,stars:earnedStars(answer)};
   });
 }
 
@@ -83,7 +87,7 @@ export function roundRecap({round,records,game,who,teach,extra,offline,notice,pr
       <div class="recap-banner">
         <img src="${schoolArt('owl')}" width="76" height="80" alt="">
         <div><small>${esc(game.title)} · ${items.length}문제</small><h1 id="recap-title" tabindex="-1">${Progress.LEARNERS[who].name}, 한 판 완성!</h1></div>
-        <span><img src="${schoolArt('star')}" alt="이번 판에 모은 별" width="30" height="30">+${stars}</span>
+        ${stars?`<span><img src="${schoolArt('star')}" alt="이번 판에 모은 별" width="30" height="30">+${stars}</span>`:''}
       </div>
       <div class="recap-book">
         <h2>${subtitle}</h2>

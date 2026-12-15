@@ -1,3 +1,4 @@
+import {drawPet} from './treat-art.js';
 import {stamp,frame} from './sprites.js';
 // Draw a low stone terrace on the same grid as the character.
 const decks=new Map();
@@ -51,7 +52,7 @@ function sparkle(c,x,y,size){
   c.fillStyle='#ffe385';c.fillRect(x-1,y-size,2,2*size);c.fillRect(x-size+1,y-1,2*size-2,2);
   c.fillStyle='#ffffda';c.fillRect(x-1,y-1,2,2);
 }
-export function paint(canvas,images,who,variant,{selected=false,face='front',act='',elapsed=0,time=0,thumb=false}={}){
+export function paint(canvas,images,who,variant,{selected=false,face='front',act='',elapsed=0,time=0,thumb=false,outfit=null}={}){
   const c=canvas.getContext('2d');
   c.imageSmoothingEnabled=false;c.clearRect(0,0,224,262);
   const jump=act==='jump',greet=act==='wave';
@@ -73,7 +74,12 @@ export function paint(canvas,images,who,variant,{selected=false,face='front',act
     }
   }
   const h=thumb?230:selected?177:156;
-  stamp(c,images,who,variant,112,(thumb?247:216)-lift,h,pose,face==='left'&&!act);
+  stamp(c,images,who,variant,112,(thumb?247:216)-lift,h,pose,face==='left'&&!act,outfit);
+  if(outfit?.friend&&!thumb){
+    c.save();c.translate(177,198);c.scale(3,3);
+    drawPet(c,outfit.friend.id,0,0,time/1000);
+    c.restore();
+  }
   if(selected&&!jump&&!thumb){
     const y=11+Math.round(2*Math.sin(time/310));
     for(let i=0;i<5;i++){

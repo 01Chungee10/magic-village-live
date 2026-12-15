@@ -338,3 +338,9 @@ html.quiz-active .star-school #app .basket-vessel{border-radius:4px 4px 11px 11p
    white-space:normal;word-break:keep-all;line-height:1.12;padding:4px 1px
  }
 }
+/* Let the longer workbook label use the space beside the shorter gift tab. */
+@media(min-width:561px) and (max-width:1050px){
+ .star-school[data-view]:not([data-view=quiz]) #app .header .nav button{
+   flex:1 0 auto;padding-inline:6px;font-size:17px
+ }
+}

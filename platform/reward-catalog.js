@@ -1,14 +1,59 @@
 /** Permanent digital gifts and parent-confirmed family requests.
  * Existing IDs and prices remain stable so old receipts stay valid. */
+const clothes=[
+ ['top','상의','👚'],['bottom','하의','👗'],['hair','헤어','💇'],['hairpin','헤어 액세서리','🎀'],
+ ['shoes','신발','👟'],['necklace','목걸이','📿'],['gloves','장갑','🧤'],['bag','가방','👜'],
+ ['drink','음료','🥤'],['snack','간식','🍬']
+].map(([id,title,emoji])=>Object.freeze({id,title,emoji}));
+export const WARDROBE_SLOTS=Object.freeze([...clothes.map(c=>c.id),'friend']);
 export const REWARD_CATEGORIES=Object.freeze([
  {id:'light',title:'빛 장식',emoji:'✨'},
  {id:'background',title:'배경',emoji:'🎨'},
  {id:'friend',title:'동물 친구',emoji:'🐰'},
  {id:'mark',title:'응원 마크',emoji:'🌼'},
  {id:'title',title:'이름표',emoji:'🏷️'},
+ ...clothes,
  {id:'family',title:'가족 활동',emoji:'🏡'}
 ].map(Object.freeze));
 const gift=(id,category,cost,title,description,emoji,extra={})=>Object.freeze({id,category,kind:category==='family'?'family':'cosmetic',cost,title,description,emoji,...extra});
+// One permanent purchase per item, including the snacks and drinks.
+const wardrobe=[
+ ['top-mint',12,'민트빛 상의','싱그러운 민트색으로 갈아입어요.'],
+ ['top-berry',18,'딸기빛 상의','딸기처럼 빨간 상의를 입어요.'],
+ ['top-night',26,'밤하늘 상의','깊은 밤하늘 색으로 갈아입어요.'],
+ ['bottom-denim',12,'데님 치마','파란 청치마를 입어요.'],
+ ['bottom-peach',16,'복숭아 치마','은은한 복숭아색 치마예요.'],
+ ['bottom-violet',24,'보랏빛 치마','제비꽃을 닮은 보라색이에요.'],
+ ['hair-honey',16,'꿀빛 땋은 머리','꿀빛 머리를 양쪽으로 땋아요.'],
+ ['hair-cherry',22,'체리빛 곱슬머리','체리색 머리가 동글동글 말려요.'],
+ ['hair-ocean',28,'바다빛 웨이브','푸른 머리카락이 물결쳐요.'],
+ ['hairpin-bow',6,'리본 머리핀','머리에 리본을 달아요.'],
+ ['hairpin-star',10,'별 머리핀','작은 별을 머리에 꽂아요.'],
+ ['hairpin-flower',14,'꽃 머리핀','머리에 꽃 한 송이를 달아요.'],
+ ['shoes-red',10,'빨간 구두','빨간 구두를 신고 걸어요.'],
+ ['shoes-sky',16,'하늘빛 구두','맑은 하늘색 구두예요.'],
+ ['shoes-gold',26,'황금 구두','반짝이는 금빛 구두예요.'],
+ ['necklace-heart',8,'하트 목걸이','작은 하트를 목에 걸어요.'],
+ ['necklace-moon',18,'초승달 목걸이','달 모양 펜던트를 걸어요.'],
+ ['gloves-pink',8,'분홍 장갑','두 손에 분홍 장갑을 껴요.'],
+ ['gloves-mint',14,'민트 장갑','두 손에 민트색 장갑을 껴요.'],
+ ['bag-lemon',14,'레몬 가방','상큼한 레몬색 가방을 메요.'],
+ ['bag-cat',24,'고양이 가방','고양이 얼굴이 달린 가방이에요.'],
+ ['bag-satchel',32,'탐험 가방','모험을 떠날 때 메는 가방이에요.'],
+ ['drink-americano',12,'아이스 아메리카노','얼음이 동동 뜬 음료를 들어요.'],
+ ['drink-milk',6,'딸기 우유','분홍빛 딸기 우유를 들어요.'],
+ ['drink-lemon',10,'레모네이드','레몬 한 조각이 꽂혀 있어요.'],
+ ['snack-bread',4,'소금빵','노릇하게 구운 소금빵이에요.'],
+ ['snack-chocolate',8,'초콜릿','은박지를 살짝 벗긴 초콜릿이에요.'],
+ ['snack-candy',6,'막대사탕','알록달록한 사탕을 들어요.'],
+ ['snack-jelly',10,'곰돌이 젤리','곰을 닮은 말랑한 젤리예요.'],
+ ['friend-puppy',30,'강아지','마을과 정원을 함께 걸어요.'],
+ ['friend-hamster',20,'햄스터','볼이 통통한 작은 친구예요.'],
+ ['friend-turtle',40,'아기 거북이','초록 등딱지가 예쁜 친구예요.']
+].map(([id,cost,title,description])=>{
+ const category=id.split('-')[0];
+ return gift(id,category,cost,title,description,clothes.find(c=>c.id===category)?.emoji||'🐾',{wardrobe:true});
+});
 export const REWARD_ITEMS=Object.freeze([
  gift('sun-spark','light',10,'햇살 반짝이','요정 곁에 노란 별 여섯 개가 반짝여요.','☀️',{effect:{color:0xffbf39,count:6}}),
  gift('mint-gems','light',25,'민트 보석빛','작은 보석들이 민트빛으로 빙글 돌아요.','💎',{effect:{color:0x39bfa1,count:5,gemScale:0.09}}),
@@ -51,6 +96,7 @@ export const REWARD_ITEMS=Object.freeze([
  gift('title-maker','title',35,'상상 발명가','요정 아래에 상상 발명가 이름표를 달아요.','💡',{label:'상상 발명가'}),
  gift('title-story','title',40,'이야기 작가','요정 아래에 이야기 작가 이름표를 달아요.','✏️',{label:'이야기 작가'}),
  gift('title-space','title',55,'별빛 모험가','요정 아래에 별빛 모험가 이름표를 달아요.','🚀',{label:'별빛 모험가'}),
+ ...wardrobe,
  gift('story','family',40,'함께 이야기 읽기','보호자에게 함께 읽을 시간을 부탁해요.','📖'),
  gift('drawing','family',45,'함께 그림 그리기','보호자와 함께 그릴 주제와 시간을 정해요.','🖍️'),
  gift('paperfold','family',60,'함께 종이접기','보호자와 접고 싶은 모양을 함께 정해요.','🧩'),
@@ -59,4 +105,4 @@ export const REWARD_ITEMS=Object.freeze([
  gift('cooking','family',100,'함께 간식 만들기','보호자와 만들 수 있는 간식을 의논해요.','🥣'),
  gift('picnic','family',120,'함께 소풍 계획하기','보호자와 작은 소풍을 의논해요.','🧺')
 ]);
-export const OUTFIT_SLOTS=Object.freeze(['background','friend','mark','title']);
+export const OUTFIT_SLOTS=Object.freeze(['background','mark','title',...WARDROBE_SLOTS]);

@@ -9,6 +9,7 @@ import * as Progress from '../platform/progress.js';
 import * as Growth from '../platform/growth.js';
 import {gardenSnapshot,mutateGarden} from './garden-state.js';
 import * as Rewards from '../platform/rewards.js';
+import {earnedStars} from '../platform/round-recap.js?v=67';
 import * as Settings from '../platform/settings.js';
 import {recommendVillageRoutes} from '../platform/village-adaptive.js';
 import * as LearningDirector from '../platform/learning-director.js?v=54';
@@ -233,13 +234,7 @@ export function createVillageHost(emit) {
     const ecologyState=Ecology.loadEcology();
     const ecology=currentArea==='plaza'?Ecology.familyEcologySnapshot(ecologyState):Ecology.ecologySnapshot(ecologyState,who);
     return respond(action, requestId, {
-      cosmetics: {
-        light: wallet.equipped || '',
-        background: equipment.background?.id || '',
-        friend: equipment.friend?.id || '',
-        mark: equipment.mark?.id || '',
-        title: equipment.title?.id || ''
-      },
+      cosmetics: Object.fromEntries(Object.entries(equipment).map(([slot,item])=>[slot,item?.id||''])),
       who,
       garden: gardenSnapshot(who,currentArea),
       displayName: CHILDREN[who],
@@ -247,8 +242,8 @@ export function createVillageHost(emit) {
       lifetime: wallet.lifetime,
       resources:{available:resourceWallet.available,earned:resourceWallet.earned,spent:resourceWallet.spent,deficits:resourceWallet.deficits,balancedDays:resourceWallet.balancedDays,visitAward:resourceWallet.visitAward,visitBonuses:resourceWallet.visitBonuses},
       pond:{who,fish:resourceWallet.fish.filter(f=>f.owned&&f.world==='pond').map(f=>({id:f.id,name:f.name,color:f.color,size:f.size,growth:f.growth,feedDays:f.feedDays})),owned:resourceWallet.fish.filter(f=>f.owned&&f.world==='pond').length},
-      // The canonical reward model awards verified answer/session/effort stars.
-      reinforcementStars: wallet.effortStars||0,
+      // Retain the old host fields without awarding stars for participation.
+      reinforcementStars: 0,
       explanationStars: 0,
       recoveryStars: 0,
       flowers: flowers.flowers,
@@ -392,7 +387,7 @@ export function createVillageHost(emit) {
         g.answer=result;
         const status=PondSession.recordLearning(who,{gameId:g.game.id,itemId:g.item.id,subject:g.game.subject,at:Date.now(),correct:result.correct,assisted:g.hinted},{catalog});
         Rewards.syncRewards(catalog,who);
-        return snapshot(action,requestId,{pondGuided:true,pondSession:status,correct:result.correct,earned:result.earned,recoveryEarned:0,...reviewedAnswer(g.item,result,who)});
+        return snapshot(action,requestId,{pondGuided:true,pondSession:status,correct:result.correct,earned:earnedStars(result),recoveryEarned:0,...reviewedAnswer(g.item,result,who)});
       }
       if(!g.answer)throw new Error('내 생각을 먼저 골라 보아요.');
       guidedQuestion=null;return nextPondQuestion(action,requestId,who);
@@ -482,12 +477,11 @@ export function createVillageHost(emit) {
     if (action === 'SHOP_OPEN') return visit('shop',{shop:shopState()});
     if (action === 'SHOP_BUY') {
       if (typeof itemId!=='string' || itemId.length>80) throw new Error('선물 이름을 확인해 주세요.');
-      const selected=shopState().items.find(item=>item.id===itemId);
-      if(selected&&!selected.owned&&!checkPlay(who).allowed)throw new Error('새로운 문제를 하나 만나고 다시 꾸며요!');
+      if(!Rewards.REWARD_ITEMS.some(item=>item.kind==='cosmetic'&&item.id===itemId))
+        throw new Error('꾸미기 선물을 골라 주세요.');
       const outcome=Rewards.purchaseReward(itemId,catalog,who);
       if (!outcome.ok) throw new Error(outcome.reason==='insufficient-stars'?
         '이 선물은 나중에 골라도 괜찮아요. 이미 받은 선물을 다시 써 볼까요?': '선물 고른 기록을 저장하지 못했어요. 보호자와 확인해 주세요.');
-      if(selected&&!outcome.duplicate)recordPlay(who);
       return snapshot(action, requestId, {shop:shopState(),itemChanged:itemId});
     }
     if (action === 'SHOP_EQUIP') {
@@ -496,7 +490,7 @@ export function createVillageHost(emit) {
       return snapshot(action, requestId, {shop:shopState(),itemChanged:itemId});
     }
     if (action === 'SHOP_UNEQUIP') {
-      if (!['light','background','friend','mark','title'].includes(category))
+      if (!Rewards.REWARD_CATEGORIES.some(c=>c.id===category&&c.id!=='family'))
         throw new Error('장착 해제할 부위를 확인해 주세요.');
       Rewards.unequipCategory(category,who);
       return snapshot(action, requestId, {shop:shopState(),itemChanged:category});
@@ -648,7 +642,7 @@ export function createVillageHost(emit) {
       return snapshot(action, requestId, {
         recoveryEarned: 0,
         correct: result.correct,
-        earned: result.earned,
+        earned: earnedStars(result),
         ...reviewedAnswer(question,result,who)
       });
     }
@@ -695,7 +689,7 @@ export function createVillageHost(emit) {
       }
       return snapshot(action, requestId, {finished: true, roundId, gardenAdded: updated.added,
         memoryMoment:updated.added?memoryMoment.kind:'',memoryDays:updated.added?memoryMoment.days:0,memoryItems:updated.added?memoryMoment.items:0,
-        challengeBonus: Rewards.challengeRoundBonus(catalog,who,gameId,roundId) });
+        challengeBonus: 0 });
     }
     throw new Error('지원하지 않는 Unity 요청이에요.');
   }
