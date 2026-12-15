@@ -1,0 +1,32 @@
+#entry-world>#village-music{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:2}
+#town .ribbon:has(#village-music),#root .top:has(#village-music),#closet .bar:has(#village-music){gap:7px;align-items:center}
+#town .ribbon:has(#village-music) h1,#root .top:has(#village-music) h1{position:static;translate:none;text-align:center;flex:1}
+#closet .bar:has(#village-music) #pair{margin-left:auto}
+#post footer:has(#village-music){grid-template-columns:auto 1fr auto auto}
+#quiz .qtop:has(#village-music) span{min-width:0;flex:1;text-wrap:balance}
+#app .head:has(#village-music) b,#story header:has(#village-music) b{flex:1;text-align:center}
+#app>.head:has(#village-music){flex-wrap:wrap}
+@media(max-width:565px){
+ #town .ribbon:has(#village-music) h1:before,#town .ribbon:has(#village-music) h1:after{display:none}
+ #town .ribbon:has(#village-music),#root .top:has(#village-music){gap:4px}
+ #root .top:has(#village-music) h1{font-size:18px}
+ #quiz .qtop:has(#village-music){gap:4px}
+ #quiz .qtop:has(#village-music) span{font-size:15px}
+ #quiz .qtop:has(#village-music) b{min-width:40px;font-size:16px}
+ #app .room .head:has(#village-music){gap:4px}
+}
+@media(max-width:370px){
+ #town .ribbon:has(#village-music) h1{font-size:17px}
+ #town .ribbon:has(#village-music) #guide i,#root .top:has(#village-music) .kid{display:none}
+ #root .top:has(#village-music) :is(button,a){padding-inline:6px}
+ #root .top:has(#village-music) h1{font-size:16px}
+}
+@media print{#village-music{display:none!important}}
+@media(max-width:490px){
+ #story header:has(.grade):has(#village-music) b{order:3;flex-basis:100%;text-align:left;color:var(--mint);font-size:16px}
+}
+@media(max-width:370px){
+ #story header:has(.grade):has(#village-music){gap:3px}
+ #app>.head:has(#village-music){gap:4px}
+ #app>.head:has(#village-music) a.nav{font-size:16px;padding-inline:8px}
+}

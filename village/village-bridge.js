@@ -1,3 +1,4 @@
+import {reviewLines} from '../platform/voice-text.js?v=66';
 import {answerText, responseText} from '../platform/activities.js';
 import {choiceOrder} from '../platform/choice-order.js';
 import {thinkingHint} from '../platform/lesson-book.js';
@@ -145,7 +146,7 @@ export function createVillageHost(emit) {
         const {growthChallenge} = await import('../platform/growth-coach.js?v=59');
         return growthChallenge(item, game.id, answer, game.questions, {who,subject:game.subject});
       },
-      reviewNarration: [answerText(item),...(item.explanation ?? [])],
+      reviewNarration: reviewLines(item),
       submittedText: response == null ? '' : decorate(responseText(item,response),who),
       expectedText: decorate(answerText(item),who),
       explanation: (item.explanation ?? []).map(line => decorate(line,who)).join('\n')

@@ -1,7 +1,7 @@
 import {recordTrace,sessionId} from './platform/trace.js?v=59';
 import {learner} from './platform/learner.js';
 import {schoolArt} from './pixel/school-art.js';
-import {stopNarration} from './platform/narration.js';
+import {stopNarration} from './platform/narration.js?v=66';
 
 const guides = {math:'abacus', korean:'scroll', english:'lantern', hanja:'brush'};
 let availableCoach;

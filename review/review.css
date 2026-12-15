@@ -143,3 +143,10 @@ dd{margin:0;white-space:pre-wrap;unicode-bidi:plaintext}
 #week .jump{text-align:left;width:100%;justify-content:flex-start;margin-top:7px}
 #week .section-top{flex-wrap:wrap;gap:4px}
 @media(max-width:390px){#week .weekgrid{grid-template-columns:1fr}#week .weekgrid div{display:flex;justify-content:space-between;padding:6px 12px;align-items:center}}
+
+.goal-evidence{border-left:3px solid #b69acc;padding-left:12px;margin:12px 0;display:grid;gap:8px}
+.goal-evidence small{display:block;color:#655176}
+.goal-task{padding:10px 12px;border-radius:8px;background:#eee7f8;color:#433164}
+.goal-task b{display:block;color:#564476;margin-bottom:2px}
+.goal-task.done{background:#d9f3e2;color:#194f39}
+.goal-task.done b{color:inherit}

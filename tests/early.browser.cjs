@@ -34,7 +34,8 @@ const errors=[];
     await tap('[data-next]');
   }
   await goto('');
-  assert.equal(await p.locator('a,button,nav').count(),3);
+  assert.equal(await p.locator('a,button,nav').count(),4);
+  assert.equal(await p.locator('#village-music button[aria-label=배경음악]').count(),1);
   await tap('[data-person=se]');await tap('#entry-village-link');
   await wait('#town-map[data-who=se]');await tap('[data-house=academy]');
   await tap('#places [data-visit="../early/"]');await wait('.branches');

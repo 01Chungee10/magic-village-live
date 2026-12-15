@@ -291,11 +291,17 @@ async function load(profile){
     options('source',sources);options('subject',subjects);
     renderWeek(all);measures();ready=true;filter();
     if(all.some(e=>e.source==='early'&&!practice(e))){
-      import('./coach.js?v=60').then(({renderPlan})=>{
+      import('./coach.js?v=66').then(({renderPlan})=>{
         if(ticket===request)renderPlan($('plan'),all,profile,names[profile]);
       }).catch(()=>{
         if(ticket===request){$('plan').textContent='다시 볼 가지를 불러오지 못했어요. 새로 고침을 눌러 주세요.';$('plan').hidden=false}
       });
+    }else{
+      const start=el('a','과목 고르기 ›','practice');
+      start.href='../early/?who='+profile+'#home';
+      $('plan').replaceChildren(el('h2',names[profile]+'의 첫 학습 목표'),
+        el('p','배움 나무에서 관심 있는 과목을 골라 한 문제를 풀어 보세요. 첫 풀이 기록이 생기면 다음 목표를 보여 드립니다.'),start);
+      $('plan').hidden=false;
     }
     $('status').hidden=true;$('content').hidden=false;
   }catch{

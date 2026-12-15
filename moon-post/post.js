@@ -1,6 +1,6 @@
 import {showItem,logPost,suggest} from './post-trace.js?v=59';
 import { LEARNERS, LEARNER_KEY, learner, selectLearner, read, write } from '../platform/learner.js';
-import { speakNarration, stopNarration } from '../platform/narration.js';
+import { speakNarration, stopNarration } from '../platform/narration.js?v=66';
 
 import {icon as art} from './post-pixels.js?v=57';
 
@@ -187,7 +187,7 @@ function satchel(){
   const orderCard=Object.entries(order).map(([k,n])=>symbol(k,hard?1:n)).join('');
   clue=hard?story.order:orderText(order)+'를 담아 줘!';
   help=hard?story.countHelp:'주문 쪽지에 있는 그림을 한 개씩 짚으며 똑같이 담아 봐.';
-  spoken=friend.short+'가 기다려. '+story.shop+' '+clue+' 가방에는 '+draft.bag.length+'개가 있어.';
+  spoken=[friend.short+'가 기다려. '+story.shop+' '+clue,'가방에는 '+draft.bag.length+'개가 있어.'];
   return {
     title:friend.short+'의 선물 가방',
     visual:`<div class="parcel">${art('npc_'+friend.id,'courier')}<div class="ticket">${orderCard}</div></div>`,
@@ -299,7 +299,7 @@ scene.addEventListener('click',event=>{
     save();
     scene.querySelector('.bag').innerHTML=bagContents();
     scene.querySelector('[data-pack]').textContent='가방 닫기 · '+draft.bag.length+'개';
-    spoken=friend.short+'가 기다려. '+story.shop+' '+clue+' 가방에는 '+draft.bag.length+'개가 있어.';
+    spoken=[friend.short+'가 기다려. '+story.shop+' '+clue,'가방에는 '+draft.bag.length+'개가 있어.'];
     const selector=add?'[data-add="'+add+'"]':'[data-take="'+action.take+'"]';
     (scene.querySelector(selector)||scene.querySelector('[data-pack]')).focus({preventScroll:true});
     el('reaction').classList.remove('response');
@@ -328,7 +328,7 @@ scene.addEventListener('click',event=>{
   }
 });
 el('speak').addEventListener('click',()=>{
-  const lines=notice?[notice,spoken]:[spoken];
+  const lines=[notice,spoken].flat().filter(Boolean);
   speakNarration(lines.map(text=>({text,lang:'ko-KR'})),{onStatus:text=>{el('voice').textContent=text;}});
 });
 el('hint').addEventListener('click',()=>{if(draft.step<4){clearAudio();logGift(null,true);tell(help);}});

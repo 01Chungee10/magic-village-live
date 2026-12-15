@@ -1,6 +1,6 @@
 import {mountQuestionPages,openSheetReader} from './question-pages.js?v=54';
-import {speakNarration,stopNarration} from '../platform/narration.js';
-import {playfulScene,updatePlayfulSelection} from '../platform/playful.js';
+import {speakNarration,stopNarration} from '../platform/narration.js?v=66';
+import {playfulScene,updatePlayfulSelection} from '../platform/playful.js?v=66';
 import {renderCountPicture} from '../platform/count-picture.js';
 import {mountOrderedActivity} from './ordered-activity.js';
 import {marineArt,characterArt,cohesiveArt,rewardArt} from '../platform/cohesive-art-v46.js?v=cohesive-v46-20261105';
@@ -143,7 +143,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
   let contentTarget=ui.body;
   let questionPages=null,narrationParts=null,voiceRun=0,reading=false;
   function stopVoice() {
-    voiceRun++;stopNarration();window.speechSynthesis?.cancel();reading=false;
+    voiceRun++;stopNarration();reading=false;
     const status=ui.dialog.querySelector('.vh-voice-status');
     if(status)status.textContent='';
     ui.listen.textContent=narrationParts?'읽어주기':'읽어줘';
@@ -642,15 +642,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
   });
   function speakLine(text,lang) {
-    if (!('speechSynthesis' in window)) {
-      announce('이 브라우저에서는 음성 읽어주기를 지원하지 않아요.'); return;
-    }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang;
-    utterance.onerror=event=>{if(event.error!=='interrupted'&&event.error!=='canceled')announce('소리가 들리지 않으면 도움 버튼을 눌러 글자로 확인해요.');};
-    utterance.rate = who === 'se' ? 0.84 : 0.94;
-    window.speechSynthesis.speak(utterance);
+    readLesson([{text,lang}]);
   }
   ui.listen.addEventListener('click',()=>{
     if(reading){stopVoice();return;}
@@ -1557,6 +1549,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     const authored=q.narration?[q.narration.story,q.narration.prompt].filter(Boolean):[];
     const readOptions=order.flatMap((index,position)=>{
       const text=q.choiceLabels?.[index]||q.choices[index];
+      if(/^[①-⑤]$/.test(text))return [{text:(text.charCodeAt(0)-9311)+'번',lang:'ko-KR'}];
       return [{text:(position+1)+'번',lang:'ko-KR'},{text,lang:/^[a-zA-Z][a-zA-Z .,!?'-]*$/.test(text)?'en-US':'ko-KR'}];
     });
     narrationParts=authored.length?(recall?authored:[...authored,...readOptions]):null;
@@ -1653,7 +1646,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     if (typeof result.getPractice !== 'function') return;
     try {
       const [challenge, lesson] = await Promise.all([
-        result.getPractice(), import('../lesson-play.js?v=59'), loadPracticeStyles()
+        result.getPractice(), import('../lesson-play.js?v=66'), loadPracticeStyles()
       ]);
       if (challenge && phase === 'feedback' && next.isConnected) {
         lesson.addPracticeAction(next, challenge, ui.dialog, stopVoice);

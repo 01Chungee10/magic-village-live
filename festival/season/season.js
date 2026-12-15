@@ -3,7 +3,7 @@ import {houses,levels,schoolDay} from '../rules.js?v=65';
 import {loadBook} from '../save.js?v=61';
 import {learner,selectLearner,LEARNERS,LEARNER_KEY} from '../../platform/learner.js';
 import {recordTrace,readAll,sessionId,storyFields} from '../../platform/trace.js?v=62';
-import {speakNarration,stopNarration} from '../../platform/narration.js';
+import {speakNarration,stopNarration} from '../../platform/narration.js?v=66';
 import {chapters,getChapter,getTask,subjectOf,itemId,free,solutions,limit,ready,accepts,select,blank,describe,feedback,scope,restore,variantFor,fresh,finish} from './engine.js?v=65';
 
 const app=document.querySelector('#story'),notice=document.querySelector('#notice');

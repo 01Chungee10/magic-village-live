@@ -1,5 +1,5 @@
 import {roleplayLines} from './roleplay-lines.js';
-import {speakNarration,stopNarration} from './narration.js';
+import {speakNarration,stopNarration} from './narration.js?v=66';
 
 // Evidence slips reproduce the facts available in the published story.
 // Pinning a slip cannot reveal a key or change a scored response.

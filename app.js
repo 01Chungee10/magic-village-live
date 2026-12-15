@@ -1,13 +1,14 @@
+import {reviewLines} from './platform/voice-text.js?v=66';
 import {schoolArt} from './pixel/school-art.js';
 import {looks} from './pixel/sprites.js';
 import {readPick} from './pixel/preferences.js';
 import {renderReviewShelf,roundRecap,showStampGroup} from './platform/round-recap.js?v=57';
-import {mountLessonPlay} from './lesson-play.js?v=59';
+import {mountLessonPlay} from './lesson-play.js?v=66';
 import {loadLearningData} from './platform/learning-data.js';
 import {installQuestionViewport,revealQuestionControl} from './question-viewport.js?v=54';
 import {mountScanViewer} from './scan-viewer.js?v=54';
-import {playfulScene,updatePlayfulSelection} from './platform/playful.js';
-import {speakNarration,stopNarration} from './platform/narration.js';
+import {playfulScene,updatePlayfulSelection} from './platform/playful.js?v=66';
+import {speakNarration,stopNarration} from './platform/narration.js?v=66';
 import {SUBJECTS,loadGame} from './platform/catalog.js';
 import * as Progress from './platform/progress.js';
 import * as HanjaUI from './platform/hanja-ui.js?v=59';
@@ -364,7 +365,7 @@ function feedback(q,a,r) {
     (resources?'<p class="subject-resource-earned">'+esc(resources)+'</p>':'')+
     '<details class="review-stem"><summary>문제 다시 보기</summary><p>'+esc(q.story)+'</p><p>'+esc(q.prompt)+'</p>'+context+'</details>'+
     '<div class="feedback-actions">'+(!retrying||!a.correct?'<button class="secondary" data-action="retry">다시 풀기</button>':'')+
-    '<button class="secondary" data-action="explain">풀이 듣기</button>'+
+    '<button class="secondary" data-action="explain">'+(q.hanjaTask?'뜻과 소리 듣기':'풀이 듣기')+'</button>'+
     (q.speak?'<button class="secondary" data-action="pronounce">영어로 듣기</button>':'')+
     '<button class="primary" data-action="next">'+(r.index===r.ids.length-1?'한 판 마치기':'다음 문제')+'</button></div>'+
     '<p class="voice-status" id="voice-status" role="status"></p></section>';
@@ -477,25 +478,26 @@ function speak(mode='question'){
  else if(mode==='explain'){
    const choice=answered.response??answered.choice;
    const note=!answered.correct&&Number.isInteger(choice)&&q.choiceFeedback?.[choice];
-   parts=[note,...(q.explanation||[])].filter(Boolean).map(ko);
+   parts=[note,...reviewLines(q)].filter(Boolean).map(ko);
  }else if(isBaskets()&&basketView.intro){
    const b=basketView.exploration;
    parts=[ko('열매를 옮겨 볼까? 왼쪽 '+b.left+'개, 오른쪽 '+b.right+'개. 한 개씩 옮기며 두 바구니를 살펴봐요.')];
  }else if(isBaskets()){
-   parts=[ko(q.readText||q.story+' '+q.prompt),...(q.choices||[]).map((value,i)=>ko((i+1)+'번, '+value))];
+   parts=[ko(q.story),ko(q.prompt),...(q.choices||[]).flatMap((value,i)=>[ko((i+1)+'번'),ko(value)])];
  }else{
    // Read exactly the live presentation, including its displayed option order.
    const worksheet=Boolean(imagePath(q,'problem'));
    const fullPage=q.provenance?.problemImage?.recovery?.method?.includes('page_fallback');
    const story=worksheet&&!fullPage?'':q.story;
-   parts=[ko([story,worksheet?q.title:'',q.prompt].filter(Boolean).join(' '))];
+   parts=[story,worksheet?q.title:'',q.prompt].filter(Boolean).map(ko);
    if(q.visual?.kind==='groups'&&!q.interaction)parts.push(...q.visual.groups.map(g=>ko(groupDescription(g))));
    if(q.cue)parts.push(q.cue);
    if(q.choices){
      if(!q.hanjaTask||choicesVisible){
        choiceOrder(q,round.id).forEach((n,position)=>{
          const text=q.choiceLabels?.[n]||q.choices[n];
-         parts.push(ko((position+1)+'번.'),{text,lang:currentGame.subject==='english'&&!q.choiceLabels?'en-US':'ko-KR'});
+         if(/^[①-⑤]$/.test(text))parts.push(ko((text.charCodeAt(0)-9311)+'번.'));
+         else parts.push(ko((position+1)+'번.'),{text,lang:currentGame.subject==='english'&&!q.choiceLabels?'en-US':'ko-KR'});
        });
      }
    }else if(q.interaction){

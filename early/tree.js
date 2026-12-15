@@ -1,3 +1,4 @@
+import {earlyParts,choiceLang} from '../platform/voice-text.js?v=66';
 import {plans,tailored,pickJourney,journeyKey,resume,keepJourney,logEarly} from './adaptive.js?v=65';
 import {sessionId,restoreIndex} from '../platform/trace.js?v=60';
 import {treeDiagram} from './branches.js?v=60';
@@ -6,7 +7,7 @@ import {esc,pic,label,nameOf,diagram} from './art.js';
 import {beyond} from './beyond.js';
 import {learner,selectLearner,read,write} from '../platform/learner.js';
 import {readPick} from '../pixel/preferences.js';
-import {speakNarration,stopNarration} from '../platform/narration.js';
+import {speakNarration,stopNarration} from '../platform/narration.js?v=66';
 
 const root=document.querySelector('#root'), voice=document.querySelector('#voice');
 const params=new URLSearchParams(location.search);
@@ -179,20 +180,17 @@ let speaking=false,call=0;
 function hush(){call++;stopNarration();speaking=false;voice.textContent='';voice.classList.remove('bad')}
 function say(){
  if(speaking){hush();$('[data-listen]').innerHTML=pic('listen','')+'듣기';return}
- const q=itemOf(),r=active,parts=[];
- const add=(s,lang='ko')=>{
-   const text=s?.replace(/[㐀-鿿]+/gu,'이 글자').replaceAll('□',' 빈칸 ').replaceAll('−',' 빼기 ').replaceAll('×',' 곱하기 ').replaceAll('●',' 동그라미 ').replaceAll('★',' 별 ');
-   if(text)parts.push({lang,text});
- };
+ const q=itemOf(),r=active;
+ const {parts,add}=earlyParts(q,nodes[key].p.id.startsWith('en-'));
  if(r.feedback){
+  parts.length=0;
   add(r.feedback.ok?'맞았어!':'같이 살펴보자.');add(q.why);
  }else{
-  add(q.q);if(q.text)add(q.text,nodes[key].p.id.startsWith('en-')?'en':'ko');
   if(hintOpen)add(q.hint);
   else if(r.options.length){
    const values=q.order||q.choices;
    if(!values.some(v=>v.startsWith('@')||/[㐀-鿿]/u.test(v)))
-    r.options.forEach((id,i)=>{add((i+1)+'번');add(values[id],/^[a-z .!?’,']+$/i.test(values[id])?'en':'ko')});
+    r.options.forEach((id,i)=>{add((i+1)+'번');add(values[id],choiceLang(values[id]))});
   }
  }
  const token=++call;

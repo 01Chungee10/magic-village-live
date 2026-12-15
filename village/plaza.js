@@ -192,7 +192,7 @@ async function visit(target){
  busy=true;
  message('문을 열고 있어…',0);
  try{
-  const [api]=await Promise.all([import('./rooms.js?v=63'),stylesReady??=prepareStyles()]);
+  const [api]=await Promise.all([import('./rooms.js?v=66'),stylesReady??=prepareStyles()]);
   await api.openRoom(target);
   hint.classList.add('fade');
  }catch(e){

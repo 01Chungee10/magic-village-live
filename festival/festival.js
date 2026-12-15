@@ -4,7 +4,7 @@ import {loadBook,saveBook,keyFor,reviveRun} from './save.js?v=61';
 import {learner,selectLearner,LEARNERS,LEARNER_KEY} from '../platform/learner.js';
 import {recordTrace,sessionId,ability,historyIndex,restoreIndex} from '../platform/trace.js?v=62';
 import {rank} from '../platform/route-irt.js?v=60';
-import {speakNarration,stopNarration} from '../platform/narration.js';
+import {speakNarration,stopNarration} from '../platform/narration.js?v=66';
 import {schoolArt} from '../pixel/school-art.js';
 
 const $=s=>document.querySelector(s),app=$('#app');
@@ -41,11 +41,11 @@ function stop(){
 function speak(){
  if(speaking){stop();return}
  const token=++voice;
- const words=[$('.speech small').textContent,$('.speech h2').textContent];
+ const words=[$('.speech h2').textContent];
  if(q&&!run.solved){
   if(q.context)words.push(q.context);
-  if(id===0||id===1)run.order.forEach((n,i)=>words.push((i+1)+'번. '+q.options[n]));
-  if(id===5)words.push(q.options.join('. '));
+  if(id===0||id===1)run.order.forEach((n,i)=>words.push((i+1)+'번',q.options[n]));
+  if(id===5)words.push(...q.options);
  }
  words.push($('.status').textContent);
  speaking=true;$('[data-a=say]').textContent='멈춤';

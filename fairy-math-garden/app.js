@@ -1,6 +1,6 @@
 import {schoolArt} from '../pixel/school-art.js';
 import {choiceOrder} from '../platform/choice-order.js';
-import {speakNarration,stopNarration} from '../platform/narration.js';
+import {speakNarration,stopNarration} from '../platform/narration.js?v=66';
 import {looks} from '../pixel/sprites.js';
 import {readPick,selectionKey} from '../pixel/preferences.js';
 import { QUESTIONS } from './questions.js';
@@ -299,13 +299,17 @@ function listen(){
   const session=profile().active,q=session&&QUESTIONS.find(item=>item.id===session.ids[session.index]);
   if(!q)return;
   const a=session.answers[session.index];
-  let text=q.story+' '+q.prompt;
+  let parts=[q.story+' '+q.prompt];
   if(a&&!reviewingQuestion&&!retryMode) {
     const discovery=document.querySelector('.bench-discovery');
-    text=Array.from(discovery.querySelectorAll('h1,p')).filter(node=>!node.textContent.startsWith('고른 답')).map(node=>node.textContent).join('. ');
-  } else if(questionPage===1)text+=' '+unitModel(q).action;
-  else text+=' '+choiceOrder(q,session.ids.join(':')).map((i,n)=>(n+1)+'번. '+q.choices[i]).join('. ');
-  speakNarration([{text:text.replaceAll('태희','루미').replaceAll('세희','모모'),lang:'ko-KR'}],{onStatus:message=>{const node=document.getElementById('garden-voice');if(node)node.textContent=message;}});
+    parts=Array.from(discovery.querySelectorAll('h1,p')).flatMap(node=>{
+      const text=node.textContent;
+      if(text.startsWith('고른 답'))return [];
+      return text.startsWith('정답 ')?['정답',text.slice(3)]:[text];
+    });
+  } else if(questionPage===1)parts.push(unitModel(q).action);
+  else choiceOrder(q,session.ids.join(':')).forEach((i,n)=>parts.push((n+1)+'번',q.choices[i]));
+  speakNarration(parts.map(text=>text.replaceAll('태희','루미').replaceAll('세희','모모')),{onStatus:message=>{const node=document.getElementById('garden-voice');if(node)node.textContent=message;}});
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(view==='quiz'&&action!=='listen')stopSpeech();switch(action){
     case'bench-page':questionPage=Number(b.dataset.page);render();document.querySelector('.bench-tabs [aria-pressed=true]')?.focus({preventScroll:true});break;

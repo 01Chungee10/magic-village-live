@@ -1,4 +1,4 @@
-import {languageScene} from './playful-language.js';
+import {languageScene} from './playful-language.js?v=66';
 import {playSpec} from './playful-scenes.js';
 
 import {mountMathWorkshop} from './playful-math.js';

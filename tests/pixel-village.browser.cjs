@@ -51,7 +51,7 @@ const errors=new Set();
    await testGpu.evaluate(ext=>ext.restoreContext());
    await pc();console.log('PASS context restored');
  }
- assert.deepEqual(await p.locator('a,button,input,select,[role=button],nav,menu,summary').allTextContents(),['태희','세희','마법마을 입장']);
+ assert.deepEqual((await p.locator('a,button,input,select,[role=button],nav,menu,summary').allTextContents()).map(t=>t.trim()),['태희','세희','마법마을 입장','배경음악']);
  for(const [width,height] of sizes){
    await p.setViewportSize({width,height});await p.waitForTimeout(110);await fit('home '+width);
    const bad=await p.evaluate(()=>[...document.querySelectorAll('button,a')].filter(b=>{const r=b.getBoundingClientRect();return r.height<43||r.left<0||r.right>innerWidth+1||document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a,button')!==b}).map(b=>b.id||b.outerHTML.slice(0,30)));

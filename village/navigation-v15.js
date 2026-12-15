@@ -1,3 +1,4 @@
+import {speakNarration,stopNarration} from '../platform/narration.js?v=66';
 // Four destinations, one drawer, and the existing game actions as the source of truth.
 export const NAVIGATION_V15 = Object.freeze({
   learn: {label:'배움', icon:'📚', items:[
@@ -63,11 +64,10 @@ export function createNavigationV15({root, onNavigationChange=()=>{},canOpen=()=
   listen.type='button';
   listen.textContent='🔊 읽기 안내';
   listen.addEventListener('click',()=>{
-    if('speechSynthesis' in window){
-      window.speechSynthesis.cancel();
-      const utterance=new SpeechSynthesisUtterance('배움, 탐험, 꾸미기, 설정 메뉴에서 원하는 활동을 고르세요.');
-      utterance.lang='ko-KR';window.speechSynthesis.speak(utterance);
-    } else {listen.textContent='음성 안내를 사용할 수 없어요';}
+    if(listen.dataset.reading){stopNarration();return}
+    listen.dataset.reading='yes';listen.textContent='멈춤';
+    speakNarration(['배움, 탐험, 꾸미기, 설정 메뉴에서 원하는 활동을 고르세요.'])
+      .finally(()=>{delete listen.dataset.reading;listen.textContent='🔊 읽기 안내'});
   });
   const allKeys=new Set();
   for(const [category,definition] of Object.entries(definitions)){

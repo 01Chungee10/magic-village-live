@@ -1,6 +1,6 @@
 import {showItem,logPost,suggest} from './post-trace.js?v=59';
 import { learner, read, write, LEARNER_KEY } from '../platform/learner.js';
-import { speakNarration, stopNarration } from '../platform/narration.js';
+import { speakNarration, stopNarration } from '../platform/narration.js?v=66';
 import { stamp, frame, sheets } from '../pixel/sprites.js';
 import { readPick, selectionKey } from '../pixel/preferences.js';
 import { cards, stage, rules } from './sort-rules.js?v=56';
@@ -277,9 +277,14 @@ el('hint').onclick=()=>{
 };
 el('speak').onclick=()=>{
   if(el('voice').dataset.reading==='yes'){stop();return;}
-  const parts=[el('sortQuestion').textContent,el('sortTip').textContent];
+  const tip=el('sortTip').textContent;
+  const correction=tip.match(/^(\d+번을 봐\.) (.+)$/u);
+  const parts=[el('sortQuestion').textContent,...(correction?correction.slice(1):[tip])];
   if(family!=='pass'&&el('mailGrid')?.querySelector('button:enabled')){
-    parts.push(...Array.from(el('mailGrid').querySelectorAll('button'),b=>b.getAttribute('aria-label')));
+    for(const b of el('mailGrid').querySelectorAll('button')){
+      const label=b.getAttribute('aria-label'),split=label.indexOf(' ');
+      parts.push(label.slice(0,split),label.slice(split+1));
+    }
   }
   speakNarration(parts,{onStatus:text=>{
     el('voice').textContent=text.includes('없어요')?'함께 읽어 주세요.':text;
