@@ -1,7 +1,7 @@
 import {checkins,excludeRecent,isSupport} from '../platform/study.js?v=60';
 import {recordTrace,ability,sessionId,historyIndex} from '../platform/trace.js?v=60';
 import {earlySubject,earlyItem,probability,rank} from '../platform/route-irt.js?v=60';
-import {nodes,prepare,begin,keyOf,edges,correct,validRun} from './path.js?v=60';
+import {nodes,prepare,begin,keyOf,edges,correct,validRun} from './path.js?v=65';
 import {artNames,nameOf} from './art.js';
 import {read,write} from '../platform/learner.js';
 

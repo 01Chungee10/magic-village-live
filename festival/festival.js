@@ -1,5 +1,5 @@
 import {activityNames,firstVariant} from './activity-names.js?v=63';
-import {card,arrange,houses,levels,stamp,label,names,critters,repeat,wrong,response,total,validInput,schedule,schoolDay,overdue,legend} from './rules.js?v=64';
+import {card,arrange,houses,levels,stamp,label,names,critters,repeat,wrong,response,total,validInput,schedule,schoolDay,overdue,legend} from './rules.js?v=65';
 import {loadBook,saveBook,keyFor,reviveRun} from './save.js?v=61';
 import {learner,selectLearner,LEARNERS,LEARNER_KEY} from '../platform/learner.js';
 import {recordTrace,sessionId,ability,historyIndex,restoreIndex} from '../platform/trace.js?v=62';

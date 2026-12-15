@@ -1,9 +1,9 @@
-import {chapter as market} from './chapter2.js?v=64';
-import {chapter as rain} from './chapter3.js?v=64';
-import {chapter as wind} from './chapter4.js?v=64';
-import {chapter as lab} from './chapter5.js?v=64';
-import {chapter as feast} from './chapter6.js?v=64';
-import {arrange,schoolDay,schedule} from '../rules.js?v=61';
+import {chapter as market} from './chapter2.js?v=65';
+import {chapter as rain} from './chapter3.js?v=65';
+import {chapter as wind} from './chapter4.js?v=65';
+import {chapter as lab} from './chapter5.js?v=65';
+import {chapter as feast} from './chapter6.js?v=65';
+import {arrange,schoolDay,schedule} from '../rules.js?v=65';
 
 export const chapters=[market,rain,wind,lab,feast];
 export const getChapter=n=>chapters.find(c=>c.number===n);

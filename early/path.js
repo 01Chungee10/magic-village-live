@@ -1,15 +1,15 @@
 // One authored path per idea. The labels describe routes, not fixed grade placement.
-import numbers from './numbers.js?v=64';
-import geometry from './geometry.js?v=64';
-import korean from './korean.js?v=64';
-import english from './english.js?v=64';
-import life from './life.js';
-import hanja from './hanja.js?v=64';
-import numberExtra from './number-extra.js';
-import geometryExtra from './geometry-extra.js';
-import koreanExtra from './korean-extra.js';
-import lifeExtra from './life-extra.js';
-import wordsExtra from './words-extra.js';
+import numbers from './numbers.js?v=65';
+import geometry from './geometry.js?v=65';
+import korean from './korean.js?v=65';
+import english from './english.js?v=65';
+import life from './life.js?v=65';
+import hanja from './hanja.js?v=65';
+import numberExtra from './number-extra.js?v=65';
+import geometryExtra from './geometry-extra.js?v=65';
+import koreanExtra from './korean-extra.js?v=65';
+import lifeExtra from './life-extra.js?v=65';
+import wordsExtra from './words-extra.js?v=65';
 import {isSupport,schoolDay} from '../platform/study.js?v=60';
 
 export const grades=['유치','초1','초2'];

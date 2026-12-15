@@ -36,5 +36,13 @@ export function validateGame(game,entry){
  return game;
 }
 export async function loadCatalog(){const r=await fetch(new URL('../games/catalog.json?v=53',import.meta.url));if(!r.ok)throw new Error('놀이 목록에 연결하지 못했어요.');return validateCatalog(await r.json());}
-export function preparePlayableGame(raw,entry){return preparePool(prepareLesson(validateGame(raw,entry)));}
+export function preparePlayableGame(raw,entry){
+ const game=preparePool(prepareLesson(validateGame(raw,entry)));
+ return {...game,questions:game.questions.map(q=>{
+  if(q.source||q.problemImage||!q.prompt)return q;
+  const prompt=q.prompt.replace(/골라요\.$/,'고르세요.').replace(/찾아요\.$/,'찾으세요.').replace(/놓아요\.$/,'놓으세요.').replace(/맞춰요\.$/,'맞추세요.');
+  if(prompt===q.prompt)return q;
+  return {...q,prompt,...(q.readText?{readText:q.readText.replace(q.prompt,prompt)}:{})};
+ })};
+}
 export async function loadGame(entry){const r=await fetch(entry.source+'?v=concept-baskets-v47-20261108');if(!r.ok)throw new Error('이 놀이를 불러오지 못했어요.');return preparePlayableGame(await r.json(),entry);}
