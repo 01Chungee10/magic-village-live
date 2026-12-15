@@ -104,6 +104,8 @@ for(const game of bank)for(const q of game.questions){
 const level=Number(process.env.LEVEL||1),limit=Number(process.env.LIMIT||0);
 const published=new Set(fs.existsSync(dir)?fs.readdirSync(dir):[]);
 const repair=process.env.REPAIR?new Set(JSON.parse(fs.readFileSync(process.env.REPAIR))):null;
+const engine=process.env.SPEECH_ENGINE||'realtime';
+if(!['realtime','speech'].includes(engine))throw Error('Unknown speech engine');
 const jobs=[];
 for(const p of queue.values()){
  p.hash=await voiceKey(p);
@@ -134,16 +136,28 @@ async function render(j){
  const path=dir+j.hash+'.mp3';
  const lang=j.lang==='en'?'American English':'standard Korean';
  const input=(repair?j.input.replace(/[.?!]*$/,'')+'.':j.input).replaceAll('−',' 빼기 ').replaceAll('×',' 곱하기 ').replaceAll('□',' 빈칸 ').replaceAll('→',' 다음 ').replaceAll('=',' 은 ').replaceAll(' + ',' 더하기 ');
- const response=await fetch('https://api.openai.com/v1/audio/speech',{method:'POST',signal:AbortSignal.timeout(45000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.OPENAI_API_KEY},body:JSON.stringify({
-   model:'gpt-4o-mini-tts',voice:'coral',response_format:'pcm',input,
-   instructions:'Read ONLY the supplied text exactly once in '+lang+', including isolated words and numbers. No introduction, no answer, no extra words or sound effects. Clear warm teacher voice for a young child. Pause briefly at punctuation. Read math symbols literally. Do not solve.'
- })});
- if(!response.ok){
-  const data=await response.json().catch(()=>({}));
-  if([401,402,403].includes(response.status)||data.error?.code==='insufficient_quota')halt=true;
-  throw Error(String(response.status)+' '+data.error?.code);
+ let audio;
+ if(engine==='realtime'){
+  const {realtimeSpeech}=await import('./voice-realtime.mjs');
+  const result=await realtimeSpeech(input,lang);
+  // Do not publish an improvised answer to a workbook question.
+  const words=t=>t.normalize('NFC').toLowerCase().replace(/[^a-z가-힣0-9]/gu,'');
+  if(!result.transcript||(!/[0-9㐀-鿿+×÷=]/u.test(input)&&words(input)!==words(result.transcript))){
+   throw Error('Review transcript before release');
+  }
+  audio=result.audio;
+ }else{
+  const response=await fetch('https://api.openai.com/v1/audio/speech',{method:'POST',signal:AbortSignal.timeout(45000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.OPENAI_API_KEY},body:JSON.stringify({
+    model:'gpt-4o-mini-tts',voice:'coral',response_format:'pcm',input,
+    instructions:'Read ONLY the supplied text exactly once in '+lang+', including isolated words and numbers. No introduction, no answer, no extra words or sound effects. Clear warm teacher voice for a young child. Pause briefly at punctuation. Read math symbols literally. Do not solve.'
+  })});
+  if(!response.ok){
+   const data=await response.json().catch(()=>({}));
+   if([401,402,403].includes(response.status)||data.error?.code==='insufficient_quota')halt=true;
+   throw Error(String(response.status)+' '+data.error?.code);
+  }
+  audio=Buffer.from(await response.arrayBuffer());
  }
- const audio=Buffer.from(await response.arrayBuffer());
  if(audio.length<7000||audio.length>48000*Math.max(5,j.input.length*.7+3))throw Error('duration');
  // Short isolated vocabulary occasionally returns silent PCM even with HTTP 200.
  let first=-1,last=-1,peak=0;

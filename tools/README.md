@@ -33,11 +33,13 @@ ffmpeg -y -loglevel error -i /tmp/bach.wav -af volume=-6dB -codec:a libmp3lame -
 
 ### 문항을 바꾼 뒤
 
-Node.js 22 이상과 FFmpeg가 필요합니다. 아래 명령은 저장소 루트에서 실행합니다. 1단계는 기본 질문, 2단계는 보기와 단서, 3단계는 기존 문제은행의 지문과 보기, 4단계는 단위 정원과 달빛 우체국 등 부가 활동, 5단계는 풀이입니다. 추가한 동적 문장은 실제 표시 문구와 대조해 목록에 반영합니다. 아이의 기록은 입력 자료로 쓰지 않습니다.
+Node.js 22 이상과 FFmpeg가 필요합니다. 기존 음원은 2027년 1월 6일에 예정된 Speech API 모델 지원 종료 후에도 그대로 재생됩니다. 새 음원은 OpenAI Realtime API의 gpt-realtime-2.1-mini를 기본으로 사용합니다. 읽어 준 전사문이 지시문과 다르면 일반 문장은 다시 생성합니다. 숫자, 수식, 한자가 있는 문항은 읽는 방법이 다를 수 있으므로 소리를 따로 확인합니다. 기존 음색으로 다시 만들어야 할 경우 지원 종료 전까지 SPEECH_ENGINE=speech 옵션으로 제작할 수 있습니다. [OpenAI 종료 일정](https://developers.openai.com/api/docs/deprecations/) 아래 명령은 저장소 루트에서 실행합니다. 1단계는 기본 질문, 2단계는 보기와 단서, 3단계는 기존 문제은행의 지문과 보기, 4단계는 단위 정원과 달빛 우체국 등 부가 활동, 5단계는 풀이입니다. 추가한 동적 문장은 실제 표시 문구와 대조해 목록에 반영합니다. 아이의 기록은 입력 자료로 쓰지 않습니다.
 
 ~~~sh
 # 생성하지 않고 필요한 개수 확인
 LEVEL=5 node tools/voice-build.mjs
+# 새 음성 생성에만 필요한 WebSocket 모듈을 설치
+npm install --prefix tools --no-save --no-package-lock --ignore-scripts ws@8
 # 유료 API 호출은 개발용 기기에서만 실행. OPENAI_API_KEY는 저장소 밖의 환경 변수로 제공
 LEVEL=5 LIMIT=20 WORKERS=4 node tools/voice-build.mjs
 # 필요한 파일을 모두 생성한 뒤 색인과 정합성 확인
