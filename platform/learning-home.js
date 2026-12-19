@@ -138,7 +138,7 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
   const subjectKey={math:'ma',korean:'kr',english:'en',hanja:'hj'}[filter];
   const early='./early/?who='+who+(subjectKey?'&amp;subject='+subjectKey:'');
   const subjectLink='<a class="seed-tree-link" href="'+early+'"><img src="'+schoolArt('sprout')+'" alt="" width="42" height="42"><span><small>'+(young?'배움 나무':'유치 · 초1 · 초2')+'</small><strong>'+(young?'그림으로 배우기':'학년별 문제')+'</strong></span><b>주제 고르기 ›</b></a>';
-  const fit='<a class="fit-link" href="'+early+'#fit/'+(subjectKey||'ma')+'"><img src="'+schoolArt('crystal')+'" alt="" width="42" height="42"><span><small>'+SUBJECTS[subject].name+'</small><strong>맞춤 문제 3개</strong></span><b>풀기 ›</b></a>';
+  const fit='<a class="fit-link" href="'+early+'#fit/'+(subjectKey||'ma')+'/keep"><img src="'+schoolArt('crystal')+'" alt="" width="42" height="42"><span><small>'+SUBJECTS[subject].name+'</small><strong>맞춤 문제</strong></span><b>계속 풀기 ›</b></a>';
   const pictureIds=new Set();
   function pictureChoices(){
     // Stable pictures let a beginning reader select an activity without reading its title.

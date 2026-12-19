@@ -30,7 +30,7 @@ const errors=[];
     if(data[1]!=null){for(const d of String(data[1]))await tap('[data-digit="'+d+'"]')}
     else for(let j=0;j<data[0];j++)await pick(j);
     await send();
-    assert.match(await p.locator('.feedback strong').textContent(),/찾았어|해냈어/);
+    assert.match(await p.locator('.feedback strong').textContent(),/정답입니다|다시 풀어 맞혔습니다|힌트를 보고 맞혔습니다/);
     await tap('[data-next]');
   }
   await goto('');
@@ -86,7 +86,7 @@ const errors=[];
       if(q.answer!=null){type='number';for(const d of String(q.answer))hit('[data-digit="'+d+'"]')}
       else{type=q.order?'order':q.pick?'multi':'single';for(let j=0;j<(q.order?.length||q.pick||1);j++)hit('[data-pick="'+j+'"]')}
       hit('[data-send]');
-      if(document.querySelector('.feedback strong')?.textContent!=='찾았어!')throw Error(k+' '+idx);
+      if(document.querySelector('.feedback strong')?.textContent!=='정답입니다.')throw Error(k+' '+idx);
       done[type]=(done[type]||0)+1;count++;
     }
     return {done,count};

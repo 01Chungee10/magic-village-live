@@ -1,3 +1,4 @@
+import {printItem,numeral,problem,paperAnswer,responseFeedback} from './paper.js?v=71';
 import {earlyParts,choiceLang} from '../platform/voice-text.js?v=66';
 import {plans,journeyPlan,tailored,pickJourney,journeyKey,resume,keepJourney,logEarly} from './adaptive.js?v=65';
 import {sessionId,restoreIndex} from '../platform/trace.js?v=60';
@@ -62,12 +63,12 @@ function home(){
   resume:'맞춤 문제 이어 풀기',review:'다시 풀어 보기',support:'한 걸음씩 세 문제',
   preview:'한 단계 더 도전하기',challenge:'새로운 문제에 도전하기',fit:little?'내게 맞는 세 문제':'맞춤 문제 3개 풀기'
  }[pace];
- const note=saved?`${saved.past.length+1}번째 문제부터 이어서 해요.`:
+ const note=saved?`${(saved.blocks||0)*3+saved.past.length+1}번부터 이어서 풉니다.`:
   due?`${nodes[due.key].title} · 다른 문제로 다시 만나요.`:
   pace==='support'?'쉬운 예로 연습하고 혼자 풀어 봐요.':
   pace==='preview'?grades[fit.ceiling]+' 문제도 조금씩 만나 봐요.':
   pace==='challenge'?'배운 방법을 다른 문제에 써 봐요.':
-  agenda.length?'내일 다른 문제로 한 번 더 만나요.':'한 문제씩 풀 때마다 난이도가 바뀌어요.';
+  agenda.length?'내일 다른 문제로 한 번 더 만나요.':'한 문제씩 풀면서 난이도를 맞춰요.';
  const clear=s.paths.flatMap(p=>p.nodes.map((v,g)=>keyOf(p,g))).filter(k=>level(k)>1).length;
  const recommend=state.runs[k]?'이어서 풀기':due?.key===k?'다시 풀기':state.progress[k]?.due<=day()?'복습하기':'문제 풀기';
  const last=state.last&&state.runs[state.last]&&state.last!==k?nodes[state.last]:null;
@@ -80,7 +81,8 @@ function home(){
    `<button class="gold" data-hear="${k}">${pic('listen','')}${state.runs[k]?'이어 풀기':'듣고 풀기'}</button>`:
    `<a class="gold" href="#play/${k}">${recommend} <i>›</i></a>`}</div>
  <div class="friends">${animal(guideOf(n.p))}${kid}</div></section>`;
- const adaptive=`<a class="adapt-link" data-pace="${pace}" href="#fit/${s.id}">${pic('crystal','')}<div><strong>${action}</strong>${!little||saved||due||pace==='preview'?`<small>${note}</small>`:''}</div><b>›</b></a>`;
+ const adaptive=`<a class="adapt-link" data-pace="${pace}" href="#fit/${s.id}${saved?.continuous?'/set':''}">${pic('crystal','')}<div><strong>${saved?.continuous?'3문제로 마무리하기':action}</strong>${!little||saved||due||pace==='preview'?`<small>${note}</small>`:''}</div><b>›</b></a>`;
+ const series=`<a class="more-paper" data-continue href="#fit/${s.id}/keep"><span>${saved?.continuous?'연속 학습 이어 풀기':'맞춤 문제 계속 풀기'}<small>${little?'한 문제씩, 쉬고 싶을 때까지':'한 문제씩 채점하고 다음 문제를 추천해요.'}</small></span><b>›</b></a>`;
  const start=`${head('../learning.html?who='+who,'배움터')}<main class="wrap study-home">${warning()}`;
  if(little){
   const choices=picturePicks.map(([id,icon,titles])=>{
@@ -89,7 +91,7 @@ function home(){
   }).join('');
   return `${start}${hero}${lastLink}
   <nav class="picture-choices" aria-label="그림을 눌러 시작하기">${choices}</nav>
-  ${adaptive}
+  ${adaptive}${series}
   ${prefs}
   <details class="branches more-choices" ${showCourses?'open':''}>
    <summary>${pic('book','')}다른 과목과 단계</summary>
@@ -103,7 +105,7 @@ function home(){
  const review=revisit?`<a class="review-link" href="#play/${revisit}">${pic('clock','')}<div><strong>오늘 복습하기</strong><small>${nodes[revisit].title}</small></div><b>›</b></a>`:'';
  const count=s.paths.filter(p=>level(keyOf(p,g))>=2).length;
  return `${start}${tabs()}${hero}${lastLink}
- <nav class="learning-plan" aria-label="오늘 할 일">${adaptive}${review}
+ <nav class="learning-plan" aria-label="오늘 할 일">${adaptive}${series}${review}
   <a class="growth-link" href="#map">${pic('sprout','')}<div><strong>${grades[g]} ${s.name} 기록</strong><small>혼자 해결한 주제 ${count} / ${s.paths.length}개</small></div><b>›</b></a>
  </nav>
  ${prefs}${overview}
@@ -151,7 +153,7 @@ function bank(){
 }
 function questionList(k){
  const n=nodes[k];
- return `<section class="list"><a class="list-title" href="#path/${k}">${grades[n.g]} · ${n.title} <b>›</b></a>${n.items.map((q,i)=>`<a href="#try/${k}/${i}"><small>${roles[i]}</small><span>${esc(q.q)}</span><b>›</b></a>`).join('')}</section>`;
+ return `<section class="list"><a class="list-title" href="#path/${k}">${grades[n.g]} · ${n.title} <b>›</b></a>${n.items.map((q,i)=>`<a href="#try/${k}/${i}"><small>${roles[i]}</small><span>${esc(printItem(k,i,q).q)}</span><b>›</b></a>`).join('')}</section>`;
 }
 function realLife(k){
  const {p,g}=nodes[k];
@@ -178,50 +180,53 @@ function selectedReply(q,r){
  return mode(q)==='number'?r.digits:r.selected.map(i=>nameOf((q.order||q.choices)[i])).join(q.order?' → ':' · ');
 }
 function keys(r){
- return `<div class="number"><output aria-live="polite">${r.digits||'?'}</output><div class="keys">${[1,2,3,4,5,6,7,8,9,0].map(v=>`<button data-digit="${v}">${v}</button>`).join('')}<button data-erase aria-label="한 자리 지우기">⌫</button></div></div>`
+ return `<div class="number"><output aria-label="내 답" aria-live="polite">${r.digits||'□'}</output><div class="keys">${[1,2,3,4,5,6,7,8,9,0].map(v=>`<button data-digit="${v}">${v}</button>`).join('')}<button data-erase aria-label="한 자리 지우기">⌫</button></div></div>`
 }
 function controls(q,r){
  const t=mode(q);
  if(t==='number')return keys(r);
  const opts=q.order||q.choices,compact=opts.every(v=>v.length<=8||v.startsWith('@'));
- return `<div class="options count${opts.length} ${compact?'short':''} ${opts.every(v=>v.startsWith('@'))?'images':''}">${r.options.map(i=>{
+ return `<div class="options count${opts.length} ${compact?'short':''} ${opts.every(v=>v.startsWith('@'))?'images':''}">${r.options.map((i,position)=>{
    const j=r.selected.indexOf(i),value=opts[i];
-   return `<button data-pick="${i}" aria-pressed="${j>=0}"><b>${j>=0?t==='order'?j+1:'✓':''}</b><span>${label(value)}</span></button>`;
+   return `<button data-pick="${i}" aria-pressed="${j>=0}"><i class="option-no">${numeral(position)}</i><b>${j>=0?t==='order'?j+1:'✓':''}</b><span>${label(value)}</span></button>`;
  }).join('')}</div>`
 }
 function question(){
- const r=active,n=nodes[key],q=itemOf(),s=subjectOf(n.p),t=mode(q),f=r.feedback;
- const command=(little?{order:'차례로 눌러 봐',multi:'두 개 골라 봐',one:'하나 골라 봐',number:'숫자를 눌러 봐'}:
-  {order:'순서대로 누르기',multi:'두 개 고르기',one:'하나 고르기',number:'숫자 넣기'})[t];
- const exit=page==='try'?'#bank':'#home';
- const guide=animal(guideOf(n.p),f?.ok?'glad':f||hintOpen?'think':'ready');
- const extra=q.text?`<div class="passage ${s.id==='en'?'english':''} ${s.id==='hj'?'ideogram':''}" lang="${s.id==='en'?'en':'ko'}">${label(q.text)}</div>`:'';
- const info=q.art||q.text?`<div class="evidence">${extra}${diagram(q,r.marked,!f)}</div>`:'';
- const bonus=f?.ok&&Number.isInteger(f.earned)&&f.earned>0&&f.earned<=10?`<span class="earned">별 +${f.earned}</span>`:'';
- const right=f?`<div class="feedback" role="status"><strong>${f.ok?(f.solo?'찾았어!':'다시 해냈어!'):'같이 살펴보자'}</strong>${bonus}<div class="correct">${esc(answer(q))}</div>${!f.ok?`<small>내가 고른 답 · ${esc(selectedReply(q,r))}</small>`:''}<p>${esc(q.why)}</p></div>`:
- `<div class="task">${controls(q,r)}<div class="instruction ${hintOpen?'help':''}" aria-live="polite">${hintOpen?esc(q.hint):r.tries?'다시 생각해 봐. 선택을 바꿀 수 있어.':t==='multi'||t==='order'?command+' · '+r.selected.length+' / '+needOf(q):command}</div></div>`;
+ const r=active,n=nodes[key],s=subjectOf(n.p),q=printItem(key,r.queue[r.i],itemOf()),t=mode(q),f=r.feedback;
  const pos=r.roaming?r.past.length:r.i,total=r.roaming?3:r.queue.length;
- const final=pos+1===total;
- return `<main class="quiz type-${t} ${f?'answered':''} ${hintOpen?'hinted':''}" id="quiz">
- <div class="qtop"><a href="${exit}" aria-label="${page==='try'?'문제 모음':'저장하고 배움 나무로'}">‹ ${page==='try'?'모음':'나무'}</a><span>${grades[n.g]} · ${n.p.title}</span><b>${page==='try'?'연습':(pos+1)+' / '+total}</b></div>
+ const final=pos+1===total,flow=page==='fit'&&r.continuous;
+ const number=flow?(r.blocks||0)*3+pos+1:pos+1;
+ const count=page==='try'?'연습':flow?number+'번':(pos+1)+' / '+total;
+ const exit=page==='try'?'#bank':'#home';
+ const selected=r.selected.length;
+ const progress=t==='multi'?'두 개 선택　'+selected+' / '+needOf(q):t==='order'?
+  (selected?'선택한 순서　'+r.selected.map(i=>numeral(r.options.indexOf(i))).join(' → '):'순서대로 선택하세요.'):'';
+ const instruction=hintOpen?'<em>힌트</em> '+label(q.hint):r.tries?'답을 바꾸어 다시 풀어 보세요.':progress;
+ const status=hintOpen?' help':!instruction?' empty':'';
+ const submit=r.tries?'다시 채점':'채점하기';
+ const labelNext=page==='try'?'목록으로':final&&!flow?'결과 보기':'다음 문제';
+ const right=f?responseFeedback(q,r,paperAnswer(q,r),selectedReply(q,r)):
+  `<div class="task">${controls(q,r)}<div class="instruction${status}" aria-live="polite">${instruction}</div></div>`;
+ return `<main class="quiz paper type-${t} ${f?'answered':''} ${hintOpen?'hinted':''}" id="quiz" data-sub="${s.id}" data-mode="${flow?'continuous':page}">
+ <div class="qtop"><a href="${exit}" aria-label="${page==='try'?'문제 모음':'저장하고 학습 목록으로'}">‹ ${page==='try'?'목록':'쉬기'}</a><span>${grades[n.g]} · ${n.p.title}</span><b>${count}</b></div>
  <div class="track" aria-hidden="true">${Array.from({length:total},(_,i)=>`<i class="${i<pos||i===pos&&f?'complete':i===pos?'at':''}"></i>`).join('')}</div>
- <div class="desk">
- <section class="story"><div class="prompt">${guide}<div><small>${r.i===0&&r.reason==='revisit'?'다시 풀기':roles[r.queue[r.i]]}${!f&&r.tries?' · 한 번 더':''}${temporary?' · 임시':''}</small><h2 id="ask" tabindex="-1">${label(q.q)}</h2></div></div>${info}</section>
- ${right}</div>
+ <div class="desk">${problem(q,r,s.id,number,r.i===0&&r.reason==='revisit',temporary)}${right}</div>
  <div class="qbar"><button data-listen>${pic('listen','')}듣기</button>
- ${!f?`<button data-hint aria-pressed="${hintOpen}">${hintOpen?'힌트 닫기':'힌트'}</button><button data-send class="gold" ${ready(q,r)?'':'disabled'}>확인</button>`:
- `${page==='try'?'<button data-repeat>한 번 더</button>':''}<button data-next class="gold">${page==='try'?'모음으로':final?'마무리':'다음 문제'} ›</button>`}</div></main>`;
+ ${!f?`<button data-hint aria-pressed="${hintOpen}">${hintOpen?'힌트 닫기':'힌트'}</button><button data-send class="gold" ${ready(q,r)?'':'disabled'}>${submit}</button>`:
+ `${page==='try'?'<button data-repeat>한 번 더</button>':flow&&final?'<button data-stop>결과 보기</button>':''}<button data-next class="gold">${labelNext} ›</button>`}</div></main>`;
 }
+
 const shopLink=`<a class="shop-link" href="../pixel/?who=${who}#shop">${pic('star','')}옷장</a>`;
 function done(){
  const n=nodes[key],pr=state.progress[key],next=links(key,state);
  if(!pr)return home();
  return `${head('#home','나무로','<a href="#map">계통도</a>')}<main class="wrap finish">${warning()}
- <section class="celebrate">${animal(guideOf(n.p),'glad')}<div><small>${grades[n.g]} · ${n.title}</small><h2>${['','방법을 하나 더 배웠어!','새싹이 났어!','기억의 꽃이 피었어!'][pr.level]}</h2>
- <p>${pr.total}문제 중 ${pr.independent}문제를 혼자 풀었어.</p></div>${pic(pr.level===3?'flower':'sprout','')}</section>
+ <section class="celebrate">${animal(guideOf(n.p),'glad')}<div><small>${grades[n.g]} · ${n.title}</small><h2>${['','기초 연습을 마쳤어요.','단원 학습을 마쳤어요.','복습을 마쳤어요.'][pr.level]}</h2>
+ <p>${pr.total}문제 중 ${pr.independent}문제를 혼자 맞혔어요.</p></div>${pic(pr.level===3?'flower':'sprout','')}</section>
  ${realLife(key)}
- <div class="notes">${pr.level===1?'힌트를 써도 좋아. 디딤돌 문제부터 차근차근 풀어 보자.':'오늘 찾은 방법을 새로운 문제에도 써 볼까?'} ${pr.due-day()<=0?'오늘 복습할 수 있어.':(pr.due-day())+'일 뒤에 이 가지를 다시 만나자.'}</div>
- <h3>${pr.level===1?'도움이 되는 가지':'다음 모험'}</h3>
+ <div class="notes">${pr.level===1?'아래 단원에서 기초부터 연습해 보세요.':'같은 방법으로 다른 문제도 풀어 보세요.'} ${pr.due-day()<=0?'오늘 복습할 수 있어요.':(pr.due-day())+'일 뒤에 복습해 보세요.'}</div>
+ <a class="more-paper" href="#fit/${state.subject}/keep">맞춤 문제 계속 풀기 <b>›</b></a>
+ <h3>${pr.level===1?'기초 연습':'다음 단원'}</h3>
  <div class="next">${next.map(k=>`<a href="#play/${k}"><small>${grades[nodes[k].g]} · ${nodes[k].p.title}</small><b>${nodes[k].title} ›</b></a>`).join('')}</div>
  <div class="endlinks"><a href="#home">나무로</a><a href="#play/${key}">한 번 더</a><a href="../village/?who=${who}">마을로</a>${shopLink}</div></main>`;
 }
@@ -259,23 +264,25 @@ function persist(){
  if(page==='fit'&&!syncing)temporary=!keepJourney(who,state.subject,active);
 }
 function fitEnd(){
- const {n,misses,solved}=finishFit;
- const resolved=plans(who,state.subject).some(g=>g.resolved&&solved.some(x=>x.key===g.key));
- const summary=misses.length?'힌트를 써도 좋아. 내일은 같은 주제의 다른 문제를 풀어 보자.':
-  resolved?'다른 문제도 스스로 해결했어! 다음 주제로 가 볼까?':'세 문제 모두 혼자 풀었어! 새 주제에 도전해 볼까?';
- const stamps=solved.map(x=>{
-  const symbol=x.solo?'flower':x.ok?'sprout':'book';
-  return `<li>${pic(symbol,'')}<strong>${roles[x.slot]}</strong><span>${x.solo?'혼자 해결':x.ok?'도움받아 해결':'함께 살펴봄'}</span></li>`;
+ const {misses,solved,count}=finishFit;
+ const solo=solved.filter(x=>x.solo).length;
+ const next=journeyPlan(who,current(),state.grade);
+ const tip=misses.length?'다음 날 같은 주제의 다른 문제로 복습할 수 있습니다.':
+  next.ceiling>next.base?grades[next.ceiling]+' 문제도 함께 풀 수 있습니다.':'다음 문제는 지금까지의 풀이 결과에 따라 달라집니다.';
+ const stamps=solved.map((x,i)=>{
+  const mark=x.solo?'flower':x.ok?'sprout':'book';
+  return `<li>${pic(mark,'')}<strong>${nodes[x.key].p.title}</strong><span>${x.solo?'혼자 정답':x.ok?'도움 후 정답':'복습 필요'}</span></li>`;
  }).join('');
- return `${head('#home','나무로')}<main class="wrap finish">
- <section class="celebrate">${animal(guideOf(n.p),'glad')}<div><small>맞춤 모험</small><h2>세 걸음을 마쳤어!</h2>
- <p>${summary}</p></div></section>
- <ol class="stamps" aria-label="오늘의 세 걸음">${stamps}</ol>
- ${realLife(misses[0]||key)}
- <h3>${misses.length?'복습할 주제':'다음에 풀 주제'}</h3>
- <div class="next">${(misses.length?[...new Set(misses)]:links(key,state)).map(k=>`<a href="#play/${k}"><small>${grades[nodes[k].g]} · ${nodes[k].p.title}</small><b>${nodes[k].title} ›</b></a>`).join('')}</div>
- <div class="endlinks"><a href="#home">나무로</a><a href="#fit/${state.subject}">맞춤 세 문제</a>${shopLink}</div></main>`;
+ const review=[...new Set(misses)];
+ return `${head('#home','학습 목록')}<main class="wrap finish paper-end">
+ <section class="celebrate">${animal(guideOf(nodes[key].p),'glad')}<div><small>${current().name} · 총 ${count}문제</small><h2>${count>3?'최근 ':''}3문제 중 ${solo}문제를 혼자 맞혔어요.</h2>
+ <p>${tip}</p></div></section>
+ <ol class="stamps" aria-label="최근 세 문제">${stamps}</ol>
+ <a class="more-paper" href="#fit/${state.subject}/keep">맞춤 문제 계속 풀기 <b>›</b></a>
+ ${review.length?`<h3>다시 볼 주제</h3><div class="next">${review.map(k=>`<a href="#play/${k}"><small>${grades[nodes[k].g]} · ${nodes[k].p.title}</small><b>${nodes[k].title} ›</b></a>`).join('')}</div>`:''}
+ <div class="endlinks"><a href="#home">학습 목록</a><a href="#fit/${state.subject}">3문제 풀기</a>${shopLink}</div></main>`;
 }
+
 function fit(){
  const wrap=$('.quiz');
  if(!wrap)return;
@@ -305,7 +312,7 @@ function render(){
  if(page==='fit'){
    if(subjects.some(s=>s.id===k))state.subject=k;
    active=resume(who,state.subject)||pickJourney(who,current(),state.grade,state);
-   if(active)key=active.key;else page='home';
+   if(active){key=active.key;active.continuous=i==='keep'||i!=='set'&&active.continuous===true}else page='home';
  }else active=null;
  if(page==='fitEnd'&&!finishFit)page='home';
  if(!['home','bank','map'].includes(page)&&!key)page='home';
@@ -331,15 +338,15 @@ function render(){
  document.title=playing()?nodes[key].title+' · 배움 나무':(page==='map'?'유치부터 고교까지 · ':'')+'배움 나무 · 마법마을';
 }
 function input(a){
- const r=active,q=itemOf();
+ const r=active,q=printItem(key,r.queue[r.i],itemOf());
  if(a.listen!=null){say();return}
  if(r.feedback){
-   if(a.next!=null){
+   if(a.next!=null||a.stop!=null){
      if(page==='try'){go('bank',true);return}
      if(r.roaming){
-       if(r.past.length===2){
+       if(r.past.length===2&&(!r.continuous||a.stop!=null)){
          const solved=[...r.past,{key,slot:r.queue[0],...r.feedback}];
-         finishFit={solved,n:nodes[key],misses:solved.filter(a=>!a.solo).map(a=>a.key)};
+         finishFit={solved,count:((r.blocks||0)+1)*3,misses:solved.filter(a=>!a.solo).map(a=>a.key)};
          keepJourney(who,state.subject,null);go('fitEnd/'+key,true);return;
        }
        active=pickJourney(who,current(),state.grade,state,r);
@@ -364,7 +371,7 @@ function input(a){
    if(sel.includes(i))r.selected=sel.filter(v=>v!==i);
    else if(needOf(q)===1)r.selected=[i];
    else if(sel.length<needOf(q))r.selected.push(i);
-   else{$('.instruction').textContent='바꿀 보기를 다시 눌러서 빼 줘.';return}
+   else{$('.instruction').textContent='선택한 보기를 다시 누르면 취소됩니다.';return}
  }else if(a.digit!=null){
    if(r.digits.length>=5)return;
    r.digits=(r.digits==='0'?'':r.digits)+a.digit;

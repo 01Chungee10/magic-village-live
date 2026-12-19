@@ -239,7 +239,7 @@ export function beginRound(game,options={}){return updateGame(game.id,(g,p)=>{
   ids=ranked.slice(0,size).map(x=>x.id);
   if(ids.length<size){
    const used=new Set(ids),remaining=questions.filter(q=>!used.has(q.id));
-   const adaptive=IRT.bankSize()?IRT.selectQuestions({game,candidates:remaining,profile:p,size:size-ids.length,stage}):[];
+   const adaptive=IRT.bankSize()?IRT.selectQuestions({game,candidates:remaining,profile:p,size:size-ids.length,stage,strategy:'review',exclude:ids}):[];
    const filler=adaptive.length===size-ids.length?adaptive:remaining.map(q=>q.id).slice(0,size-ids.length);
    ids.push(...filler);
   }

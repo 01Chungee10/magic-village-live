@@ -1,0 +1,92 @@
+/* Only the reworded school questions. Scans and tracing boards keep their layouts. */
+html.quiz-active .star-school #app .lesson-play .quiz-window > .panel.school-paper {
+  --ink: #1b2d3a;
+  --accent-ink: #14655f;
+  --type: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  background: #fff !important;
+  border: 1px solid #d1dad6 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 14px #2c416017 !important;
+  font-family: var(--type);
+  color: var(--ink);
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .studio-problem,
+html.quiz-active .star-school #app .lesson-play .school-paper .studio-response {
+  background: #fff;
+  border-color: #d6e0de;
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .question-head .studio-title {
+  color: var(--accent-ink);
+  font: 800 1.42rem/1 var(--type);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.04em;
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .question-body :is(.story,.prompt),
+html.quiz-active .star-school #app .lesson-play .school-paper .studio-reason p {
+  margin: 0;
+  font: 500 clamp(1.08rem,2.3vw,1.3rem)/1.58 var(--type);
+  color: var(--ink);
+  text-align: start;
+  text-wrap: pretty;
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .question-body .prompt {
+  font-weight: 700;
+  font-size: clamp(1.12rem,2.5vw,1.44rem);
+  line-height: 1.46;
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .question-body .print-passage {
+  padding: .55em .78em;
+  border: 1px solid #b4c4c7;
+  border-radius: 5px;
+  background: #fcfdfd;
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .activity-zone .answers button.answer {
+  box-shadow: none;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #acbdbf;
+  min-height: 44px;
+  font-family: var(--type);
+  font-weight: 600;
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .activity-zone .answers button.answer .answer-num {
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 1.36em;
+  height: 1.36em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: none;
+  color: #3d5764;
+  font: 500 1rem/1 var(--type);
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .activity-zone .answers button.answer[aria-pressed=true] {
+  border-color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+  background: #e4f4ee;
+  color: #08453e;
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .activity-zone .answers button.answer[aria-pressed=true] .answer-num {
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
+  color: #fff;
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .studio-reason {
+  background: #f3f8f6;
+  border-color: #d1dfdc;
+}
+html.quiz-active .star-school #app .lesson-play .school-paper .studio-reason h2 {
+  color: var(--accent-ink);
+  font: 700 1.07rem/1.4 var(--type);
+}
+@media (max-width: 365px), (max-height: 620px) {
+  html.quiz-active .star-school #app .lesson-play .school-paper .question-body :is(.story,.prompt),
+  html.quiz-active .star-school #app .lesson-play .school-paper .studio-reason p {
+    font-size: 1rem;
+    line-height: 1.42;
+  }
+}

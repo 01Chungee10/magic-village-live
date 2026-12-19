@@ -1,3 +1,4 @@
+import {varianceReduction} from './item-information.js';
 /** Village adaptive routes: the live catalog and IRT item bank are the only
  * sources of item difficulty. Never silently change the child's grade.
  * Provisional editorial parameters are recommendations, not a diagnosis.
@@ -45,8 +46,10 @@ export function recommendVillageRoutes(catalog, {
       const p = IRT.predicted(ability.theta,item);
       const seen = records[item.id]?.seen||0;
       const ready = p>=0.38 && p<=0.93;
-      // Fisher-style information is descriptive under a provisional 1PL model.
-      const information = (1-item.c)*(1-item.c)*p*(1-p);
+      // Prefer a useful, unseen observation when the learner is ready.
+      // Repeats and assisted work do not add to the IRT evidence.
+      const information = !seen&&ability.n>0&&ready&&!ability.support
+        ? varianceReduction(p,item.c,ability.uncertainty) : 0;
       return {id:item.id,p,seen,ready,information};
     });
     const newItems = recent.filter(q=>!q.seen);

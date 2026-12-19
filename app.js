@@ -1,10 +1,11 @@
+import {schoolPaper} from './platform/school-paper.js?v=71';
 import {reviewLines} from './platform/voice-text.js?v=66';
 import {schoolArt} from './pixel/school-art.js';
 import {looks} from './pixel/sprites.js';
 import {drawWearIcon} from './pixel/wear-art.js';
 import {drawTreatIcon} from './pixel/treat-art.js';
 import {readPick} from './pixel/preferences.js';
-import {earnedStars,renderReviewShelf,roundRecap,showStampGroup} from './platform/round-recap.js?v=67';
+import {earnedStars,renderReviewShelf,roundRecap,showStampGroup} from './platform/round-recap.js?v=71';
 import {mountLessonPlay} from './lesson-play.js?v=66';
 import {loadLearningData} from './platform/learning-data.js';
 import {installQuestionViewport,revealQuestionControl} from './question-viewport.js?v=54';
@@ -277,7 +278,8 @@ function basketsQuiz(q,r,a){
  const body=basketView.intro?BasketsUI.renderExplore(basketView,esc):a?BasketsUI.renderFeedback(basketView,{q,round:r,answer:a,retrying,esc}):BasketsUI.renderQuestion(basketView,{q,round:r,retrying,esc});
  return `<div class="game-area screen basket-game"><div class="activity-head"><button class="back" data-action="home">잠깐 쉬기</button><span class="activity-title">요정의 두 바구니</span><span>${basketView.intro?'먼저 만져 보기':(r.index+1)+' / '+r.ids.length}</span></div>${body}</div>`;
 }
-function choiceResponse(q, round) {
+function choiceResponse(q, round, paper) {
+  const values=paper?.choices??q.choices;
   const recallFirst = q.hanjaTask === 'meaning' || q.hanjaTask === 'sound';
   if (recallFirst && !choicesVisible) {
     return '<button class="secondary recall-choice" data-action="show-choices">보기를 펼쳐 고르기</button>';
@@ -286,17 +288,17 @@ function choiceResponse(q, round) {
   const options = order.map((index, position) => {
     const selected = selectedChoice === index;
     const picture = q.choiceMode === 'picture';
-    const label = q.choiceLabels?.[index] || q.choices[index];
-    const printed = /^[①②③④⑤]$/.test(q.choices[index].trim());
+    const label = q.choiceLabels?.[index] || values[index];
+    const printed = /^[①②③④⑤]$/.test(values[index].trim());
     const number = printed ? '' : '<span class="answer-num" aria-hidden="true">'+(position+1)+'</span>';
     return '<button type="button" class="answer" data-action="answer" data-choice="'+index+
       '" aria-pressed="'+selected+'" aria-label="'+esc((position+1)+'번, '+label)+'">'+number+
-      '<span class="'+(picture?'choice-picture':'choice-label')+'">'+esc(q.choices[index])+'</span>'+
+      '<span class="'+(picture?'choice-picture':'choice-label')+'">'+esc(values[index])+'</span>'+
       '<span class="choice-mark" aria-hidden="true">✓</span></button>';
   }).join('');
-  const printedOptions=q.choices.every(option=>/^[①②③④⑤]$/.test(option.trim()));
+  const printedOptions=values.every(option=>/^[①②③④⑤]$/.test(option.trim()));
   const compact=!printedOptions && q.choiceMode!=='picture' && q.choices.length<=4 &&
-    q.choices.every(value=>/^\S{1,5}$/u.test(value.trim()));
+    values.every(value=>/^\S{1,5}$/u.test(value.trim()));
   return '<div style="--number-of-options:'+q.choices.length+';--option-columns:'+(q.choices.length===4?2:q.choices.length)+'" class="answers '+(compact?'compact-answers ':'')+(printedOptions?'printed-answers ':'')+(q.choiceMode==='picture'?'picture-answers':'')+'" role="group" aria-label="보기">'+options+'</div>'+
     '<button class="primary check-response" data-action="confirm-choice" '+(selectedChoice===null?'disabled':'')+'>내 답 확인</button>';
 }
@@ -313,20 +315,24 @@ function listenControls(q) {
 function learningQuestion(q, round) {
   const worksheet = Boolean(imagePath(q,'problem'));
   const choice = !q.interaction || q.interaction.type==='choice';
-  const prompt = worksheet ? q.title : q.prompt;
+  const paper = worksheet ? null : schoolPaper(currentGame,q);
+  const prompt = worksheet ? q.title : paper?.prompt ?? q.prompt;
   const fullPage = q.provenance?.problemImage?.recovery?.method?.includes('page_fallback');
-  const story = worksheet && !fullPage ? '' : q.story;
+  const story = worksheet && !fullPage ? '' : paper?.story ?? q.story;
+  const question = '<h1 class="prompt" id="studio-prompt" tabindex="-1">'+esc(prompt)+'</h1>';
+  const context = story ? '<p class="story'+(paper?.passage?' print-passage':'')+'">'+esc(story)+'</p>' : '';
+  const title = paper ? String(round.index+1).padStart(2,'0') : worksheet?'원본 문제':esc(q.title);
+  const direction = paper ? '' : '<p class="'+(worksheet?'worksheet-direction':'response-prompt')+'">'+esc(q.prompt)+'</p>';
   const narrated = '<button class="secondary studio-read" data-action="read">'+(worksheet?'안내 듣기':'문제 듣기')+'</button>';
   const aid = hintVisible ? '<p id="thinking-hint" tabindex="-1">'+esc(q.hint||thinkingHint(q,currentGame))+'</p>'
     : '';
   const illustration = worksheet ? sourceImage(q,'problem') :
-    playfulScene(q,currentGame.id,Progress.learner()+':'+round.id+':'+q.id+':'+retrying) || (!(q.cue && q.visual?.emoji==='🎧') ? picture(q,true) : '');
+    playfulScene(q,currentGame.id,Progress.learner()+':'+round.id+':'+q.id+':'+retrying) || ((!paper||paper.visual) && !(q.cue && q.visual?.emoji==='🎧') ? picture(q,true) : '');
   const notebook = worksheet ? '<math-scratchpad data-key="'+esc(Progress.learner()+':'+round.id+':'+q.id)+'"></math-scratchpad>' : '';
-  return '<section class="panel question-panel answer-studio'+(worksheet?' source-question':'')+'" aria-labelledby="studio-prompt">'+
-    '<div class="studio-problem"><div class="question-head"><p class="studio-title">'+(worksheet?'원본 문제':esc(q.title))+'</p>'+narrated+'</div>'+
-    '<div class="question-body"><h1 class="prompt" id="studio-prompt" tabindex="-1">'+esc(prompt)+'</h1>'+
-    (story?'<p class="story">'+esc(story)+'</p>':'')+illustration+listenControls(q)+'</div>'+notebook+'</div>'+
-    '<div class="studio-response">'+'<p class="'+(worksheet?'worksheet-direction':'response-prompt')+'">'+esc(q.prompt)+'</p>'+'<div class="activity-zone">'+(choice?choiceResponse(q,round):ActivityUI.renderActivity(q,null,activityDraft(q),esc))+'</div>'+
+  return '<section class="panel question-panel answer-studio'+(paper?' school-paper':'')+(worksheet?' source-question':'')+'" aria-labelledby="studio-prompt">'+
+    '<div class="studio-problem"><div class="question-head"><p class="studio-title">'+title+'</p>'+narrated+'</div>'+
+    '<div class="question-body">'+(paper?context+question:question+context)+illustration+listenControls(q)+'</div>'+notebook+'</div>'+
+    '<div class="studio-response">'+direction+'<div class="activity-zone">'+(choice?choiceResponse(q,round,paper):ActivityUI.renderActivity(q,null,activityDraft(q),esc))+'</div>'+
     (aid?'<div class="question-support">'+aid+'</div>':'')+'</div><p id="voice-status" class="voice-status" role="status"></p></section>';
 }
 
@@ -340,9 +346,10 @@ function quiz(){
  if(key!==questionPaneKey){questionPaneKey=key;countedObjects.clear();selectedChoice=null;choicesVisible=false;transcriptVisible=false;hintVisible=false;}
  const a=retrying?retryAnswer:r.answers[r.index];
  if(isBaskets())return basketsQuiz(q,r,a);
+ const basicDrill=/^magic-(?:g|m)\d+-challenge$/.test(currentGame.id)&&['수의 합','뺄셈','곱셈','나눗셈'].includes(q.skill);
  const back=currentGame.sourceGroup==='bebsu'?'workbooks':currentGame.subject==='hanja'?'hanja':'home';
  return '<div class="game-area screen studio-area"><div class="activity-head"><button class="back" data-action="'+back+'">잠깐 쉬기</button>'+
-   '<span class="activity-title">'+esc(currentGame.title)+(retrying?' · 다시 연습':'')+'</span>'+
+   '<span class="activity-title">'+esc(basicDrill?'기초 연산 연습':currentGame.title)+(retrying?' · 다시 연습':'')+'</span>'+
    '<span class="studio-counter">'+(r.index+1)+' / '+r.ids.length+
     (!a&&!hintVisible?'<button class="lesson-hint" data-action="thinking-hint" aria-haspopup="dialog">힌트</button>':'')+'</span></div>'+
    '<div class="round-progress studio-progress" aria-label="'+r.ids.length+'문제 중 '+(r.index+1)+'번째"><div class="steps">'+
@@ -350,7 +357,7 @@ function quiz(){
    (a?feedback(q,a,r):learningQuestion(q,r))+'</div>';
 }
 
-function answerComparison(q,a){
+function answerComparison(q,a,paper){
   const response=a.response??a.choice,i=q.interaction;
   if(['match','sequence','memory'].includes(i?.type)&&Array.isArray(response)){
     const match=i.type==='match',expected=match?i.pairs:i.order;
@@ -366,34 +373,35 @@ function answerComparison(q,a){
       '<thead><tr><th scope="col">'+(match?'짝을 찾을 말':'차례')+'</th>'+(!a.correct?'<th scope="col">내 답</th>':'')+
       '<th scope="col">'+(a.correct?'내가 찾은 답':'알맞은 답')+'</th></tr></thead><tbody>'+rows+'</tbody></table>';
   }
-  const chosenLabel=typeof response==='number'&&q.choiceLabels?.[response];
-  const correctLabel=Number.isInteger(q.answer)&&q.choiceLabels?.[q.answer];
+  const chosenLabel=typeof response==='number'&&(q.choiceLabels?.[response]??paper?.choices?.[response]);
+  const correctLabel=Number.isInteger(q.answer)&&(q.choiceLabels?.[q.answer]??paper?.choices?.[q.answer]);
   return '<dl class="answer-comparison">'+(!a.correct&&response!==undefined?
     '<div><dt>내 답</dt><dd>'+esc(chosenLabel||responseText(q,response))+'</dd></div>':'')+
     '<div><dt>'+(a.correct?'내가 찾은 답':'알맞은 답')+'</dt><dd>'+esc(correctLabel||answerText(q))+'</dd></div></dl>';
 }
 function feedback(q,a,r) {
   const myAnswer=a.response??a.choice;
-  const comparison=answerComparison(q,a);
+  const paper=schoolPaper(currentGame,q);
+  const comparison=answerComparison(q,a,paper);
   const reason=!a.correct && Number.isInteger(myAnswer) && q.choiceFeedback?.[myAnswer];
   const solution=sourceImage(q,'solution');
-  const explanation=(q.explanation||[]).filter(text=>typeof text==='string'&&text.trim());
-  const context=sourceImage(q,'problem')||picture(q);
+  const explanation=paper?.solution?[paper.solution]:(q.explanation||[]).filter(text=>typeof text==='string'&&text.trim());
+  const context=sourceImage(q,'problem')||((!paper||paper.visual)?picture(q):'');
   const gain=retrying?0:earnedStars(a);
   const resources=!retrying&&lastResourceGain?Resources.RESOURCE_SUBJECTS.filter(s=>lastResourceGain[s]>0)
     .map(s=>Resources.RESOURCE_TYPES[s].name+' +'+lastResourceGain[s]).join(' · '):'';
-  return '<section class="panel feedback-panel studio-feedback '+(a.correct?'success':'learn')+'" id="feedback" tabindex="-1">'+
-    '<div class="feedback-head"><h1 tabindex="-1">'+(a.correct?'맞았어요!':'다시 살펴봐요')+'</h1>'+
+  return '<section class="panel feedback-panel studio-feedback '+(paper?'school-paper ':'')+(a.correct?'success':'learn')+'" id="feedback" tabindex="-1">'+
+    '<div class="feedback-head"><h1 tabindex="-1">'+(paper?(a.correct?'정답입니다.':'풀이를 확인하세요.'):(a.correct?'맞았어요!':'다시 살펴봐요'))+'</h1>'+
     (gain?'<span class="earned">별 +'+gain+'</span>':'')+'</div>'+comparison+
-    '<section class="studio-reason explanation-page" aria-labelledby="why-heading"><h2 id="why-heading">어떻게 알 수 있을까요?</h2>'+
+    '<section class="studio-reason explanation-page" aria-labelledby="why-heading"><h2 id="why-heading">'+(paper?'풀이':'어떻게 알 수 있을까요?')+'</h2>'+
     (reason?'<p class="choice-reason">'+esc(reason)+'</p>':'')+
     explanation.map(text=>'<p>'+esc(text)+'</p>').join('')+solution+'</section>'+
     (resources?'<p class="subject-resource-earned">'+esc(resources)+'</p>':'')+
-    '<details class="review-stem"><summary>문제 다시 보기</summary><p>'+esc(q.story)+'</p><p>'+esc(q.prompt)+'</p>'+context+'</details>'+
+    '<details class="review-stem"><summary>문제 다시 보기</summary><p>'+esc(paper?.story??q.story)+'</p><p>'+esc(paper?.prompt??q.prompt)+'</p>'+context+'</details>'+
     '<div class="feedback-actions">'+(!retrying||!a.correct?'<button class="secondary" data-action="retry">다시 풀기</button>':'')+
     '<button class="secondary" data-action="explain">'+(q.hanjaTask?'뜻과 소리 듣기':'풀이 듣기')+'</button>'+
     (q.speak?'<button class="secondary" data-action="pronounce">영어로 듣기</button>':'')+
-    '<button class="primary" data-action="next">'+(r.index===r.ids.length-1?'한 판 마치기':'다음 문제')+'</button></div>'+
+    '<button class="primary" data-action="next">'+(r.index===r.ids.length-1?'결과 보기':'다음 문제')+'</button></div>'+
     '<p class="voice-status" id="voice-status" role="status"></p></section>';
 }
 function teachBackPrompt(){
@@ -411,8 +419,15 @@ function result(){
    completedId=round.id;
    practiced.clear();
  }
+ // The subject stays fixed when continuing from this round. A scheduled
+ // review can take priority over a fresh application in the same subject.
+ const unit=catalog.find(g=>g.id===currentGame.id);
+ const course=unit&&(unit.growth||unit.adventure)&&['math','english','korean'].includes(unit.subject);
+ const next=course?LearningDirector.plan(catalog.filter(g=>g.subject===unit.subject),{
+   who:Progress.learner(),preferredSubject:unit.subject
+ }).missions.find(m=>m.subject===unit.subject&&['review','challenge'].includes(m.kind)):null;
  return roundRecap({
-   round,records,game:currentGame,who:Progress.learner(),teach:teachBackPrompt(),practiced,notice,esc,
+   round,records,next,game:currentGame,who:Progress.learner(),teach:teachBackPrompt(),practiced,notice,esc,
    offline:!lessonFor(currentGame.id)&&currentGame.offline,
    extra:isBaskets()?BasketsUI.renderSummary(records,round.ids,esc,{roundId:round.id}):''
  });

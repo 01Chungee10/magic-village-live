@@ -9,9 +9,8 @@ export function probability(theta,{b,c=0}){
  return c+(1-c)/(1+Math.exp(clip(b-theta,-32,32)));
 }
 // Integrate the posterior on a log scale to avoid underflow on long histories.
-export function estimate(rows){
+export function posterior(rows){
  const items=rows.filter(a=>typeof a.correct==='boolean'&&probability(0,a)!==null);
- if(!items.length)return {theta:0,n:0,uncertainty:1.35};
  const grid=[];
  let peak=-Infinity;
  for(let j=-64;j<=64;j++){
@@ -26,9 +25,30 @@ export function estimate(rows){
  let s=0,x=0,x2=0;
  for(const [t,l] of grid){const w=Math.exp(l-peak);s+=w;x+=w*t;x2+=w*t*t}
  const theta=x/s;
- return {theta:+theta.toFixed(4),n:items.length,uncertainty:+Math.sqrt(Math.max(0,x2/s-theta*theta)).toFixed(4)};
+ const variance=Math.max(0,x2/s-theta*theta);
+ return {grid:grid.map(([t,l])=>[t,Math.exp(l-peak)/s]),theta,variance,n:items.length};
 }
-export function rank(model,items,seen={},target=.72){
+export function estimate(rows){
+ if(!rows.length)return {theta:0,n:0,uncertainty:1.35};
+ const {theta,variance,n}=posterior(rows);
+ return {theta:+theta.toFixed(4),n,uncertainty:n?+Math.sqrt(variance).toFixed(4):1.35};
+}
+
+// Expected reduction in posterior variance for a binary item, divided by
+// the current variance. By total variance this is Cov(theta,p)^2/(P*(1-P)*V).
+// A candidate with high guessing probability can yield less evidence even
+// when its chance of success matches that of a constructed response.
+export function informationGain(belief,item){
+ if(!(belief?.variance>0)||probability(0,item)==null)return 0;
+ let chance=0,covariance=0;
+ for(const [t,w] of belief.grid){
+  const wp=w*probability(t,item);
+  chance+=wp;covariance+=(t-belief.theta)*wp;
+ }
+ const d=chance*(1-chance)*belief.variance;
+ return d>1e-12?clip(covariance*covariance/d,0,1):0;
+}
+export function rank(model,items,seen={},target=.72,belief=null){
  if(!items.length)return undefined;
  // Seek an attainable challenge. Prefer a fresh question if a similar one
  // is available, and use item information only as a small tie breaker.
@@ -39,9 +59,15 @@ export function rank(model,items,seen={},target=.72){
    const slope=(p-(item.c||0))*(1-p)/(1-(item.c||0));
    const info=slope*slope/(p*(1-p));
    const rep=seen[item.itemId]?.answers||0;
-   return Math.abs(p-goal)+Math.min(3,rep)*.065-.07*info+(item.penalty||0);
+   const value=belief?.n ? .35*informationGain(belief,item) : .07*info;
+  return Math.abs(p-goal)+Math.min(3,rep)*.065-value+(item.penalty||0);
  };
- return items.reduce((best,q)=>score(q)<score(best)?q:best);
+ let best=items[0],loss=score(best);
+ for(const q of items.slice(1)){
+   const candidate=score(q);
+   if(candidate<loss){best=q;loss=candidate}
+ }
+ return best;
 }
 export function chance(item){
  if(item.answer!==undefined)return 0;

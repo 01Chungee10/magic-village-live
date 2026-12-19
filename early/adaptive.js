@@ -1,7 +1,7 @@
 import {challengePolicy,challengeCeiling,practiceTarget} from '../platform/challenge-policy.js';
 import {checkins,excludeRecent,isSupport} from '../platform/study.js?v=60';
 import {recordTrace,ability,sessionId,historyIndex} from '../platform/trace.js?v=60';
-import {earlySubject,earlyItem,probability,rank} from '../platform/route-irt.js?v=60';
+import {earlySubject,earlyItem,probability,rank,posterior} from '../platform/route-irt.js?v=60';
 import {nodes,prepare,begin,keyOf,edges,correct,validRun} from './path.js?v=65';
 import {artNames,nameOf} from './art.js';
 import {read,write} from '../platform/learner.js';
@@ -16,6 +16,7 @@ export function keepJourney(who,subject,r){
 export function resume(who,subject){
  const storage=journeyKey(who,subject);
  const r=inMemory.has(storage)?inMemory.get(storage):read(storage);
+ if(r?.blocks!=null&&(!Number.isSafeInteger(r.blocks)||r.blocks<0||r.blocks>1e6))return null;
  if(!r||!validRun(r)||!Object.hasOwn(nodes,r.key)||!r.key.startsWith(subject+'-')||!Array.isArray(r.past)||r.past.length>2||!r.roaming||r.queue.length!==1)return null;
  const q=nodes[r.key].items[r.queue[0]],count=(q.choices||q.order||[]).length;
  if(r.queue[0]===3||![0,1,2].includes(r.grade)||r.past.some(a=>!a||!Object.hasOwn(nodes,a.key)||!a.key.startsWith(subject+'-')||![0,1,2,4,5].includes(a.slot)))return null;
@@ -101,9 +102,15 @@ export function tailored(who,key,history){
 // which version to use. A scheduled memory check (slot 3) stays in its lesson.
 export function pickJourney(who,subject,grade,state,prior=null){
  const id=earlySubject(subject.id),m=ability(who,'early',id),seen=historyIndex(who,'early',id);
+ const belief=posterior(Object.values(seen).filter(entry=>entry?.first).map(entry=>entry.first));
+ const choose=(items,goal)=>rank(m,items,seen,goal,belief);
  if(prior)grade=prior.grade;
- const past=prior?[...prior.past,{key:prior.key,slot:prior.queue[0],solo:prior.feedback.solo,ok:prior.feedback.ok}]:[];
- const last=past.at(-1),previous=last?nodes[last.key]:null;
+ // A continuous set retains the last outcome across a three-question
+ // checkpoint, without accumulating an unbounded list of pasted answers.
+ const boundary=prior?.past.length===2;
+ const last=prior?{key:prior.key,slot:prior.queue[0],solo:prior.feedback.solo,ok:prior.feedback.ok}:null;
+ const past=last&&!boundary?[...prior.past,last]:[];
+ const previous=last?nodes[last.key]:null;
  const plan=planFromIndex(who,m,seen,grade);
  // A missed preview can borrow a support item from that topic even
  // if the regular ceiling just dropped. Never send a learner back to
@@ -115,12 +122,13 @@ export function pickJourney(who,subject,grade,state,prior=null){
  // for help immediately restores access to the preceding grade.
  const onTrack=who==='tae'&&!plan.support&&(!last||last.solo)&&(m.n<2||plan.accuracy>=.65);
  const minGrade=onTrack||m.n<2&&(!last||last.solo)?grade:Math.max(0,grade-1);
- const gaps=last?[]:checkins(seen);
+ const gaps=past.length?[]:checkins(seen);
  const due=gaps.find(g=>g.ready&&nodes[g.key]&&!state.runs[g.key]&&
    (nodes[g.key].g<=grade||seen[g.key+':'+g.slot]?.first));
- const build=(item,reason)=>prepare({roaming:true,grade,reason,session:prior?.session||sessionId(),key:item.key,
+ const build=(item,reason)=>prepare({roaming:true,grade,reason,session:boundary?sessionId():prior?.session||sessionId(),key:item.key,
+   blocks:(prior?.blocks||0)+Number(boundary),continuous:!!prior?.continuous,
    past,i:0,queue:[item.slot],results:[]},nodes[item.key].items[item.slot]);
- if(due){
+ if(due&&(!last||last.solo)){
   const slot=alternate(due.key,[5,2,1].filter(j=>j!==due.slot),seen);
   return build(earlyItem(due.key,nodes[due.key],slot),'revisit');
  }
@@ -181,18 +189,18 @@ export function pickJourney(who,subject,grade,state,prior=null){
  if(!last&&!m.n&&!plan.support){
   if(who==='tae'&&grade===2){
    const openings=fresh.filter(q=>!seen[q.itemId]&&mixedOpenings[q.key]===q.slot);
-   if(openings.length)return build(rank(m,openings,seen,target),'fit');
+   if(openings.length)return build(choose(openings,target),'fit');
   }
   const entry=fresh.filter(q=>nodes[q.key].g===grade&&q.slot===(grade===0?0:1)&&!edges[nodes[q.key].p.id]?.length);
-  if(entry.length)return build(rank(m,entry,seen,target),'fit');
+  if(entry.length)return build(choose(entry,target),'fit');
  }
  if(last&&!last.solo){
   const bridge=fresh.filter(q=>q.key===last.key&&isSupport(q.slot)&&q.b<earlyItem(last.key,previous,last.slot).b);
-  if(bridge.length)return build(rank(m,bridge,seen,target),'support');
+  if(bridge.length)return build(choose(bridge,target),'support');
  }
  if(prior?.reason==='support'&&last.solo){
   const apply=fresh.filter(q=>q.key===last.key&&!isSupport(q.slot)&&probability(m.theta,q)>=.55);
-  if(apply.length)return build(rank(m,apply,seen,.70),'apply');
+  if(apply.length)return build(choose(apply,.70),'apply');
  }
  // Carry the next step across three-item boundaries. A grade preview
  // requires a suitable predicted success rate and an unseen item. The
@@ -214,7 +222,7 @@ export function pickJourney(who,subject,grade,state,prior=null){
    core.filter(q=>transfer(q.slot)&&probability(m.theta,q)>=.55):[];
  const repeat=ready&&plan.strong?within.filter(q=>nodes[q.key].g===grade&&!isSupport(q.slot)):[];
  const pool=[probes,applications,core,repeat,within,fresh].find(list=>list.length);
- const picked=rank(m,pool,seen,target);
+ const picked=choose(pool,target);
  return build(picked,last&&!last.solo?'support':'fit');
 }
 function imageText(art){

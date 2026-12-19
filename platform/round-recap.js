@@ -61,7 +61,7 @@ export function roundEvidence(round,records) {
   });
 }
 
-export function roundRecap({round,records,game,who,teach,extra,offline,notice,practiced,esc}) {
+export function roundRecap({round,records,game,who,next,teach,extra,offline,notice,practiced,esc}) {
   const items=roundEvidence(round,records);
   const count=status=>items.filter(t=>t.status===status).length;
   const stars=items.reduce((n,t)=>n+t.stars,0);
@@ -86,7 +86,7 @@ export function roundRecap({round,records,game,who,teach,extra,offline,notice,pr
     <section class="result recap-card" aria-labelledby="recap-title">
       <div class="recap-banner">
         <img src="${schoolArt('owl')}" width="76" height="80" alt="">
-        <div><small>${esc(game.title)} · ${items.length}문제</small><h1 id="recap-title" tabindex="-1">${Progress.LEARNERS[who].name}, 한 판 완성!</h1></div>
+        <div><small>${esc(game.title)} · ${items.length}문제</small><h1 id="recap-title" tabindex="-1">${next?items.length+'문제를 풀었어요.':Progress.LEARNERS[who].name+', 한 판 완성!'}</h1></div>
         ${stars?`<span><img src="${schoolArt('star')}" alt="이번 판에 모은 별" width="30" height="30">+${stars}</span>`:''}
       </div>
       <div class="recap-book">
@@ -96,6 +96,7 @@ export function roundRecap({round,records,game,who,teach,extra,offline,notice,pr
         ${exam?`<label class="recap-range">연습할 번호 <select id="recap-range">${ranges}</select></label>`:
           '<p class="recap-note">번호를 누르면 점수 변화 없이 연습해요.</p>'}
         <div class="recap-actions">
+          ${next?`<button type="button" data-action="play" data-game="${esc(next.gameId)}" data-strategy="${esc(next.strategy)}" data-purpose="${esc(next.kind)}">${next.kind==='review'?'복습 이어 풀기':'맞춤 문제 계속 풀기'}</button>`:''}
           ${focus||exam?`<button type="button" data-action="rehearse" data-index="${focus?.i??0}"${focus?'':' hidden'}>${(focus?.i??0)+1}번 연습하기</button>`:''}
           <button type="button" data-action="${back}">${returnLabel}</button>
           <button type="button" data-action="collection">별 선물</button>

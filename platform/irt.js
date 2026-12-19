@@ -1,3 +1,4 @@
+import {fisherInformation,varianceReduction} from './item-information.js';
 import {challengePolicy,challengeCeiling,practiceTarget} from './challenge-policy.js';
 import {questionPattern, patternPenalty} from './question-variety.js';
 
@@ -51,7 +52,10 @@ export function evidenceFor(games,subject,maxItems=120){
    // Deduplicate family exposures BEFORE excluding assisted or unknown answers.
    // Otherwise an unassisted answer to a sibling Hanja item would falsely count
    // as a fresh first exposure after a guided/uncertain exposure.
-   evidence.push({item,correct:answer.correct,at:answer.at,id:gameId+':'+qid,assisted:answer.assisted===true,confirmedIndependent:answer.assisted===false});
+   // A short review may have unseen fillers. Keep their first exposure
+   // for deduplication, but do not count them as new ability probes.
+   const independent=answer.assisted===false&&answer.strategy!=='review'&&answer.purpose!=='review';
+   evidence.push({item,correct:answer.correct,at:answer.at,id:gameId+':'+qid,assisted:answer.assisted===true,confirmedIndependent:independent});
   }
  }
  // 훈음과 독음이 한 글자를 공유하면 최초 독립 응답만 능력 근거로 사용한다.
@@ -85,11 +89,7 @@ export function estimate(evidence=[],priorMean=0,priorSD=1.35){
   if(Math.abs(step)<1e-6)break;
  }
  information=1/(sd*sd);
- for(const {item} of recent){
-  const s=logistic(theta-item.b),c=item.c||0;
-  const p=clamp(c+(1-c)*s,1e-8,1-1e-8),dp=(1-c)*s*(1-s);
-  information+=dp*dp/(p*(1-p));
- }
+ for(const {item} of recent)information+=fisherInformation(predicted(theta,item),item.c);
  const correctCount=recent.filter(e=>e.correct===true).length;
  return {theta:Number(theta.toFixed(3)),uncertainty:Number((1/Math.sqrt(information)).toFixed(3)),n:recent.length,correct:correctCount,accuracy:recent.length?correctCount/recent.length:0,provisional:true};
 }
@@ -213,6 +213,12 @@ export function selectQuestions({game,candidates,profile,size,stage,who,strategy
   }
  }
  const chosen=[],usedSkills=new Map(),usedModes=new Map(),usedFamilies=new Set(),usedPatterns=new Map();
+ // Re-ranking the remaining tail cannot introduce a second form of the
+ // same character already answered in the fixed prefix.
+ for(const id of excluded){
+  const family=itemAt(game.id,id)?.family;
+  if(family)usedFamilies.add(family);
+ }
  const cycle=roundSize===3?[.84,.76,.69]:[.84,.77,.72,.67,.75];
  const rounds=profile?.games?.[game.id]?.finishedRounds||0;
  for(let i=0;i<size;i++){
@@ -222,7 +228,12 @@ export function selectQuestions({game,candidates,profile,size,stage,who,strategy
   const fresh=remaining.filter(q=>!records[q.id]?.seen&&
    (!itemAt(game.id,q.id).family||!observedFamilies.has(itemAt(game.id,q.id).family)));
   const due=remaining.filter(q=>records[q.id]?.seen);
-  let pool=strategy==='review'&&due.length?due:(fresh.length>=size-i?fresh:remaining);
+  // Exhaust unseen, independent items before cycling back. A partially
+  // fresh pool must not lose to familiar distractors on a score tie.
+  const needHelp=i===0&&trend.support;
+  const canRecover=fresh.some(q=>itemAt(game.id,q.id).b<=(trend.scaffold?.b??Infinity));
+  let pool=strategy==='review'&&due.length?due:
+   fresh.length&&(!needHelp||canRecover)?fresh:remaining;
   if(extend&&game.adventure){
    // A lower-level sequence may have the same chance of success as a
    // harder multiple-choice item. Prefer an attainable, untried application
@@ -257,8 +268,14 @@ export function selectQuestions({game,candidates,profile,size,stage,who,strategy
    // Small preference among accessible items. Do not drill the same skill
    // after every correct answer when the remaining tail is re-ranked.
    const apply=extend&&!seen&&p>=.54&&transferSkills.has(item.skill) ? .14 : 0;
-   const repeatSkill=i===0&&item.skill===lastSkill ? .065 : 0;
-   return {q,score:difficulty+skillPenalty+modePenalty+historyPenalty+repeated+familyPenalty+variation-needBonus+tie-apply+repeatSkill};
+   const repeatSkill=i===0&&lastSkill&&item.skill===lastSkill ? .065 : 0;
+   // Optimize expected gain only inside the available, age-appropriate
+   // practice pool. The very first item establishes the baseline. A prompt
+   // for help or a scheduled recall keeps the instructional priority.
+   const gain=model.n>0&&!trend.support&&strategy==='adaptive'&&!seen&&
+    !(item.family&&observedFamilies.has(item.family))&&p>=.48 ?
+    varianceReduction(p,item.c,model.uncertainty) : 0;
+   return {q,score:difficulty+skillPenalty+modePenalty+historyPenalty+repeated+familyPenalty+variation-needBonus+tie-apply+repeatSkill-gain};
   }).sort((a,b)=>a.score-b.score||a.q.id.localeCompare(b.q.id));
   const pick=ranked[0].q,item=itemAt(game.id,pick.id);
   chosen.push(pick.id);

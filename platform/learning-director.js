@@ -1,3 +1,5 @@
+import {varianceReduction} from './item-information.js';
+import {practiceTarget} from './challenge-policy.js';
 import * as Progress from './progress.js';
 import * as IRT from './irt.js';
 import * as Retrieval from './retrieval.js?v=54';
@@ -56,8 +58,31 @@ function subjectState(catalog,who,subject,now,profile){
  }
  const due=reviewGames.map(entry=>({entry,...dueStats(entry,who,now,memory.factor)})).filter(x=>x.count>0)
    .sort((a,b)=>b.priority-a.priority||b.count-a.count||Progress.gameProgress(a.entry.id,who).lastPlayed-Progress.gameProgress(b.entry.id,who).lastPlayed||a.entry.id.localeCompare(b.entry.id));
- return {subject,stage,focus,games,due,memory,ceiling,
+ return {subject,stage,focus,games,due,memory,ceiling,trend,
+   continuing:trend.n>=Progress.LEARNERS[who].roundSize&&!trend.support,
    preferCurrent:who==='tae'&&stage>=3&&!trend.support};
+}
+// Prefer a complete, fresh set that the learner is ready to try. A broad
+// grade range alone cannot establish that a game has enough such items.
+// NextQuestion recalculates the individual order after each response.
+function nextSet(entry,state,records,who){
+ const {trend,stage,ceiling}=state;
+ const size=Progress.LEARNERS[who].roundSize;
+ const target=practiceTarget(who,trend.target,trend.support);
+ const candidates=[];
+ let atCeiling=0;
+ for(const id of entry.questionIds||[]){
+  if(records[id]?.seen)continue;
+  const item=IRT.itemAt(entry.id,id);
+  if(!item||!(item.stage>=stage&&item.stage<=ceiling))continue;
+  const p=IRT.predicted(trend.theta,item);
+  if(p==null||p<.48)continue;
+  if(item.stage===ceiling)atCeiling++;
+  candidates.push(Math.abs(p-target)-varianceReduction(p,item.c,trend.uncertainty));
+ }
+ candidates.sort((a,b)=>a-b);
+ const count=Math.min(candidates.length,size);
+ return {coverage:count,atCeiling:Math.min(atCeiling,size),cost:count?candidates.slice(0,count).reduce((s,x)=>s+x,0)/count:0};
 }
 const mission=(order,kind,entry,strategy,reason,skill='')=>({
  order,kind,gameId:entry.id,subject:entry.subject,title:entry.title,emoji:entry.emoji||'✨',
@@ -75,8 +100,8 @@ export function plan(catalog,{who=Progress.learner(),now=Date.now(),preferredSub
  const review=states.flatMap(s=>s.due.map(d=>({state:s,...d})))
    .sort((a,b)=>b.priority-a.priority||b.count-a.count||Number(b.state.subject===preferredSubject)-Number(a.state.subject===preferredSubject)||a.entry.id.localeCompare(b.entry.id))[0];
  if(review){
-  const reason=review.priority===3?'지난번에 헷갈린 문제부터 한 번 더 풀어 봐요.':review.priority===2?'힌트를 보며 푼 문제를 이번에는 스스로 떠올려 봐요.':review.count===1?'전에 만난 문제를 힌트 없이 다시 떠올려 봐요.':
-    '전에 만난 문제 '+review.count+'개가 다시 떠올릴 때가 되었어요.';
+  const reason=review.priority===3?'지난번에 틀린 문제를 다시 풀어 보세요.':review.priority===2?'지난번에 힌트를 본 문제입니다. 이번에는 혼자 풀어 보세요.':review.count===1?'전에 푼 문제를 다시 풀어 보세요.':
+    '다시 풀어 볼 문제가 '+review.count+'개 있습니다.';
   missions.push(mission(1,'review',review.entry,'review',reason,review.state.focus?.skill||''));
   used.add(review.entry.id);
  }
@@ -92,21 +117,24 @@ export function plan(catalog,{who=Progress.learner(),now=Date.now(),preferredSub
   const ranked=state.games.filter(e=>!used.has(e.id)).map(entry=>{
    const record=Progress.gameProgress(entry.id,who),variety=new Set(entry.modes||[]).size;
    const unseen=(entry.questionIds||[]).filter(id=>!record.records[id]?.seen).length;
-   return {entry,match:skillMatch(entry,state.focus?.skill),
+   const fit=state.continuing?nextSet(entry,state,record.records,who):{coverage:0,atCeiling:0,cost:0};
+   return {entry,fit,match:skillMatch(entry,state.focus?.skill),
     current:state.preferCurrent&&IRT.freshAtStage(entry,record.records,state.stage,state.ceiling)>=3?1:0,
     higher:entry.growth&&unseen?Math.max(0,entry.stage-state.stage):0,
     variety,unseen,rounds:record.finishedRounds,last:record.lastPlayed};
-  }).sort((a,b)=>b.higher-a.higher||b.current-a.current||b.match-a.match||a.rounds-b.rounds||
+  }).sort((a,b)=>b.fit.coverage-a.fit.coverage||b.fit.atCeiling-a.fit.atCeiling||
+   b.higher-a.higher||b.current-a.current||
+   b.match-a.match||a.fit.cost-b.fit.cost||a.rounds-b.rounds||
    b.variety-a.variety||b.unseen-a.unseen||a.last-b.last||a.entry.id.localeCompare(b.entry.id));
   if(ranked.length){challenge=ranked[0].entry;challengeState=state;break;}
  }
  if(challenge){
   const focus=challengeState.focus;
   const reason=challenge.growth===true&&challenge.stage>challengeState.stage?
-    '새 문제를 혼자 풀었어요. 이번엔 '+challenge.stage+'단계 문제에 도전해 볼까요?':
-   focus&&focus.n>=2&&focus.gap>0.04?
-    '최근 풀이에서 더 연습할 가치가 있는 '+(focus.skill==='math.part-whole'?'전체와 부분':focus.skill)+'을(를) 알맞은 난도로 연습해요.':
-    '이전에 만난 유형과 다른 방법으로, 현재 실력에 맞춰 조금 더 도전해요.';
+    '이번에는 '+challenge.stage+'단계 문제를 풀어 보세요.':
+   focus&&focus.n>=2&&focus.gap>0.04&&skillMatch(challenge,focus.skill)?
+    '‘'+(focus.skill==='math.part-whole'?'전체와 부분':focus.skill)+'’ 문제를 더 풀어 보세요.':
+    '조건을 확인하고 답을 구하세요.';
   missions.push(mission(missions.length+1,'challenge',challenge,'adaptive',reason,focus?.skill||''));
   used.add(challenge.id);
  }
@@ -126,8 +154,8 @@ export function plan(catalog,{who=Progress.learner(),now=Date.now(),preferredSub
    a.rounds-b.rounds||a.last-b.last||a.entry.id.localeCompare(b.entry.id));
  if(transferPool.length){
   const pick=transferPool[0],reason=pick.match>0&&pick.focus?.skill?
-    (pick.focus.skill==='math.part-whole'?'전체와 부분':pick.focus.skill)+'을(를) 다른 이야기와 활동에서 다시 써 봐요.':
-    '배운 방법을 다른 이야기와 활동에 적용해 전이해 봐요.';
+    '‘'+(pick.focus.skill==='math.part-whole'?'전체와 부분':pick.focus.skill)+'’에서 배운 방법으로 다음 문제를 풀어 보세요.':
+    '앞에서 배운 방법으로 다음 문제를 풀어 보세요.';
   missions.push(mission(missions.length+1,'transfer',pick.entry,'adaptive',reason,pick.focus?.skill||''));
   used.add(pick.entry.id);
  }
@@ -139,14 +167,18 @@ export function plan(catalog,{who=Progress.learner(),now=Date.now(),preferredSub
   const fresh=state.games.filter(e=>!used.has(e.id)).sort((a,b)=>
     Progress.gameProgress(a.id,who).finishedRounds-Progress.gameProgress(b.id,who).finishedRounds||a.id.localeCompare(b.id))[0];
   if(fresh){
-   missions.unshift(mission(1,'foundation',fresh,'adaptive','오늘 처음 만나는 문제를 내 힘으로 먼저 생각해 봐요.',state.focus?.skill||''));
+   // Keep a completed learner's next challenge first. An extra foundation
+   // activity must not send a successful child back to a lower band.
+   const step=mission(1,'foundation',fresh,'adaptive','기본 문제를 풀어 보세요.',state.focus?.skill||'');
+   if(targetState.continuing)missions.push(step);
+   else missions.unshift(step);
    for(let i=0;i<missions.length;i++)missions[i].order=i+1;
   }
  }
  return {
   who,preferredSubject:SUBJECTS.includes(preferredSubject)?preferredSubject:'',
   missions:missions.slice(0,3),
-  principle:'다시 떠올리기 → 알맞은 도전 → 다른 맥락에 적용',
+  principle:'복습, 단계별 문제, 응용 문제',
   note:'게임 진행용 추천이며 학업 능력·IQ·발달 진단이 아닙니다. 난이도는 기존 IRT 근거만 사용합니다.'
  };
 }
