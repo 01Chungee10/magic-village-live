@@ -2,7 +2,8 @@ import {activityNames,firstVariant} from '../festival/activity-names.js?v=63';
 import {houses} from '../festival/rules.js?v=61';
 import {loadBook} from '../festival/save.js?v=61';
 import {readGifts,giftKey,presentGifts,glimmer} from '../pixel/gifts.js';
-import {makeTown,trails,names,miniature} from './landscape.js';
+import {prepareHouses} from '../pixel/houses.js';
+import {makeTown,trails,names,miniature,invalidateHouses} from './landscape.js';
 import {learner,selectLearner} from '../platform/learner.js';
 import {readPick,selectionKey} from '../pixel/preferences.js';
 import {sheets,walker,people,looks} from '../pixel/sprites.js';
@@ -42,7 +43,7 @@ function equip(){
  canvas.dataset.gifts=Object.values(gifts).map(g=>g.id).join(' ');
  const sky=gifts.background?.colors;
  const bar=document.querySelector('#town .ribbon');
- bar.style.backgroundImage=sky?'linear-gradient(110deg,'+sky.map(c=>c+'3d').join(',')+'),linear-gradient(#35285a,#241c45)':'';
+ bar.style.backgroundImage=sky?'linear-gradient(110deg,'+sky.map(c=>c+'3d').join(',')+'),linear-gradient(#fff7df,#f6e5c7)':'';
 }
 function wardrobe(){
  equip();
@@ -66,7 +67,7 @@ const pages={
   ['과목별 놀이 고르기','../learning.html','수학·국어·영어·한자'],
   ['세 과목 문제 고르기','academy','수학·국어·영어'],
   ['수와 길이 비교하기','math','개수·길이·무게'],
-  ['영어 듣고 동물 찾기','../learning.html?game=growth-english-1'],
+  who==='tae'?['짧은 영어 문장 읽기','../learning.html?game=growth-english-3']:['영어 듣고 동물 찾기','../learning.html?game=growth-english-1'],
   ['생활 영어 연습하기','english'],
   ['수학 25문제 연습하기','practice'],
   ['오늘의 맞춤 문제 풀기','adaptive','복습·도전·응용'],
@@ -147,10 +148,15 @@ if(preschool){
 }
 const extra=['academy','post','garden','library','closet','harbor'];
 const shortcuts=[['과목별 놀이 고르기','../learning.html'],['학습 설정·현황','../learning.html?view=parents'],['아이별 학습 성과','../review/']];
-function guideArt(id,pose='ready'){
+const hosts={
+ post:['puffin','우편배달부 포리'],academy:['otter','선생님 도담'],
+ closet:['duck','재봉사 다미'],library:['dormouse','사서 모리'],
+ garden:['goat','정원사 송이'],harbor:['seal','등대지기 누리']
+};
+function guideArt(id){
  const p=document.createElement('img');
  p.className='guide-art';p.alt='';p.draggable=false;
- p.src='../early/icons/'+guides[id][0]+'-'+pose+'.png';
+ p.src='../pixel/assets/shore/'+hosts[id][0]+'.webp';
  return p;
 }
 function choice(label,target,style='',detail=''){
@@ -178,7 +184,7 @@ function quickStart(){
  const title=ongoing?terms[subject]+' 이어 풀기':preschool?'보고 듣고 풀기':terms[subject]+' 맞춤 세 문제 풀기';
  const href=preschool&&!ongoing?'../early/':'../early/#fit/'+subject;
  const card=choice(title,href,'em quick',preschool?'그림과 소리로 시작해요':'내가 푼 문제에 따라 바뀌어요');
- const portrait=guideArt('academy','glad');card.prepend(portrait);
+ const portrait=guideArt('academy');card.prepend(portrait);
 }
 function activities(id){
  const rows=pages[id],top=first[id];
@@ -220,7 +226,7 @@ function openMenu(id='map'){
    for(const [label,to] of shortcuts)choice(label,to,to==='../learning.html'?'full':'parents');
  }else{
    const friend=document.createElement('div'),talk=document.createElement('p');
-   friend.className='host';talk.textContent=guides[id][2];friend.append(guideArt(id,'glad'),talk);
+   friend.className='host';talk.textContent=guides[id][2];const host=document.createElement('b');host.textContent=hosts[id][1];talk.prepend(host);friend.append(guideArt(id),talk);
    $('places').append(friend);
    const i=houses.findIndex(h=>h[0]===id),book=loadBook(who);
    const v=firstVariant(book.journeys[book.grade],i);
@@ -325,8 +331,8 @@ function resize(){
  const target=arrival;
  stopTravel();
  town=makeTown(w,h);grid=trails(town);
- // Keep nearby portraits readable on a two-pixel grid, while the terrain keeps crisp edges.
- const multiple=town.w*town.h<410000?2:1;
+ // Use the same resolution as the baked terrain and cloth facades.
+ const multiple=town.ground.width/town.w;
  canvas.width=town.w*multiple;canvas.height=town.h*multiple;
  ctx.setTransform(multiple,0,0,multiple,0,0);ctx.imageSmoothingEnabled=false;
  const pos=previous&&town.upright===previous.upright?
@@ -374,7 +380,7 @@ function paint(){
  function shine(x,y,n,col){
   box(x-n,y,2*n+1,1,col);box(x,y-n,1,2*n+1,col);box(x,y,1,1,'#fffddd');
  }
- ctx.drawImage(town.ground,0,0);
+ ctx.drawImage(town.ground,0,0,w,h);
  for(let i=0;i<w/7;i++){
    const x=round((i*37+time*8)%w);
    if(abs(x-mid)>20)box(x,bank(x)+3+(i*7)%11,3+round(sin(i*11+time*2)*2),1,'#9afff3c4');
@@ -398,7 +404,7 @@ function paint(){
   }
  }
 
- ctx.fillStyle='#23173179';ctx.beginPath();ctx.ellipse(x,y,14,4,0,0,PI*2);ctx.fill();
+ ctx.fillStyle='#325d5872';ctx.beginPath();ctx.ellipse(x,y,14,4,0,0,PI*2);ctx.fill();
  if(gifts.light)glimmer(ctx,gifts.light,x,y,time);
  if(actor)actor(ctx,x,y,46,player.dir,player.moving,time*1000,calm.matches?Infinity:(t-wave)*1000);
  presentGifts(ctx,gifts,x,y,time,w);
@@ -426,10 +432,10 @@ function paint(){
    const {px,light}=layer;
    const mint=lampColor==='mint';
    for(const [i,[a,b]] of lamps.slice(0,7).entries()){
-    light(a,b,25,.61+.12*sin(time*3+i),mint?0x73ffe6:0xff9d3e);
+    light(a,b,18,.24+.08*sin(time*3+i),mint?0x73ffe6:0xff9d3e);
     if(mint)px.rect(a-2,b-3,5,6,0x99ffda,.8);
    }
-   light(sx,sy-33,30,.41,0x8efcff);
+   light(sx,sy-33,30,.17,0x8efcff);
    for(const [a,b,ph,v] of fireflies){
      const power=sin(time*2*v+ph);
      if(power<0)continue;
@@ -487,7 +493,19 @@ addEventListener('storage',e=>{
 });
 addEventListener('pageshow',e=>{if(e.persisted)refresh()});
 calm.addEventListener('change',start);
+// Start walking immediately, then swap in the decoded toy facades in one pass.
 resize();new ResizeObserver(resize).observe(scene);
+prepareHouses().then(count=>{
+ if(!count)return;
+ invalidateHouses();
+ canvas.dataset.facades=String(count);
+ delete canvas.dataset.viewport;
+ resize();
+ for(const icon of dialog.querySelectorAll('.house canvas')){
+   const kind=icon.parentElement.dataset.visit;
+   if(Object.hasOwn(names,kind))icon.replaceWith(miniature(kind));
+ }
+});
 wardrobe();start();message(preschool?'동물 친구를 눌러 봐!':'마법학교에서 오늘의 문제를 풀어 볼까?',3900);
 const go=params.get('go');
 if(go==='map'||go==='plaza')openMenu();

@@ -2,8 +2,8 @@
 export const LEARNER_KEY='sparkle-learner-v1';
 export const LEGACY_KEY='fairy-math-garden-v1';
 export const LEARNERS={
- tae:{name:'태희',emoji:'🌸',defaultStage:{math:3,korean:3,english:2,hanja:1},roundSize:5},
- se:{name:'세희',emoji:'🌙',defaultStage:{math:1,korean:1,english:1,hanja:1},roundSize:3}
+ tae:{name:'태희',emoji:'🌸',defaultGrade:'G2',defaultStage:{math:4,korean:4,english:3,hanja:1},roundSize:5},
+ se:{name:'세희',emoji:'🌙',defaultGrade:'K',defaultStage:{math:1,korean:1,english:1,hanja:1},roundSize:3}
 };
 
 let selected = 'tae';

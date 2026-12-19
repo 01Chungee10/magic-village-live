@@ -22,8 +22,8 @@ control.id = 'village-music';
 const ui = control.attachShadow({mode:'open'});
 ui.innerHTML = `<style>
  :host {display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle}
- button {border-radius:12px;border:2px solid #ab91c7;background:#3a2b57;color:#fff3d7;
-  box-shadow:inset 0 -3px #21173c,0 2px #10092577;box-sizing:border-box;cursor:pointer;
+ button {border-radius:15px;border:2px solid #fff7e6;background:#236c6b;color:#fff8eb;
+  box-shadow:inset 0 -3px #155757,0 2px #754c3a55;box-sizing:border-box;cursor:pointer;
   font:inherit;font-size:16px;line-height:1;white-space:nowrap;padding:0;
   min-width:44px;height:44px;display:flex;align-items:center;justify-content:center;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent}

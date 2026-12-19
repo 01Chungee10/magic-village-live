@@ -15,7 +15,25 @@ const marble=['#45385b','#735679','#a97b90','#d6a7a1','#ffdbb9','#fff2d6'];
 const ivy=['#152b43','#1a4652','#17635e','#329675','#84c65e','#d3e579'];
 const shadow='#180e36';
 
+// Decode once for the plaza and its six menu thumbnails. A failed download
+// leaves that building fully playable using the vector-pixel facade below.
+const fronts=new Map();
+export async function prepareHouses(){
+ await Promise.all(Object.keys(palettes).map(async kind=>{
+   const image=new Image(),file=kind==='harbor'?'harbor-house':kind;
+   image.src=new URL('./assets/shore/'+file+'.webp',import.meta.url).href;
+   try{await image.decode();fronts.set(kind,image)}catch{}
+ }));
+ return fronts.size;
+}
 export function drawHouse(ctx,kind){
+ const facade=fronts.get(kind);
+ if(facade){
+   ctx.save();
+   ctx.fillStyle='#4b513638';ctx.beginPath();ctx.ellipse(50,83,39,5,0,0,Math.PI*2);ctx.fill();
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   ctx.drawImage(facade,8,2,84,84);ctx.restore();return;
+ }
   if(!Object.hasOwn(palettes,kind))throw new RangeError('unknown district');
   const P=palettes[kind], S=kind==='academy'||kind==='harbor'?marble:stucco;
   const {sin,cos,PI,abs,sqrt,floor,round,max,min}=Math;

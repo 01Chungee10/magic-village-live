@@ -1,4 +1,5 @@
 // One authored path per idea. The labels describe routes, not fixed grade placement.
+import {LEARNERS} from '../platform/learner.js';
 import numbers from './numbers.js?v=65';
 import geometry from './geometry.js?v=65';
 import korean from './korean.js?v=65';
@@ -52,7 +53,10 @@ export const before=(p,g)=>[...(g?[keyOf(p,g-1)]:[]),...(edges[p.id]||[]).map(id
 export const after=(p,g)=>[...paths.filter(b=>edges[b.id]?.includes(p.id)).map(b=>keyOf(b,g)),...(g<2?[keyOf(p,g+1)]:[])];
 export const day=schoolDay;
 export const recordKey=who=>'magic-village-early-v1:'+who;
-export function fresh(who){return {v:1,subject:'ma',grade:who==='se'?0:1,progress:{},runs:{},last:''}}
+export function fresh(who){
+ const grade=['K','G1','G2'].indexOf(LEARNERS[who].defaultGrade);
+ return {v:1,subject:'ma',grade,gradeDefaults:2,progress:{},runs:{},last:''};
+}
 export function validRun(r){
  return !!r && Array.isArray(r.queue)&&r.queue.length>=1&&r.queue.length<=4&&new Set(r.queue).size===r.queue.length&&
   r.queue.every(x=>Number.isInteger(x)&&x>=0&&x<roles.length)&&Number.isInteger(r.i)&&r.i>=0&&r.i<r.queue.length&&
@@ -62,7 +66,13 @@ export function restore(raw,who){
  if(!raw||raw.v!==1)return fresh(who);
  const s=fresh(who);
  if(subjects.some(t=>t.id===raw.subject))s.subject=raw.subject;
- if([0,1,2].includes(raw.grade))s.grade=raw.grade;
+ // The old home page auto-saved its starting grade even on a visit
+ // without a single lesson. Move only that empty default forward once.
+ // Preserve a lower selection on subsequent visits, plus every existing
+ // course, active question, review schedule and achievement.
+ const oldDefault=who==='tae'&&raw.grade===1&&raw.gradeDefaults==null&&
+   !raw.last&&!raw.completed&&!Object.keys(raw.progress||{}).length&&!Object.keys(raw.runs||{}).length;
+ if(!oldDefault&&[0,1,2].includes(raw.grade))s.grade=raw.grade;
  for(const key of Object.keys(nodes)){
    const p=raw.progress?.[key];
    if(p&&[0,1,2,3].includes(p.level)&&Number.isInteger(p.rounds)&&p.rounds>=0&&Number.isInteger(p.due))

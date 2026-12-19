@@ -68,15 +68,16 @@ const sizes=[[320,568],[375,667],[390,844],[568,320],[667,375],[844,390],[768,10
   assert.equal(await p.locator('.subjects button:visible').count(),5);
   assert.equal(await p.locator('.learning-plan .adapt-link').getAttribute('href'),'#fit/ma');
   assert.equal(await p.locator('.review-link').count(),0);
+  assert.equal(await p.locator('.prefs [aria-pressed=true]').innerText(),'초2');
   for(const size of sizes)await measure('tae',...size);
   await p.evaluate(()=>{
    const key='magic-village-early-v1:tae',s=JSON.parse(localStorage.getItem(key));
-   s.progress['ma-count-1']={rounds:1,level:2,due:1,independent:2,total:2};
+   s.progress['ma-count-2']={rounds:1,level:2,due:1,independent:2,total:2};
    localStorage.setItem(key,JSON.stringify(s));
   });
   await p.reload();await wait('.review-link');
   assert.match(await p.textContent('.growth-link'),/1 \/ 12/);
-  assert.equal(await p.locator('.review-link').getAttribute('href'),'#play/ma-count-1');
+  assert.equal(await p.locator('.review-link').getAttribute('href'),'#play/ma-count-2');
   await tap('.review-link');await wait('.task');
   assert.match(await p.locator('.prompt small').innerText(),/다시 떠올리기/);
   assert.deepEqual(errors,[]);

@@ -8,6 +8,9 @@ const root=(process.argv[2]||'http://127.0.0.1:18668/').replace(/\/?$/,'/');
  p.setDefaultTimeout(20000);
  for(const who of ['se','tae']){
   await p.goto(root+'learning.html?who='+who);await p.waitForSelector('.library-home');await p.evaluate(()=>document.fonts.ready);
+  const featured=p.locator('.owl-go');
+  if(await featured.getAttribute('data-game')!==(who==='tae'?'growth-math-4':'snack-count'))
+   issues.push('Wrong first math activity for '+who);
   const sizes=[[320,568],[360,640],[375,667],[390,844],[568,320],[667,375],[768,1024],[782,600],[844,390],[1024,768],[1280,720]];
   for(const [width,height] of sizes){
    await p.setViewportSize({width,height});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -38,8 +41,15 @@ const root=(process.argv[2]||'http://127.0.0.1:18668/').replace(/\/?$/,'/');
     await p.tap('.nav [data-action=home]');await p.waitForSelector('.picture-games');
     await p.tap('.picture-games [data-game=growth-korean-1]');await p.waitForSelector('body[data-view=quiz]');
   }else{
+    for(const [subject,id] of [['korean','growth-korean-4'],['english','growth-english-3'],['all','growth-math-4']]){
+      await p.tap('button[data-subject='+subject+']');await p.waitForSelector('.owl-go[data-game='+id+']');
+    }
+    await p.tap('.nav [data-action=workbooks]');await p.waitForSelector('.workbook-screen');
+    if(await p.inputValue('#grade-select')!=='G2')issues.push('Wrong initial workbook grade');
+    await p.tap('.nav [data-action=home]');await p.waitForSelector('.fit-link');
     await p.tap('.fit-link');await p.waitForSelector('.task');
     if(!p.url().includes('#fit/ma'))issues.push('fit misroute');
+    if(!(await p.textContent('.qtop span')).includes('초2'))issues.push('Wrong adaptive entry grade');
   }
   console.log(who,sizes.length,'sizes and route checks done');
  }

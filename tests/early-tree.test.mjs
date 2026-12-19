@@ -369,7 +369,7 @@ test('unknown versions, foreign keys, broken queues and invalid progress are dis
 test('two learners keep separate keys, starting grades, active rounds and progress', () => {
   const tae=fresh('tae'),se=fresh('se'), k='ma-count-1', store=new Map();
   assert.notEqual(recordKey('se'),recordKey('tae'));
-  assert.equal(tae.grade,1);assert.equal(se.grade,0);
+  assert.equal(tae.grade,2);assert.equal(se.grade,0);
   tae.progress[k]=complete(k,begin(k,{},today));
   se.last=k;se.grade=1;se.runs[k]=begin(k,{},today);
   assert.equal(se.progress[k],undefined);
@@ -408,4 +408,19 @@ test('recommendations prefer an unfinished session, then the oldest due item, th
     assert.ok(!list.includes(key) && list.length<=3 && list.every(id=>Object.hasOwn(nodes,id)));
     assert.equal(distinct(list),list.length);
   }
+});
+
+test('An old idle first-grade default advances once. Choices, unfinished items and completed progress survive',()=>{
+ const idle={v:1,subject:'ma',grade:1,runs:{},progress:{},last:''};
+ assert.equal(restore(idle,'tae').grade,2);
+ assert.equal(restore(idle,'se').grade,1);
+ assert.equal(restore({...idle,grade:0},'tae').grade,0);
+ const selected={...fresh('tae'),grade:1};
+ assert.deepEqual(restore(selected,'tae'),selected);
+ const key='ma-count-1',runs={[key]:begin(key)};
+ const paused=restore({...idle,runs,last:key},'tae');
+ assert.equal(paused.grade,1);assert.deepEqual(paused.runs,runs);
+ const progress={[key]:complete(key,begin(key,{},today))};
+ const prior=restore({...idle,progress,completed:key},'tae');
+ assert.equal(prior.grade,1);assert.deepEqual(prior.progress,progress);
 });

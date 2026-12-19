@@ -497,7 +497,7 @@ export function createVillageHost(emit) {
     }
     if (action === 'ADAPTIVE_OFFER') {
       const adaptive=recommendVillageRoutes(catalog, {
-        who,subject,grade:grade||(who==='se'?'K':'G1')
+        who,subject,grade:grade||Progress.LEARNERS[who].defaultGrade
       });
       adaptive.learningPlan=LearningDirector.plan(catalog,{who,preferredSubject:subject});
       return snapshot(action, requestId, {adaptive});
@@ -532,7 +532,7 @@ export function createVillageHost(emit) {
       const sorted=mixed?academyOrder(list,who):[...list].sort((a,b)=>{
         if(group.subject==='hanja')return HANJA_GRADE_ORDER.indexOf(a.gradeBand)-HANJA_GRADE_ORDER.indexOf(b.gradeBand);
         const stageRank=g=>g.stage?Math.abs(g.stage-stage):g.gradeBand?
-          (g.gradeBand===(who==='se'?'K':'G1')?0:2):1;
+          (g.gradeBand===Progress.LEARNERS[who].defaultGrade?0:2):1;
         return stageRank(a)-stageRank(b)||a.title.localeCompare(b.title,'ko')||a.id.localeCompare(b.id);
       });
       return {id,title:group.title,intro:group.intro,games:sorted.map(g=>{

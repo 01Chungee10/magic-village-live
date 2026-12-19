@@ -1,4 +1,4 @@
-import {challengePolicy,challengeCeiling} from './challenge-policy.js';
+import {challengePolicy,challengeCeiling,practiceTarget} from './challenge-policy.js';
 import {questionPattern, patternPenalty} from './question-variety.js';
 
 /** Provisional Bayesian 1PL-style IRT, adjusted for guessing on choice items.
@@ -162,7 +162,7 @@ const seededTie=(value,rounds=0)=>{
  * "review" chooses due/previously attempted questions before new material.
  * Previous answers and paper-specific 25-item exams are handled by the caller.
  */
-export function selectQuestions({game,candidates,profile,size,stage,strategy='adaptive',exclude=[],positionOffset=0,roundSize=size}){
+export function selectQuestions({game,candidates,profile,size,stage,who,strategy='adaptive',exclude=[],positionOffset=0,roundSize=size}){
  if(!game||typeof game.id!=='string'||!SUBJECTS.has(game.subject)||!Array.isArray(candidates)||!candidates.length||
     !Number.isInteger(size)||size<1||!Number.isInteger(positionOffset)||positionOffset<0||
     !Number.isInteger(roundSize)||roundSize<size||positionOffset+size>roundSize||
@@ -201,7 +201,8 @@ export function selectQuestions({game,candidates,profile,size,stage,strategy='ad
   const due=remaining.filter(q=>records[q.id]?.seen);
   const pool=strategy==='review'&&due.length?due:(fresh.length>=size-i?fresh:remaining);
   const index=(positionOffset+i)%cycle.length;
-  const target=trend.support?trend.target:clamp(cycle[index]-trend.challenge,.58,.88);
+  const target=trend.support?trend.target:
+   practiceTarget(who,clamp(cycle[index]-trend.challenge,.58,.88),strategy==='review');
   // Re-rank only the unattempted tail. On difficulty, prefer a related
   // easier example before increasing the demand again.
   const help=i===0?trend.scaffold:null;

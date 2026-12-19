@@ -1,5 +1,5 @@
 // A hand-built tile field. The same geometry drives drawing and walking.
-import {grove} from '../pixel/grove.js';
+import {stitches,shoreArt} from './shore-art.js';
 import {drawHouse} from '../pixel/houses.js';
 import {makeRng, hash2} from '../vendor/pixelcore/village.js';
 const {min,max,sin,cos,round,abs,floor,hypot,PI}=Math;
@@ -10,216 +10,309 @@ const buffer=(w,h)=>{
 };
 export const names={academy:'마법학교',post:'달빛 우체국',closet:'옷장',garden:'꽃의 정원',library:'도서관',harbor:'별빛 항구'};
 const art=new Map();
+// A single tile of interwoven light and dark threads at the display pixel scale.
+let weave;
+function cloth(){
+ if(weave)return weave;
+ weave=buffer(64,64);
+ const c=weave.getContext('2d'),rng=makeRng(47);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+   const high=((y+(x>>1))&3)<2;
+   c.fillStyle=high?'#fff8c8':'#856040';
+   c.globalAlpha=rng.range(.018,.102);
+   c.fillRect(x,y,1,1);
+ }
+ return weave;
+}
 function asset(kind,n=0){
  const key=kind+n;
  if(!art.has(key)){
   if(Object.hasOwn(names,kind)){
-   let image=buffer(100,92);drawHouse(image.getContext('2d'),kind);art.set(key,image);
-  }else art.set(key,grove(kind,n));
+   const image=buffer(300,276),ctx=image.getContext('2d');
+   ctx.scale(3,3);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   drawHouse(ctx,kind);art.set(key,image);
+  }else art.set(key,shoreArt(kind,n));
  }
  return art.get(key);
 }
+export function invalidateHouses(){
+ for(const kind of Object.keys(names))art.delete(kind+0);
+}
 export function miniature(kind){
- const canvas=buffer(100,92);
+ const canvas=buffer(300,276);
  canvas.getContext('2d').drawImage(asset(kind),0,0);
  canvas.setAttribute('aria-hidden','true');return canvas;
 }
 export function layout(width,height){
- const upright=width<height*1.11, units=upright?min(width/258,height/422):min(width/438,height/285);
+ const upright=width<height*1.11, units=upright?min(width/258,height/422):min(width/438,height/310);
  const w=round(width/units),h=round(height/units);
  const left=round(w*(upright ? .248:.186)),right=w-left,mid=round(w/2);
- const first=round(h*(upright ? .236:.36)),last=round(h*(upright ? .828:.817));
+ const first=round(h*(upright ? .25:.37)),last=round(h*(upright ? .8:.786));
  const row=round((first+last)*.5);
  const houses=(upright?[
    ['post',left,first],['academy',right,first-5],
    ['closet',left,row],['library',right,row],
    ['garden',left,last-3],['harbor',right,last]
  ]:[
-   ['post',left,first],['academy',mid,round(h*.31)],['library',right,first],
-   ['garden',left,last-3],['closet',mid,round(h*.838)],['harbor',right,last]
+   ['post',left,first],['academy',mid,round(h*.313)],['library',right,first],
+   ['garden',left,last-3],['closet',mid,round(h*.807)],['harbor',right,last]
  ]).map(([id,x,y])=>({id,x,y}));
  const fountain={x:upright?mid:round((left+mid)*.5),y:upright?round(first+(row-first)*.62):round(h*.56)};
- const spawn={x:mid,y:upright?round(h*.563):round(h*.559)};
- const bank=x=>round(h-(upright?26:18)-sin(x*.044)*4-cos(x*.075)*1.6);
+ const spawn={x:mid,y:upright?round(h*.563):round(h*.551)};
+ const bank=x=>round(h-(upright?round(h*.095):round(h*.088))-sin(x*.044)*3-cos(x*.075)*1.6);
  return {w,h,upright,mid,left,right,first,last,row,spawn,houses,fountain,bank};
 }
-// All geometry is in logical pixels, the canvas is scaled once at presentation.
+// All geometry is in logical pixels. The canvas scales once at presentation.
 export function makeTown(width,height){
  const model=layout(width,height);
  const {w,h,upright:up,mid,left:L,right:R,first:F,last:B,row:M,fountain:well,bank,houses}=model;
- const ground=buffer(w,h),c=ground.getContext('2d'),rng=makeRng(165),r=rng.int;
- const objects=[],lamps=[],walls=[],island=round(w*.5);
- function dot(x,y,a,b,color){c.fillStyle=color;c.fillRect(round(x),round(y),round(a),round(b))}
- function oval(x,y,a,b,color){
-  for(let j=-b;j<=b;j++){const d=round(a*Math.sqrt(max(0,1-j*j/((b+.28)*(b+.28)))));dot(x-d,y+j,2*d+1,1,color)}
- }
- const grass=['#24615d','#2c7163','#347e66','#41916b','#4e9e70','#60af76','#7db778'];
- const field=(x,y)=>sin(.045*x+.02*y)+.6*sin(.082*y-.023*x)+.56*cos(x*.143+y*.08);
- for(let y=0;y<h;y+=2){
-  for(let x=0;x<w;x+=3){
-   const k=round(3+field(x,y)*.66+hash2(floor(x/10),floor(y/5),6)*1.3);
-   dot(x,y,3,2,grass[max(0,min(k,6))]);
-  }
- }
- for(let j=0;j<w*h*.056;j++){
-  const x=r(0,w),y=r(0,h),f=field(x,y);
-  dot(x,y,r(2,6),1,rng.pick(['#16515c33','#e5eb8e4d','#bbe58738','#12516526']));
-  if(j%4===0){
-    dot(x,y-1,1,2,'#1e635c88');dot(x+1,y-2,1,2,f>.5?'#cef58a':'#9ed17c');dot(x-1,y-2,1,1,'#72b45e');
-  }
- }
- // Meadow patches and flowers, laid before paths so the footways stay clear.
- for(let j=0;j<round(w*h/450);j++){
-  const x=r(0,w),y=r(0,h),color=rng.pick(['#ffef9d','#f696af','#fff6cf','#d9a2ff','#a1dbfd']);
-  for(let n=r(2,6);n;n--){
-   const xx=x+r(-7,7),yy=y+r(-5,5);
-   dot(xx,yy,1,2,'#19606a');dot(xx+1,yy+1,1,1,'#8bdd72');
-   dot(xx-1,yy-1,3,1,color);dot(xx,yy-2,1,2,'#fff7c0');
-  }
- }
- const lanes=[],cross=up?[F+17,M+16,B+16]:[round(h*.508),B+16];
- function lane(x1,y1,x2,y2,radius=9){lanes.push({x1,y1,x2,y2,radius})}
- lane(mid,0,mid,h,up?9:10);
- for(let y of cross)lane(L-8,y,R+8,y,up?8:10);
- lane(0,cross[0],w,cross[0],7);
- for(const x of [L,R])lane(x,F,x,B+16,9);
- if(up)lane(0,cross[1],w,cross[1],7);
- else lane(well.x,cross[0],well.x,B+16,7);
- const paving=['#d19271','#e2a57a','#e6ad7f','#efc188','#f3c98b'];
- const path=new Uint8Array(w*h);
- for(const l of lanes){
-   const {x1,x2,y1,y2,radius:a}=l;
-   for(let y=max(0,y1-a-3);y<=min(h-1,y2+a+3);y++){
-    for(let x=max(0,x1-a-3);x<=min(w-1,x2+a+3);x++){
-      const d=a-hypot(max(0,x1-x,x-x2),max(0,y1-y,y-y2))+.8*hash2(x>>2,y>>1);
-      const i=x+w*y;path[i]=max(path[i],d>0?4:d>-1?3:d>-2?2:d>-3?1:0);
-    }
-   }
- }
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const band=path[y*w+x];
-   if(!band)continue;
-   const sx=x+((y>>2)%2)*4;
-   const tile=hash2(sx>>3,y>>2);
-   const color=band<4?['','#32695b','#9c9d62','#b57c61'][band]:y%4===0||sx%8===0?'#d59a74':paving[1+floor(4*tile)];
-   dot(x,y,1,1,color);
- }
- for(let j=0;j<w*h/90;j++){
-   const x=r(0,w-3),y=r(0,h-1);
-   if(path[y*w+x]===4)dot(x,y,2,1,rng.pick(['#ffe7ac','#c08b66']));
- }
- for(const [rad,col] of [[34,'#30635d'],[33,'#866b69'],[31,'#f7d39a'],[29,'#b98064'],[28,'#e9b079'],[23,'#ffe5a9']]){
-  oval(well.x,well.y-4,rad,round(.54*rad),col);
- }
- for(let i=0;i<26;i++){
-  const a=i*PI/13;
-  dot(well.x+cos(a)*26,well.y-4+sin(a)*14,2,1,'#aa725a');
- }
- // Blue stream, broken foam lines and a plank footbridge out of town.
- for(let x=0;x<w;x++){
-  const y=bank(x);
-  dot(x,y,1,h-y,'#155778');dot(x,y,1,10,'#217891');dot(x,y,1,7,'#38a6ad');dot(x,y,1,3,'#82ddc7');
-  dot(x,y-3,1,4,'#675373');dot(x,y-5,1,3,'#443e57');dot(x,y-6,1,2,'#638351');
-  if(x%5<3)dot(x,y-7,1,2,'#a8ca71');
-  if(x%9>5)dot(x,y+1,1,1,'#d2fff4');
-  if(rng.chance(.37))dot(x,r(y+5,h),r(2,6),1,'#8ad9cd88');
- }
- const bridge=bank(island)-10;
- for(let y=bridge;y<h;y+=4){
-  dot(mid-16,y,33,4,'#58374b');dot(mid-15,y,31,3,rng.pick(['#b86c54','#ce865c','#cf955e']));
-  dot(mid-15,y,29,1,'#ffcf80');
-  if(y%2)dot(mid-9,y+1,7,1,'#9e5a49');
- }
- for(const x of [mid-15,mid+13]){
-  dot(x,bridge-3,3,h-bridge+4,'#67404b');dot(x,bridge-4,2,h-bridge+4,'#efae65');
-  for(let y=bridge;y<h+4;y+=13){
-    dot(x-1,y-6,5,8,'#573543');dot(x,y-5,3,6,'#a96448');dot(x,y-6,3,2,'#ffca76');
-  }
- }
- // The trees and buildings share a single depth order with the walker.
+ const field=buffer(w,h),c=field.getContext('2d'),rng=makeRng(165),r=rng.int;
+ const objects=[],lamps=[],walls=[];
+ const {box,dot,oval,line,star}=stitches(c);
+ const light='#fff9d9',coral='#eb7965',sand='#ffe7af',green='#519976',rope='#9f7057';
+ const cross=up?[F+16,M+15,B+15]:[round(h*.52),B+15];
  function place(kind,x,y,k=1,solid=true){
    x=round(x);y=round(y);
    const house=Object.hasOwn(names,kind),image=asset(kind,house?0:r(0,3));
-   const width=round(image.width*k),height=round(image.height*k),cx=x-floor(width/2);
+   const width=round((house?100:image.width)*k),height=round((house?92:image.height)*k),cx=x-floor(width/2);
    const cy=y-height+(house?8:0);
    objects.push({kind,x,y,cx,cy,image,width,height,house});
    if(kind==='lamp')lamps.push([x,cy+12]);
    if(solid)walls.push({x,y,rx:house?37:kind==='well'?19:kind==='bench'?13:kind==='lamp'?4:7,ry:house?25:kind==='well'?10:6});
  }
- function tree(x,y,k=1){place(rng.pick(['pine','cherry','wisteria','pine']),x,y,k,false)}
- function fence(x,y,end){
-  if(end-x<6)return;
-  dot(x,y-6,end-x,6,'#27384665');
-  for(let i of [3,8]){
-    dot(x,y-i,end-x,3,'#623748');dot(x,y-i,end-x,1,'#f6c67c');
-  }
-  for(let xx=x;xx<=end;xx+=11){
-    dot(xx-2,y-11,5,12,'#582e45');dot(xx-1,y-10,3,10,'#af6655');
-    dot(xx-1,y-11,3,2,'#ffdf99');dot(xx-1,y-9,1,6,'#d89d64');
-  }
+ function pennants(x,y,u,v){
+   const steps=u-x,curve=a=>round(y+(v-y)*a+sin(a*PI)*min(12,steps/8));
+   const b=3,space=10;
+   for(let i=0;i<=steps;i++){
+     const a=curve(i/steps);dot(x+i,a,rope);dot(x+i,a-1,'#fff6ccca');
+   }
+   for(let j=0;j<floor(steps/space);j++){
+     const a=round(x+(steps%space)/2+space*(j+.5)),z=curve((a-x)/steps);
+     const col=[coral,light,'#4ea9a0','#ffbf62',light][j%5];
+     for(let k=0;k<2*b;k++){
+       const d=b-floor(k/2);
+       box(a-d,z+k+1,2*d,1,'#99635252');box(a-d,z+k,2*d,1,col);dot(a-d,z+k,'#ffefb781');
+     }
+     if(j%2===0)box(a-1,z+1,2,2,light);
+   }
  }
- // Treeline and rows of garden fences. Leave gaps at intersections.
- for(let x=0;x<w+22;x+=r(12,21))tree(x,r(5,22),.88+rng()*.26);
- for(let x=0;x<w+22;x+=r(26,39))tree(x,r(25,46),.75+rng()*.27);
- for(const x of [0,w-1]){
-  const dir=x? -1:1;
-  for(let y=18;y<h;y+=r(24,36)){
-    if(cross.some(j=>abs(y-j)<14))continue;
-    tree(x+dir*r(-4,7),y,.74+rng()*.38);
-  }
-  for(let y=17;y<h-10;y+=r(17,26)){
-    if(cross.some(j=>abs(y-j)<11))continue;
-    place('bush',x+dir*r(3,14),y,1,false);
-  }
+ function rail(x,y,end){
+   if(end-x<5)return;
+   box(x,y-1,end-x,3,'#367a6a44');
+   for(const i of [3,7]){
+     box(x,y-i,end-x,3,rope);box(x,y-i,end-x,2,'#e4b47e');box(x,y-i,end-x,1,light);
+   }
+   for(let u=x;u<=end;u+=8){
+     box(u-2,y-9,5,10,'#b98561');box(u-2,y-10,4,10,'#f1c88d');
+     box(u-2,y-10,2,9,light);box(u-1,y-11,2,2,light);dot(u,y-6,'#cb986a');
+   }
+ }
+
+ // A softly varied woven lawn. Larger clusters leave clear areas for paths.
+ const grass=['#83c594','#91cf95','#9bd597','#a6db99','#b2df98','#bae397'];
+ for(let y=0;y<h;y+=2){
+   for(let x=0;x<w;x+=3){
+     const k=round(2.45+sin(.04*x+.021*y)+.82*sin(.061*y-.019*x)+.5*cos(x*.121+y*.08)+hash2(x>>2,y>>2)-.5);
+     box(x,y,3,2,grass[max(0,min(k,5))]);
+   }
+ }
+ for(let i=0;i<w*h/39;i++){
+   const x=r(0,w),y=r(0,h);
+   box(x,y,r(1,4),1,rng.pick(['#42886634','#f0fbb04f','#fffaad52']));
+   if(i%4===0){dot(x-1,y-1,green);dot(x+1,y-1,'#f1f7a4');dot(x,y,'#60b57e')}
+ }
+ for(let i=0;i<w*h/660;i++){
+   const x=r(0,w),y=r(0,h),col=rng.pick(['#ffad7f',light,light,'#fff699','#ffb09d']);
+   for(let j=r(2,5);j>0;j--){
+     const a=x+r(-6,6),b=y+r(-4,4);
+     box(a-1,b+1,3,1,green);dot(a-2,b,green);dot(a+1,b,'#f6ee93');
+     star(a,b-1,col);dot(a,b-1,'#ffcd68');
+   }
+ }
+
+ // Rounded sand-coloured blocks inside a double seam of binding and stitches.
+ const path=new Uint8Array(w*h);
+ function lane(x1,y1,x2,y2,radius=9){
+   for(let y=max(0,y1-radius-3);y<=min(h-1,y2+radius+3);y++){
+     for(let x=max(0,x1-radius-3);x<=min(w-1,x2+radius+3);x++){
+       const dist=radius-hypot(max(0,x1-x,x-x2),max(0,y1-y,y-y2));
+       const i=x+w*y;
+       path[i]=max(path[i],min(7,round(dist)+4));
+     }
+   }
+ }
+ lane(mid,37,mid,h,up?10:11);
+ for(const y of cross)lane(L-6,y,R+6,y,up?9:10);
+ lane(0,cross[0],w,cross[0],7);
+ for(const x of [L,R])lane(x,F,x,B+15,9);
+ if(up)lane(0,cross[1],w,cross[1],7);
+ else lane(well.x,cross[0],well.x,B+15,7);
+ const paving=['#f8d29a','#f8d5a2','#ffdea8','#fee4b2','#ffd9a1'];
+ const seam=['','#73b78b','#7eac74','#c49464','#f4ba7e','#e6af73','#f6ce93'];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const band=path[y*w+x];
+   if(!band)continue;
+   if(band<7){
+     dot(x,y,band===5&&(x+y)%5<3?light:seam[band]);
+   }else{
+     const sx=x+(floor(y/6)%2)*5;
+     const tile=hash2(floor(sx/10),floor(y/6));
+     const edge=y%6===0||sx%10===0||((y%6===1||y%6===5)&&(sx%10===1||sx%10===9));
+     dot(x,y,edge?'#eac18b':y%6===1?'#ffebbc':paving[floor(5*tile)]);
+   }
+ }
+ for(let j=0;j<w*h/85;j++){
+   const x=r(0,w-3),y=r(0,h-1);
+   if(path[y*w+x]===7)box(x,y,2,1,rng.pick(['#fff4cc','#edc78f']));
+ }
+ for(const [rad,col] of [[33,'#639f77'],[32,'#c78c63'],[31,light],[30,'#e7ab73'],[28,'#ffdda3'],[23,'#ffedbb']]){
+   oval(well.x,well.y-4,rad,round(.53*rad),col);
+ }
+ for(let i=0;i<32;i++){
+   const a=i*PI/16;
+   box(well.x+cos(a)*29,well.y-4+sin(a)*15,2,1,light);
+ }
+
+ // Far headland, little sails and a short promenade on the northern shore.
+ const horizon=max(10,min(18,round((F-58)*.25)));
+ box(0,0,w,horizon,'#9cdde5');
+ for(let x=0;x<w+14;x+=r(34,73)){
+   const y=r(4,horizon-2);
+   for(const [a,b,d] of [[-7,0,3],[1,-2,5],[8,0,3],[13,1,2]]){
+     oval(x+a,y+b,d+2,d,'#fff5d3');
+   }
+   box(x-14,y+3,26,1,'#b3e3e4');
+ }
+ for(let x=0;x<w;x++){
+   const d=round(3+2.4*sin(.06*x)+2.5*cos(.14*x));
+   if(d>0)box(x,horizon-d,1,d,'#7dc2b3');
+   if(d>2)box(x,horizon-floor(d*.6),1,floor(d*.6),'#64af9f');
+   const y=round(34+1.4*cos(x*.09));
+   box(x,horizon,1,y-horizon,'#5ebfca');box(x,horizon,1,2,'#91dcdf');
+   box(x,y-6,1,7,'#75d4cb');dot(x,y,light);dot(x,y+1,sand);
+   box(x,y+2,1,3,'#7ac391');
+ }
+ for(let j=0;j<w/2;j++)box(r(0,w),r(horizon+1,31),r(2,6),1,'#d1ffff84');
+ for(const p of up?[.12,.53,.9]:[.07,.31,.69,.92])place('sail',w*p,r(25,30),rng.pick([.37,.43,.49]),false);
+ for(let j=0;j<w/100;j++){
+   const x=r(6,w-6),y=r(4,horizon-1);
+   line(x-3,y-2,x,y,light);line(x,y,x+3,y-2,light);
+ }
+ rail(0,43,w-1);
+
+ // Southern beach, alternating arcs of white foam and turquoise swells.
+ const water=['#82e3d0','#64d4c8','#51c6c3','#42b6bf','#3aa9b9','#399eaf'];
+ for(let x=0;x<w;x++){
+   const a=bank(x);
+   for(let y=a;y<h;y++){
+     const n=y-a+sin(.16*x+.7*y)*1.5+cos(.33*x-.26*y)*2;
+     dot(x,y,water[min(5,max(0,floor(n/6)))]);
+   }
+   box(x,a-7,1,1,'#75b881');box(x,a-6,1,2,'#e9b47a');box(x,a-4,1,5,sand);
+   box(x,a-1,1,3,'#fff1bd');box(x,a+1,1,2,'#c2f2dd');
+   if(x%14<9)dot(x,a+2,light);
+   if(x%6<3)dot(x,a-5,light);
+   if(x%31===4)star(x,a-2,coral);
+ }
+ for(let i=0;i<w*.63;i++){
+   const x=r(0,w),y=r(bank(x)+4,h);
+   box(x,y,r(1,6),1,rng.pick(['#81ebd799','#d8f8e598','#21929f5c']));
+   if(i%14===0)star(x,y,'#e6fff5');
+ }
+ const bridge=bank(mid)-10;
+ for(let y=bridge;y<h;y+=5){
+   box(mid-16,y,33,5,rope);box(mid-15,y,31,4,rng.pick(['#dd9e68','#e6af77','#edbd7d']));
+   box(mid-15,y,31,1,'#ffe4a3');box(mid+r(-12,3),y+2,7,1,'#c48c5e');
+   for(const u of [mid-11,mid+11])dot(u,y+2,rope);
+ }
+ for(const u of [mid-15,mid+15]){
+   box(u-1,bridge-5,3,h-bridge+5,rope);box(u-1,bridge-6,2,h-bridge+5,'#ffdea1');
+   for(let y=bridge;y<h+5;y+=15){
+     box(u-3,y-7,7,11,rope);box(u-2,y-7,4,10,'#de9766');
+     box(u-2,y-7,2,9,'#f4ba77');oval(u,y-7,3,1,light);
+     box(u-3,y-4,7,2,coral);box(u-3,y-2,7,2,light);
+   }
+ }
+ for(const p of up?[.12,.83]:[.075,.36,.71,.91]){
+   const x=round(w*p);
+   place('sail',x,h-r(2,8),min(1,(h-bank(x)+3)/32),false);
+ }
+ for(const p of [.26,.76]){
+   const x=round(w*p);
+   place('pebbles',x,bank(x)+3,.9,false);
+ }
+ place('buoy',mid+24,h-6,.78,false);place('dinghy',mid-39,h-4,.94,false);
+
+ // Trees and hedges share the same draw order as the walking character.
+ const tree=(x,y,k=1)=>place(rng.pick(['laurel','cedar','peach','laurel']),x,y,k,false);
+ for(let x=3;x<w;x+=r(16,25)){
+   place(rng.pick(['rose','juniper']),x,r(42,49),rng.range(.75,.92),false);
+ }
+ for(const side of [-1,1]){
+   const edge=side<0?0:w;
+   for(let y=50;y<h-30;y+=r(39,58)){
+     if(cross.some(j=>abs(y-j)<17))continue;
+     tree(edge-side*r(-4,5),y,rng.range(.76,1.06));
+   }
+   for(let y=41;y<h-24;y+=r(18,29)){
+     if(cross.some(j=>abs(y-j)<10))continue;
+     place('rose',edge-side*r(4,12),y,.84,false);
+   }
  }
  for(const {id,x,y} of houses){
    for(const side of [-1,1]){
-     const pad=up?34:42;
-     const q=x+side*pad;
-     fence(min(q,x+side*20),y+2,max(q,x+side*20));
-     place('bush',q,y+4,.87,false);
-     if(!up||side===(x===L?-1:1))place(side===1?'cherry':'pine',q,y-27,.84,false);
-     if(side===(x>mid?1:-1))place('lamp',q+side*7,y+8,1,false);
+     const pad=up?36:42;
+     const u=x+side*pad;
+     rail(min(u,x+side*24),y+2,max(u,x+side*24));
+     place('rose',u,y+5,.85,false);
+     if(!up||side===(x===L?-1:1))place(side===1?'peach':'cedar',u,y-21,.8,false);
+     if(!up&&x!==mid&&side===(x>mid?1:-1))place('lamp',u+side*18,y+7,1,false);
    }
+   oval(x+2,y-1,41,7,'#397e6b45');
    place(id,x,y);
  }
  if(up){
-   for(const y of [F-18,M-24,B-12]){
-     place('bush',mid-19,y,.72,false);place('bush',mid+18,y-3,.82,false);
+   for(const y of [F-17,M-24,B-12]){
+     place('rose',mid-20,y,.74,false);place('juniper',mid+21,y-3,.85,false);
    }
-   place('lamp',mid-17,F+14);place('lamp',mid+17,M+16);
+   place('lamp',mid-18,F+13);place('lamp',mid+18,F+13);
    place('sign',mid+21,B+4);
    if(h>455){
-     place('bench',L+28,B-72);place('bush',L+48,B-76,.77,false);
-     place('lamp',R-23,B-64);place('bush',R-37,B-64,.7,false);
-     place('bush',L+22,F+52,.71,false);place('rocks',R-19,F+48,.9,false);
+     place('bench',L+26,B-80);place('rose',L+46,B-83,.76,false);
+     place('parasol',R-22,B-81,.83,false);
+     place('rose',L+24,F+49,.73,false);place('juniper',R-21,F+46,.83,false);
    }
  }else{
-   for(let x of [round((mid+L)*.5),round((mid+R)*.5)]){
-    place('wisteria',x-5,F-7,1.05,false);
-    place('bush',x-4,F-1);
-    place('lamp',x-15,F+7);
-    place('bush',x+15,F+6);
-    place('pine',x+15,B-32,1,false);
-    place('cherry',x+4,B-14,1,false);
-    place('bush',x-6,B-5);
-    place('lamp',x+13,B+5);
-   }
    const east=round((mid+R)*.5);
-   place('bench',east,M-3);place('bush',east-22,M);place('lamp',east+20,M-3);
- }
- for(let n=0;n<r(6,8);n++){
-   const x=round(rng()*w);if(abs(x-mid)<30)continue;
-   place('rocks',x,bank(x)+r(2,7),.84,false);
+   for(const x of [well.x,east]){
+     place('laurel',x,F-15,.9,false);place('rose',x-6,F-7,.99,false);
+     place('lamp',x-17,F+5);place('juniper',x+13,F+4,.78,false);
+     place('cedar',x+12,B-24,.89,false);place('peach',x-4,B-9,.88,false);
+     place('rose',x-7,B-5);place('lamp',x+13,B+5);
+   }
+   place('bench',east,M-3);place('rose',east-21,M-1,.74,false);
+   place('parasol',east+16,M-6,.83,false);
  }
  place('well',well.x,well.y);
  objects.sort((a,b)=>a.y-b.y);
- // Bake static scenery and edge shading once per layout, not on every animation frame.
- const s=c;
- for(const o of objects)c.drawImage(o.image,o.cx,o.cy,o.width,o.height);
- const g=s.createRadialGradient(w*.5,h*.48,h*.13,w*.5,h*.5,hypot(w,h)*.52);
- g.addColorStop(0,'#50246a00');g.addColorStop(.65,'#2c135322');g.addColorStop(1,'#150b4b93');
- s.fillStyle=g;s.fillRect(0,0,w,h);
+
+ // Bunting is tied above the roof line so none of the door targets are masked.
+ const tents=up?[0,L,mid,R,w]:[0,L,well.x,mid,round((mid+R)*.5),R,w];
+ for(let i=1;i<tents.length;i++)pennants(tents[i-1],-3,tents[i],-3);
+ // Composite once. Retain the original facades' textile details on Retina
+ // displays while preserving individual stitches in the pixel sprites.
+ const scale=w*h<240000?3:w*h<410000?2:1;
+ const ground=buffer(scale*w,scale*h),out=ground.getContext('2d');
+ out.scale(scale,scale);
+ out.drawImage(field,0,0);
+ out.imageSmoothingQuality='high';
+ for(const o of objects){
+   out.imageSmoothingEnabled=o.house;
+   out.drawImage(o.image,o.cx,o.cy,o.width,o.height);
+ }
+ out.setTransform(1,0,0,1,0,0);
+ out.fillStyle=out.createPattern(cloth(),'repeat');
+ out.fillRect(0,0,ground.width,ground.height);
  return {...model,ground,objects,lamps,walls,bridge};
 }
 

@@ -20,6 +20,9 @@ const activityTitle=game=>({
  'snack-count':'간식 세기',
  'growth-korean-1':'듣고 그림 찾기',
  'growth-math-3':'생활 속 수와 길이',
+ 'growth-math-4':'묶음과 단위 계산하기',
+ 'growth-korean-4':'글에서 근거 찾기',
+ 'growth-english-3':'영어 문장 완성하기',
  'kind-dialogue':'친구에게 해 줄 말 고르기',
  'unit-garden':'길이와 무게 재기',
  'fairy-baskets':'딸기를 두 바구니에 나누기',
@@ -31,6 +34,9 @@ const description = game => ({
   'clue-library':'두 단서를 골라 사건을 해결해요.',
   'snack-count':'딸기를 세어 바구니에 담아요.',
   'growth-math-3':'덧셈과 뺄셈을 하고 시계도 읽어 봐요.',
+  'growth-math-4':'같은 수씩 묶어 세고, 길이와 무게의 단위를 바꿔 봐요.',
+  'growth-korean-4':'글을 읽고 일이 일어난 까닭을 찾아봐요.',
+  'growth-english-3':'알맞은 낱말을 골라 짧은 문장을 완성해요.',
   'kind-dialogue':'내가 한 말에 친구가 뭐라고 답할까요?',
   'unit-garden':'리본을 자르고 과일의 무게를 재요.',
   'fairy-baskets':'딸기를 옮기면 모두 몇 개가 될까요?',
@@ -55,7 +61,7 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
   // selected or recommended stage must not send either learner back to stage 1.
   const stage=Progress.stageSelection(subject,who);
   const starterId=stage===1&&young?{math:'snack-count',korean:'growth-korean-1'}[subject]:
-    !young&&subject==='math'&&stage>=3?'growth-math-'+stage:null;
+    !young&&subject!=='hanja'&&stage>=3?'growth-'+subject+'-'+stage:null;
   const lesson=byId.get(starterId||featuredGame(subject,stage));
   const firstLesson=lesson&&!stats.get(lesson.id)?.started?lesson:null;
   const promoted=missions.filter(m=>m.kind==='challenge').map(m=>byId.get(m.gameId))

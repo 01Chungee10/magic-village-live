@@ -5,28 +5,31 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#171336">
-  <meta name="description" content="별과 달이 빛나는 마법마을. 우체국에서 편지를 나누고 정원을 산책해요.">
-  <title>태희와 세희의 마법마을</title>
+  <meta name="theme-color" content="#a6dfe1">
+  <meta name="description" content="조개별 포구에서 해달 도담이와 작은 친구들을 만나요. 그림으로 배우고, 문제를 풀고, 나만의 옷장을 꾸며요.">
+  <title>태희와 세희의 마법마을 · 조개별 포구</title>
   <link rel="icon" href="./pixel/assets/star.svg">
-  <link rel="preload" href="./pixel/assets/twilight.webp" as="image">
+  <link rel="preload" href="./pixel/assets/shore/harbor.webp" as="image">
   <link rel="preload" href="./assets/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./entry-map.css?v=64">
+  <link rel="stylesheet" href="./entry-map.css?v=69">
 </head>
-<body>
+<body data-shore="entrance">
   <main id="entry-world" aria-labelledby="entry-title">
     <div class="valley" aria-hidden="true"><canvas data-pc="home"></canvas></div>
+    <div class="landing">
     <header>
       <h1 id="entry-title"><span>태희와 세희의</span><strong>마법마을</strong></h1>
+      <p class="harbor">조개별 포구</p>
     </header>
     <div class="sisters" role="group" aria-label="캐릭터 선택">
       <button type="button" data-person="tae" data-learner="tae" aria-label="태희 선택" aria-pressed="true"><span></span><b>태희</b></button>
       <button type="button" data-person="se" data-learner="se" aria-label="세희 선택" aria-pressed="false"><span></span><b>세희</b></button>
     </div>
     <a id="entry-village-link" data-route href="./village/?who=tae">마법마을 입장</a>
+    </div>
   </main>
   <script type="module" src="./pixel/entrance.js?v=57"></script>
-  <script type="module" src="./pixel/ambient.js?v=57"></script>
-<script type="module" src="./platform/music.js?v=66"></script>
+  <script type="module" src="./pixel/ambient.js?v=69"></script>
+<script type="module" src="./platform/music.js?v=69"></script>
 </body>
 </html>

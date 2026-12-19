@@ -1,4 +1,4 @@
-import {challengePolicy,challengeCeiling} from '../platform/challenge-policy.js';
+import {challengePolicy,challengeCeiling,practiceTarget} from '../platform/challenge-policy.js';
 import {checkins,excludeRecent,isSupport} from '../platform/study.js?v=60';
 import {recordTrace,ability,sessionId,historyIndex} from '../platform/trace.js?v=60';
 import {earlySubject,earlyItem,probability,rank} from '../platform/route-irt.js?v=60';
@@ -33,7 +33,7 @@ function alternate(key,slots,seen){
 // An index entry's first is immutable independent evidence. Study.miss
 // includes supported solutions as well as mistakes. The latter can stop a
 // new challenge without being misclassified as an incorrect IRT response.
-function planFromIndex(model,table,base){
+function planFromIndex(who,model,table,base){
  const rows=[];
  let lastHelp=-Infinity;
  for(const [id,entry] of Object.entries(table)){
@@ -50,12 +50,12 @@ function planFromIndex(model,table,base){
  // question rather than the easiest example in the next band.
  const ceiling=challengeCeiling(base,2,model,policy,rows,
   (theta,grade)=>probability(theta,{b:[-1.55,-.28,.92][grade],c:.20}));
- return {...model,...policy,base,ceiling};
+ return {...model,...policy,base,ceiling,target:practiceTarget(who,policy.target,policy.support)};
 }
 export function journeyPlan(who,subject,grade){
  const id=earlySubject(typeof subject==='string'?subject:subject.id);
  if(!id||![0,1,2].includes(grade))throw Error('과목과 단계를 확인해 주세요.');
- return planFromIndex(ability(who,'early',id),historyIndex(who,'early',id),grade);
+ return planFromIndex(who,ability(who,'early',id),historyIndex(who,'early',id),grade);
 }
 
 export function tailored(who,key,history){
@@ -72,9 +72,9 @@ export function tailored(who,key,history){
   r.reason=gap?.ready?'revisit':'support';
  }else if(m.n>=2){
   const p=probability(m.theta,earlyItem(key,n,1));
-  const plan=planFromIndex(m,seen,n.g);
+  const plan=planFromIndex(who,m,seen,n.g);
   if(plan.support||p<.56)r.queue=[0,1,2];
-  else if(p>.88||plan.strong&&p>=.72)r.queue=[2,1];
+  else if(p>.88||plan.strong&&p>=.72||who==='tae'&&n.g>0&&plan.streak>=2&&p>=.74)r.queue=[2,1];
   if(seen[key+':2']?.study)r.queue=r.queue.map(i=>i===2?alternate(key,[5,2],seen):i);
  }
  return prepare(r,n.items[r.queue[0]]);
@@ -87,13 +87,17 @@ export function pickJourney(who,subject,grade,state,prior=null){
  if(prior)grade=prior.grade;
  const past=prior?[...prior.past,{key:prior.key,slot:prior.queue[0],solo:prior.feedback.solo,ok:prior.feedback.ok}]:[];
  const last=past.at(-1),previous=last?nodes[last.key]:null;
- const plan=planFromIndex(m,seen,grade);
+ const plan=planFromIndex(who,m,seen,grade);
  // A missed preview can borrow a support item from that topic even
  // if the regular ceiling just dropped. Never send a learner back to
  // the starting grade solely because of one difficult preview.
  const recovery=last&&!last.solo||prior?.reason==='support'&&last?.solo;
  const maxGrade=recovery?Math.max(plan.ceiling,previous.g):plan.ceiling;
- const minGrade=m.n<2&&(!last||last.solo)?grade:Math.max(0,grade-1);
+ // A confident primary learner need not repeat basic examples merely
+ // because the model still has a wide uncertainty interval. Any need
+ // for help immediately restores access to the preceding grade.
+ const onTrack=who==='tae'&&!plan.support&&(!last||last.solo)&&(m.n<2||plan.accuracy>=.65);
+ const minGrade=onTrack||m.n<2&&(!last||last.solo)?grade:Math.max(0,grade-1);
  const gaps=last?[]:checkins(seen);
  const due=gaps.find(g=>g.ready&&nodes[g.key]&&!state.runs[g.key]&&
    (nodes[g.key].g<=grade||seen[g.key+':'+g.slot]?.first));
@@ -177,7 +181,12 @@ export function pickJourney(who,subject,grade,state,prior=null){
    !seen[q.itemId]&&probability(m.theta,q)>=.58&&q.penalty<.13):[];
  const within=fresh.filter(q=>nodes[q.key].g<=plan.ceiling&&
    (nodes[q.key].g<=grade||probability(m.theta,q)>=.58));
- const picked=rank(m,probes.length?probes:within.length?within:fresh,seen,target);
+ // Reserve easy demonstrations for recovery when a fresh core question
+ // already looks attainable. A missed probe is still handled above.
+ const core=onTrack&&grade>0&&plan.streak?within.filter(q=>nodes[q.key].g===grade&&
+   !isSupport(q.slot)&&!seen[q.itemId]&&probability(m.theta,q)>=.54):[];
+ const pool=probes.length?probes:core.length?core:within.length?within:fresh;
+ const picked=rank(m,pool,seen,target);
  return build(picked,last&&!last.solo?'support':'fit');
 }
 function imageText(art){

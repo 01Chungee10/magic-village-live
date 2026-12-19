@@ -1,3 +1,4 @@
+import {LEARNERS} from '../platform/learner.js';
 import {mountQuestionPages,openSheetReader} from './question-pages.js?v=54';
 import {speakNarration,stopNarration} from '../platform/narration.js?v=66';
 import {playfulScene,updatePlayfulSelection} from '../platform/playful.js?v=66';
@@ -614,7 +615,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
   });
   ui.adaptive.addEventListener('click',()=>{
     if (phase==='explore'&&!busy&&root.dataset.ready==='true') {
-      adaptiveGrade=who==='se'?'K':'G1';adaptiveSubject='math';
+      adaptiveGrade=LEARNERS[who].defaultGrade;adaptiveSubject='math';
       request('ADAPTIVE_OFFER',{subject:adaptiveSubject,grade:adaptiveGrade});
     }
   });
@@ -1744,7 +1745,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
     const nextSubject=['math','korean','english'].includes(question?.subject)?question.subject:'math';
     nextSteps.append(
       button('🧠 다음 배움 3걸음',()=>request('ADAPTIVE_OFFER',{
-        subject:nextSubject,grade:who==='se'?'K':'G1'
+        subject:nextSubject,grade:LEARNERS[who].defaultGrade
       }),'vh-wide vh-next-learning'),
       button('🏡 마을로 돌아가기',close,'vh-secondary vh-completion-home')
     );
@@ -1977,7 +1978,7 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
       case 'shop':return request('SHOP_OPEN');
       case 'ocean':return request('OCEAN_OPEN');
       case 'adaptive':
-        adaptiveGrade=who==='se'?'K':'G1';adaptiveSubject='math';
+        adaptiveGrade=LEARNERS[who].defaultGrade;adaptiveSubject='math';
         return request('ADAPTIVE_OFFER',{subject:adaptiveSubject,grade:adaptiveGrade});
       case 'bebsu':return request('AREA_OPEN',{district:'bebsu'});
       default:return travelToDistrict(id);

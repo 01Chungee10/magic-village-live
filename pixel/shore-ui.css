@@ -1,0 +1,410 @@
+/* Shared fabric, paper, paint and thread. Game boards retain their own
+   geometry, item colours, selectable answers and print styles. */
+@media screen {
+body[data-shore] {
+  --shore-ink:#49362b;
+  --shore-teal:#125d62;
+  --shore-red:#a53931;
+  --shore-rim:#cdaf82;
+  --shore-milk:#fffaf0;
+  --shore-card:linear-gradient(#fffdf5,#fff5df);
+  --shore-sea:linear-gradient(155deg,#278484,#15696f);
+  --shore-berry:linear-gradient(#d95c50,#b44037);
+  --shore-gold:linear-gradient(#ffedaa,#ffd16f);
+  --shore-button:0 2px 0 #bc9b75,0 4px 6px #67492c17,inset 0 -3px #b578411b;
+  --shore-shadow:inset 0 -3px #c47c3f18,0 3px #b79a7199,0 5px 13px #5d472317;
+  --shore-stitched:1px dashed #91664675;
+  --shore-check:linear-gradient(#fff6 50%,transparent 50%) 0 0/32px 32px,
+    linear-gradient(90deg,#fff5 50%,transparent 50%) 0 0/32px 32px;
+  --shore-linen:repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(90deg,#82592906 0 1px,transparent 1px 4px);
+  --shore-cloth:var(--shore-linen),linear-gradient(transparent,#fffaedbf 430px),
+    var(--shore-check),#c4e8de;
+  --shore-banner:linear-gradient(90deg,#fffaeefa 5%,#fff8e8ed 38%,#fff8e890 54%,transparent 68%),
+    url('./assets/shore/harbor.webp') 74% 50% / cover no-repeat,#ffefcd;
+  --shore-face:url('./assets/shore/otter.webp');
+}
+body[data-shore]:not([data-shore=plaza],[data-shore=school]) {
+  background:var(--shore-cloth);
+  color:var(--shore-ink);
+  min-height:100dvh;
+}
+body[data-shore]:not([data-shore=plaza]) :is(a,button,summary,select):focus-visible {
+  outline:3px solid #075977!important;outline-offset:2px!important;
+  box-shadow:0 0 0 3px #fffaf3!important;
+}
+body[data-shore] :is(.hero,.owl-lesson,.cover,.welcome) {
+  outline:var(--shore-stitched);outline-offset:-7px;
+}
+body[data-shore=early] .hero,
+body[data-shore=school].star-school #app .library-home .owl-lesson,
+body[data-shore=festival] .hero,body[data-shore=season] #story .cover,
+body[data-shore=garden] #app .home-screen .welcome {
+  background:var(--shore-banner);
+  color:var(--shore-ink);
+  text-shadow:none;
+  border-color:var(--shore-rim);
+  box-shadow:var(--shore-shadow);
+}
+body[data-shore=early] .hero>div:first-child,
+body[data-shore=school] #app .library-home .owl-lesson :is(div,h1,p),
+body[data-shore=festival] .hero :is(h1,p),
+body[data-shore=season] .cover :is(h1,p),body[data-shore=garden] .welcome-copy :is(h1,p) {
+  color:var(--shore-ink);text-shadow:none;
+}
+body[data-shore=school] #app .library-home .owl-lesson :is(small,em),
+body[data-shore=early] .hero b, body[data-shore=festival] .hero b,
+body[data-shore=season] .cover small,body[data-shore=garden] .welcome-copy em{
+  color:var(--shore-red);text-shadow:none;
+}
+body[data-shore=school] .owl-lesson::before,
+body[data-shore=school] .owl-lesson::after,
+body[data-shore=festival] .hero i, body[data-shore=early] .hero .friends{display:none}
+body[data-shore=early] :is(.subjects button,.top a,.qtop a,.endlinks a,.section-title>a:not(.gold),.next a,.more-choices summary,.qbar button:not(.gold)),
+body[data-shore=school].star-school #app :is(.shelf-subject button,.shelf-tools select),
+body[data-shore=school].star-school[data-view]:not([data-view=quiz]) #app .header :is(.user-controls button,.nav button,.other-lessons summary),
+body[data-shore=festival] :is(.head button,.nav,.stage button,.actions button,.end button),
+body[data-shore=season] #story :is(.nav,header button,.controls button),
+body[data-shore=closet] #closet :is(.gem,.look,.people,.loading),
+body[data-shore=closet] #together :is(.gem,.twin span),
+body[data-shore=post] #post :is(.nav,#routes,footer button),
+body[data-shore=garden] :is(.profile-button,.score-pill,.brand-mark,.bench-header a,.bench-header .back) {
+  background:var(--shore-card);border-color:var(--shore-rim);
+  color:var(--shore-ink);box-shadow:var(--shore-button);border-radius:13px;text-shadow:none;
+}
+body[data-shore=school].star-school[data-view]:not([data-view=quiz]) #app .header .nav button.active,
+body[data-shore=school] #app .library-home .shelf-subject button[aria-pressed=true],
+body[data-shore=early] .subjects button[aria-pressed=true],
+body[data-shore=early] .prefs button[aria-pressed=true],
+body[data-shore=festival] .stage button[aria-pressed=true],
+body[data-shore=season] #story .grade button[aria-pressed=true],
+body[data-shore=post] #post #routes [aria-current],
+body[data-shore=closet] #closet :is(.people,.looks) button[aria-pressed=true],
+body[data-shore=closet] #closet .looks .look.picked,
+body[data-shore=garden] .nav button.active {
+  color:#fffdf0;background:var(--shore-sea);
+  box-shadow:0 2px #12535a,inset 0 -3px #10575966;
+  border-color:#146568;
+}
+body[data-shore=early] .gold,
+body[data-shore=school] #app .library-home .owl-go,
+body[data-shore=closet] #closet .gem.gold,
+body[data-shore=closet] #study .gold,
+body[data-shore=post] #post .gold:not(:disabled),
+body[data-shore=festival] .actions button.go,
+body[data-shore=festival] .end button.go,
+body[data-shore=season] #story :is(.nav.go,.controls button.go),
+body[data-shore=garden] .garden-studio .primary:not(:disabled) {
+  color:#fffdf4;background:var(--shore-berry);border-color:#ad3f32;
+  box-shadow:0 3px #873c2c,0 5px 8px #6d462823,inset 0 2px #fff4;
+  text-shadow:0 1px #94372e;
+  outline:1px dashed #fff8;outline-offset:-5px;border-radius:14px;
+}
+body[data-shore=early] .gold:disabled{background:#ffe8d3;color:#744231;outline:none;text-shadow:none;opacity:.63}
+body[data-shore=early] .picture-choices button,
+body[data-shore=school] #app .picture-games button{
+  color:var(--shore-ink);border-color:#cda76d;background:#ffedbc;
+  box-shadow:var(--shore-shadow);border-radius:16px;
+}
+body[data-shore=early] .picture-choices button:nth-child(2),
+body[data-shore=school] #app .picture-games button:nth-child(2){background:#d5f3ed;border-color:#83b6a9}
+body[data-shore=early] .picture-choices button:nth-child(3),
+body[data-shore=school] #app .picture-games button:nth-child(3){background:#ffe4de;border-color:#d8a491}
+body[data-shore=early] :is(.resume,.learning-plan a,.adapt-link,.history-link),
+body[data-shore=early] .study-home .adapt-link:is([data-pace=preview],[data-pace=challenge],[data-pace=review]),
+body[data-shore=school] #app .library-home :is(.seed-tree-link,.fit-link,.post-flight),
+body[data-shore=festival] .suggest,body[data-shore=season] #story :is(.ribbon,.continue) {
+  color:var(--shore-teal);border-color:#79afa2;background:linear-gradient(120deg,#eafff8,#ccede8);
+  box-shadow:0 3px #83aaa1,0 5px 7px #40776815;text-shadow:none;
+  outline:1px dashed #559b8b99;outline-offset:-6px;border-radius:14px;
+}
+body[data-shore=early] :is(.learning-plan .growth-link,.learning-plan .review-link,.history-link),
+body[data-shore=school] #app .library-home :is(.fit-link,.post-flight) {
+  color:#793b2d;border-color:#d7997e;background:linear-gradient(120deg,#fff3e3,#ffded1);
+  outline-color:#c0846a99;box-shadow:0 3px #c99782,0 5px 7px #774c4015;
+}
+body[data-shore=early] :is(.learning-plan a,.adapt-link,.resume) :is(b,small),
+body[data-shore=school] #app .library-home :is(.seed-tree-link,.fit-link,.post-flight) :is(b,small,strong,span:last-child),
+body[data-shore=festival] .suggest b{color:inherit;text-shadow:none}
+
+/* Independent reading and listening. */
+body[data-shore=early] {
+  --ink:var(--shore-ink);--gold:var(--shore-red);--muted:#685948;--mint:var(--shore-teal);
+  --paper:#fffbef;
+}
+body[data-shore=early]::before{background:none}
+body[data-shore=early] .top {
+  background:var(--shore-linen),#fff9e9f7;border-bottom:2px dashed #c5a777;
+  box-shadow:0 3px #a889571c;
+}
+body[data-shore=early] :is(.top h1,.qtop span,.qtop b){color:var(--shore-teal);text-shadow:none}
+body[data-shore=early] .prefs>div{background:#d5e7df;box-shadow:inset 0 1px 3px #47676035}
+body[data-shore=early] .prefs button{color:var(--shore-ink)}
+body[data-shore=early] .prefs button[aria-pressed=true]{color:#fffdf0}
+body[data-shore=early] .more-choices summary:after{border-color:var(--shore-teal)}
+body[data-shore=early] .subtitle{border-color:#b0a98d}
+body[data-shore=early] :is(.branches article,.sheet,.list,.notes,.ladder,.sources,.canopy,.stamps li){
+  background:var(--shore-card);color:var(--shore-ink);border-color:var(--shore-rim);box-shadow:var(--shore-shadow);
+}
+body[data-shore=early] .sheet .ladder{box-shadow:none;background:none}
+body[data-shore=early] :is(.branch span,.canopy p,.ladder a span,.ladder small,.list small,.sources a,.notes b,.sheet h3 small){color:var(--shore-teal)}
+body[data-shore=early] .seed[data-l="0"]{background:#f9ecd8;box-shadow:inset 0 -3px #debfa1;border-color:#c5a788;color:var(--shore-ink)}
+body[data-shore=early] .warning{color:#fff9e6;background:#933928}
+body[data-shore=early] .track i{box-shadow:none;background:#8cb9ae}
+body[data-shore=early] .track i.at{background:#d25743}
+body[data-shore=early] .track i.complete{background:#116c63}
+body[data-shore=early] .story{
+  background:var(--shore-milk);box-shadow:var(--shore-shadow);border-color:#d5b180;
+  outline:var(--shore-stitched);outline-offset:-7px;border-radius:17px;
+}
+body[data-shore=early] :is(.prompt,.section-title,.celebrate) small{color:var(--shore-red)}
+body[data-shore=early] :is(.prompt,.celebrate) .guide{content:var(--shore-face);image-rendering:auto;object-fit:contain}
+body[data-shore=early] :is(.prompt,.celebrate) .guide[src*="squirrel-"]{--shore-face:url('./assets/shore/dormouse.webp')}
+body[data-shore=early] :is(.prompt,.celebrate) .guide[src*="bunny-"]{--shore-face:url('./assets/shore/duck.webp')}
+body[data-shore=early] :is(.prompt,.celebrate) .guide[src*="cat-"]{--shore-face:url('./assets/shore/seal.webp')}
+body[data-shore=early] :is(.prompt,.celebrate) .guide[src*="fox-"]{--shore-face:url('./assets/shore/puffin.webp')}
+body[data-shore=early] :is(.prompt,.celebrate) .guide[src*="owl-"]{--shore-face:url('./assets/shore/goat.webp')}
+body[data-shore=early] :is(.passage,.feedback .correct){color:#3d504d}
+body[data-shore=early] .options button:not([aria-pressed=true]),body[data-shore=early] .keys button {
+  border-color:#d4b790;background:var(--shore-card);box-shadow:var(--shore-button);color:var(--shore-ink);
+}
+body[data-shore=early] .keys button:last-child {
+  background:#ffe5d8;color:#813832;border-color:#cc957e;
+}
+body[data-shore=early] .number output {border-color:#d8a359;box-shadow:var(--shore-button)}
+body[data-shore=early] .instruction:not(.help){background:#c4e8dd;color:#174e49}
+body[data-shore=early] .qbar button:is([aria-pressed=true],[data-listen]){color:#145b53;background:#caf1e6;border-color:#7eb2aa;box-shadow:0 2px #78aa99}
+
+/* Classroom, workbooks and unit workshop. A fixed training page keeps its
+   own measurements and reward backgrounds still show through the fabric. */
+body[data-shore=school].star-school[data-view]:not([data-view=quiz]){
+  --moon-ink:var(--shore-ink);--moon-frame:var(--shore-shadow);
+  --moon-gold:var(--shore-red);--moon-cream:var(--shore-ink);
+  background:var(--gift-background,none),var(--shore-cloth)!important;
+}
+body[data-shore=school].star-school[data-view]:not([data-view=quiz]) #app .header{border-color:#83ad9e}
+body[data-shore=school].star-school[data-view]:not([data-view=quiz]) #app .header .brand,
+body[data-shore=school].star-school[data-view]:not([data-view=quiz]) #app .footer :is(a,button),
+body[data-shore=school] #app .library-home :is(.shelf-heading button,.shelf-heading h2,h2,.shelf-copy strong,.library-inventory) {
+  color:var(--shore-teal);text-shadow:none;
+}
+body[data-shore=school].star-school[data-view]:not([data-view=quiz]) #app .header .nav button:not(.active) {
+  background:var(--shore-card)!important;
+  color:var(--shore-ink);box-shadow:var(--shore-button);
+}
+body[data-shore=school].star-school[data-view]:not([data-view=quiz]) #app .header .nav button.active {
+  background:var(--shore-sea)!important;
+}
+body[data-shore=school].star-school[data-view]:not([data-view=quiz]) #app .header .other-lessons>div{
+  background:#fff9ec;border-color:var(--shore-rim);box-shadow:0 5px 12px #67452c42;
+}
+body[data-shore=school] #app .shelf-story {
+  background:var(--shore-card);border-color:var(--shore-rim);box-shadow:var(--shore-shadow);
+}
+body[data-shore=school] #app .library-home .shelf-heading button{color:var(--shore-red)}
+body[data-shore=school] #app :is(.workbook-screen,.growth-screen,.collection-screen) button.primary {
+  background:var(--shore-sea);color:#fff9ea;box-shadow:0 3px #12535a;border-color:#0d5d5b;
+}
+html.quiz-active body[data-shore=school].star-school #app {
+  --ink:var(--shore-ink);--violet:#13716a;--dark-violet:var(--shore-teal);
+  background:var(--shore-cloth);
+}
+html.quiz-active body[data-shore=school].star-school #app .lesson-play .quiz-window>.panel {
+  border-color:var(--shore-rim)!important;
+  box-shadow:0 0 0 2px #bc9566,0 4px #a27f58,inset 0 0 0 2px #ffebc7!important;
+}
+body[data-shore=garden] {
+  --ink:var(--shore-ink);--trim:var(--shore-shadow);--cream:var(--shore-ink);
+  --dark:#145d62;--purple:#247e78;--gold:var(--shore-red)
+}
+body[data-shore=garden] :is(.section-title h2,.brand,.nav button,.bench-header,.garden-exit){color:var(--shore-teal)}
+body[data-shore=garden] :is(.nav,.header){border-color:#89af9e}
+body[data-shore=garden] .garden-studio :is(.lesson-intro,.bench-story)::before {
+  background:url('./assets/shore/harbor.webp') 0 51% / 214% auto;
+  box-shadow:0 3px #b89566;
+}
+body[data-shore=garden] .garden-studio :is(.lesson-intro,.bench-story)::after{
+  background:url('./assets/shore/goat.webp') center / contain no-repeat;
+  image-rendering:auto;filter:drop-shadow(0 2px 3px #7c4f3133);
+}
+body[data-shore=garden] #app .home-screen .welcome{
+  background:linear-gradient(95deg,#fff9ea 5%,#fff9eab5 40%,#fff9ea22 80%),
+    url('./assets/shore/harbor.webp') 0 52% / 214% auto no-repeat,#fff9ea;
+}
+body[data-shore=garden] .home-screen .segmented button[aria-pressed=true]{
+  color:#fff9ea;background:var(--shore-sea);
+}
+body[data-shore=garden] .home-screen .welcome-copy :is(h1,p){text-shadow:0 0 4px #fff9e5,0 0 2px #fff9e5}
+body[data-shore=garden] .home-screen .welcome .companion-copy{box-shadow:var(--shore-button)}
+body[data-shore=garden] :is(.try-unit,.workshop){background:#e5f5ef;box-shadow:0 0 0 1px #b3d4c5}
+
+/* Changing room and the shop in the same sunlit cove. */
+body[data-shore=closet] :is(#closet,#together) {
+  color:var(--shore-ink);
+  background:linear-gradient(180deg,#fff9e9a3,#fffaef24 43%,#fffcf0cf 88%),
+    url('./assets/shore/harbor.webp') left 50%/auto 100% no-repeat,#d6eee8;
+}
+body[data-shore=closet] :is(#closet,#together)::before{
+  background:linear-gradient(90deg,#fff9ed3d,#fff9ed59),var(--shore-linen);
+}
+body[data-shore=closet] :is(#closet h1,#together h2,#together small,#together p,#status){
+  color:var(--shore-ink);text-shadow:0 2px #fff9e7,0 0 6px #fff9e7;
+}
+body[data-shore=closet] #closet .people button:not([aria-pressed=true]){color:var(--shore-ink)}
+body[data-shore=closet] #closet .people button{border-radius:9px}
+body[data-shore=closet] #closet .look.picked::before{background:#ffe199}
+body[data-shore=closet] #closet .gem.path,body[data-shore=closet] #closet .gem#learn{
+  background:var(--shore-sea);color:#fffced;border-color:#15585d;box-shadow:0 3px #12535a;
+}
+body[data-shore=closet] :is(#shop,#study) {
+  background:var(--shore-linen),#21686b;border-color:#e6bd82;
+  box-shadow:0 0 0 2px #947453,0 6px 0 2px #8c6b48a6,inset 0 3px #ffffff33;
+  color:#fffaeb;
+}
+body[data-shore=closet] #study h2{color:#ffe3a2;text-shadow:0 2px #164749}
+body[data-shore=closet] #preview-tag{background:#a03f3b;color:#fff7e8}
+body[data-shore=closet] :is(#views,#balance){background:#104649;color:#ffe3a1}
+body[data-shore=closet] #balance span:last-child{border-color:#89b8af}
+body[data-shore=closet] #views button:not([aria-pressed=true]){color:#fff7eb}
+body[data-shore=closet] #views button[aria-pressed=true]{background:var(--shore-gold);box-shadow:inset 0 -3px #df9e5b}
+body[data-shore=closet] #categories button{background:#164e52;color:#fff7e8}
+body[data-shore=closet] #categories button[aria-pressed=true]{
+  background:var(--shore-berry);border-color:#ffdd94;color:white;
+}
+body[data-shore=closet] #goods{
+  background:#ffebc8;box-shadow:inset 0 3px #d3ad7b,inset 0 -3px #d4ae78;scrollbar-color:#b58e5a #f4d7a8;
+}
+body[data-shore=closet] #goods .goods-item{color:var(--shore-ink)}
+body[data-shore=closet] #goods .goods-item[aria-pressed=true] {
+  border-color:#a13d33;box-shadow:0 0 0 2px #aa483d,0 4px #aa483d,inset 0 -4px #ffd478
+}
+body[data-shore=closet] #goods .goods-item[aria-pressed=true]::before{background:#a13d33}
+body[data-shore=closet] #closet #counter #learn{background:#fff6df;color:#22585d;box-shadow:0 3px #123f41}
+body[data-shore=closet] #study #subjects button:not([aria-pressed=true]){background:#0e4447}
+body[data-shore=closet] .px-walk :is(.walk-header,.walk-score,.walk-button){border-color:#f8dda5}
+@media (min-aspect-ratio:14/10){
+  body[data-shore=closet] :is(#closet,#together){background-size:cover,cover}
+}
+
+/* Mail games. Keep stamp colours, animal identities and visual clues intact. */
+body[data-shore=post] {
+  --ink:var(--shore-ink);--violet:var(--shore-teal);
+}
+body[data-shore=post]:not([data-shore=plaza]) {
+  background:var(--shore-linen),linear-gradient(180deg,#fff5dfba,#fff7e9a3 38%,#fff3dcda 70%),
+    url('./assets/shore/harbor.webp') 12% 50% / cover no-repeat,#d2eae5;
+}
+body[data-shore=post] #office{opacity:.075}
+body[data-shore=post] #post #sortTip{background:#12454b}
+body[data-shore=post] #post :is(h1,.brand,footer small){color:var(--shore-ink);text-shadow:0 1px 2px #ffffed,0 0 5px #fff8d4}
+body[data-shore=post] #post :is(.story ol,.sortLabel,#reaction,.ending){
+  color:#fffbeb;background:#165f62;border-color:#fff5c8;
+  box-shadow:0 2px #99745785;text-shadow:none;border-radius:12px;
+}
+body[data-shore=post] #post .story ol li.current{color:#ffdc86}
+body[data-shore=post] #post :is(.speech,#sortQuestion){
+  color:var(--shore-ink);background:var(--shore-card);border-color:var(--shore-rim);
+  box-shadow:var(--shore-shadow);outline:var(--shore-stitched);outline-offset:-7px;border-radius:16px;
+}
+body[data-shore=post] #post .friend .pedestal{box-shadow:var(--shore-button);border-color:#bd9062}
+body[data-shore=post] #post .sortTray{
+  background:var(--shore-linen),#21696b;border-color:#fff3cb;box-shadow:0 0 0 2px #946f46,0 6px #815a3c8c;
+}
+body[data-shore=post] #post #mailGrid button:not([aria-pressed=true]){
+  background:var(--shore-card);color:var(--shore-ink);box-shadow:0 3px #9e7954;
+}
+body[data-shore=post] #post :is(.sortMoves,.lampChoices) button:not(.gold,[aria-pressed=true]){background:#144a51;border-color:#78b7ac}
+body[data-shore=post] dialog button:not([aria-pressed=true]){background:#d5f3eb;color:var(--shore-teal)}
+body[data-shore=post] dialog button[aria-pressed=true]{background:var(--shore-teal)}
+
+/* The storybook reuses the same six shops, in chapter and building views. */
+body[data-shore=festival],body[data-shore=season]{
+  --ink:var(--shore-ink);--milk:#fffaee;--mint:var(--shore-teal);
+}
+body[data-shore=festival] :is(.head,.head span,.room .head span,.end p,.links a,.note,.seal,.kicker),
+body[data-shore=season] #story :is(header,footer a,.exhibit a) {
+  color:var(--shore-teal);text-shadow:none;
+}
+body[data-shore=festival] .hero p{width:60%;text-shadow:0 0 4px #fff8dc}
+@media(max-width:366px){
+  body[data-shore=festival] .hero h1{font-size:clamp(24px,8.2vw,30px)}
+}
+body[data-shore=season] #story .cover img{visibility:hidden;width:36%}
+body[data-shore=season] #story .tile .summary{color:#605044}
+body[data-shore=festival] .hero h1,body[data-shore=season] .cover h1{
+  text-shadow:0 0 3px #fff5de,0 0 8px #fffaed;
+}
+body[data-shore=season] #story .cover p{color:var(--shore-ink);text-shadow:0 0 2px #fff8dc,0 0 5px #fff8dc}
+body[data-shore=festival] #app .house,
+body[data-shore=season] #story :is(.tile,.building) {
+  --wash:#ffe5ce;
+  color:var(--shore-ink);background:linear-gradient(155deg,var(--wash),#fffdf2 84%);
+  border-color:var(--shore-rim);box-shadow:var(--shore-shadow);
+  outline:var(--shore-stitched);outline-offset:-6px;
+}
+body[data-shore=festival] #app .house:nth-child(3n+2),
+body[data-shore=season] #story :is(.tile,.building):nth-child(3n+2){--wash:#fdf0bd}
+body[data-shore=festival] #app .house:nth-child(3n),
+body[data-shore=season] #story :is(.tile,.building):nth-child(3n){--wash:#d3eef4}
+body[data-shore=festival] #app .house.done,
+body[data-shore=season] #story .building.visited{--wash:#bce9db;border-color:#79ae9b}
+body[data-shore=festival] #app .house small,
+body[data-shore=season] #story :is(.tile,.building) small{color:var(--shore-teal)}
+body[data-shore=festival] .house em,
+body[data-shore=season] #story .building .tag{background:none;color:#8a6039}
+body[data-shore=season] .dots i{background:#fffdf0;border-color:#967655}
+body[data-shore=season] .dots .lit{background:#dd5945;border-color:#a14831;box-shadow:none}
+body[data-shore=season] #story .controls{background:linear-gradient(transparent,#f9f7e8ef 15%)}
+body[data-shore=festival] :is(.scene,.status),
+body[data-shore=season] #story .paper{border-color:var(--shore-rim);box-shadow:var(--shore-shadow)}
+body[data-shore=festival] :is(.rule,.status):not(.ok,.hint),
+body[data-shore=season] :is(.tip:not(.help),.samples>div){color:#3c493f;background:#ede8d5}
+body[data-shore=season] #story :is(.tray,.gift,.exhibit article){background:var(--shore-sea);border-color:#125353;box-shadow:0 3px #134e4d}
+body[data-shore=season] #story :is(.gift,.exhibit) :is(small,h3){color:#ffe5a5}
+body[data-shore=season] #story .slot{background:#154c50}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.tile,.speech,.ask)>img{
+  image-rendering:auto;filter:drop-shadow(0 2px 1px #7857392e)
+}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.tile)>img[src$="/post.png"]{content:url('./assets/shore/post.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.tile)>img[src$="/library.png"]{content:url('./assets/shore/library.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.tile)>img[src$="/academy.png"]{content:url('./assets/shore/academy.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.tile)>img[src$="/garden.png"]{content:url('./assets/shore/garden.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.tile)>img[src$="/closet.png"]{content:url('./assets/shore/closet.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.tile)>img[src$="/harbor.png"]{content:url('./assets/shore/harbor-house.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.speech,.ask)>img[src*="/bunny-"]{content:url('./assets/shore/puffin.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.speech,.ask)>img[src*="/owl-"]{content:url('./assets/shore/dormouse.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.speech,.ask)>img[src*="/teacher-"]{content:url('./assets/shore/otter.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.speech,.ask)>img[src*="/squirrel-"]{content:url('./assets/shore/goat.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.speech,.ask)>img[src*="/cat-"]{content:url('./assets/shore/duck.webp')}
+body:is([data-shore=festival],[data-shore=season]) :is(.house-art,.speech,.ask)>img[src*="/fox-"]{content:url('./assets/shore/seal.webp')}
+
+/* Room trim only. Leave the live map and the contents of a task alone. */
+html body[data-shore=plaza] #village-ui[data-pixel-rooms] #village-dialog-wrap .vh-dialog{
+  border-color:#ffeab7!important;outline-color:#927352!important;
+  box-shadow:0 5px #816444,0 10px 22px #28424244!important;border-radius:16px!important;
+}
+html body[data-shore=plaza] #village-ui[data-pixel-rooms] #village-dialog-wrap .vh-dialog-title{
+  background:var(--shore-sea)!important;border-color:var(--shore-rim)!important;
+}
+html body[data-shore=plaza] #village-ui[data-pixel-rooms] #village-dialog-wrap .vh-dialog-title h2{
+  color:#fffdf0!important;text-shadow:0 1px #124744!important;
+}
+html body[data-shore=plaza] #village-ui[data-pixel-rooms] #village-dialog-wrap .vh-dialog-footer{
+  background:#d9f2e8!important;border-color:#9bb9a7!important;
+}
+html body[data-shore=plaza] #village-ui[data-pixel-rooms] #vh-body .room-view {
+  background:var(--shore-linen),#ffefcc;color:var(--shore-ink);
+  border-color:var(--shore-rim);box-shadow:var(--shore-shadow);
+}
+html body[data-shore=plaza] #village-ui[data-pixel-rooms] #vh-body .room-view figcaption{text-shadow:none}
+html body[data-shore=plaza] #village-ui[data-pixel-rooms] :is(.vh-secondary,.vh-shop-tab:not([aria-pressed=true])) {
+  color:var(--shore-teal)!important;border-color:#84b5ac!important;
+  box-shadow:0 2px #78a499!important;
+}
+@media(min-width:720px){
+  body[data-shore] {
+    --shore-banner:linear-gradient(90deg,#fff9ea 49%,#fff9eaae 56%,transparent 72%),
+      url('./assets/shore/harbor.webp') right 43% / auto 134% no-repeat,#fff9ea;
+  }
+}
+}

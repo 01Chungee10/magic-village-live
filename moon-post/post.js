@@ -75,8 +75,15 @@ const completed=Number.isSafeInteger(prior?.completed)&&prior.completed>=0 ? pri
 const recommended=()=>who==='se'&&state.completed<2?'easy':'hard';
 const state={completed,level:'',drafts:{}};
 state.level=Object.hasOwn(levelNames,prior?.level)?prior.level:recommended();
-function newDraft(){
-  return {variant:state.completed%stories.length,step:0,bag:[]};
+function newDraft(level){
+  // Start Tae with the two equal groups and a limited travel budget. Continue
+  // from the actual last letter, even after an older save or a level change.
+  let variant=state.completed%stories.length;
+  if(who==='tae'&&level==='hard'){
+    const previous=state.drafts.hard;
+    variant=previous?(previous.variant+1)%stories.length:2;
+  }
+  return {variant,step:0,bag:[]};
 }
 for(const id of Object.keys(levelNames)){
   const draft=prior?.drafts?.[id];
@@ -138,7 +145,7 @@ function save(){
 }
 function switchLevel(level){
   state.level=level;
-  draft=state.drafts[level]??=newDraft();
+  draft=state.drafts[level]??=newDraft(level);
   story=stories[draft.variant];
   friend=friends[story.who];
   hard=level==='hard';
@@ -322,7 +329,7 @@ scene.addEventListener('click',event=>{
   }
   if(draft.step===4&&'next'in action){
     if(state.level==='easy'&&state.completed===2&&!state.drafts.hard)state.level='hard';
-    if(state.drafts[state.level]?.step===4)state.drafts[state.level]=newDraft();
+    if(state.drafts[state.level]?.step===4)state.drafts[state.level]=newDraft(state.level);
     switchLevel(state.level);
     move(draft.step);
   }
@@ -335,7 +342,7 @@ el('hint').addEventListener('click',()=>{if(draft.step<4){clearAudio();logGift(n
 el('level').addEventListener('click',()=>{
   clearAudio();
   const dialog=el('levels');
-  suggest(dialog,who,Object.keys(levelNames).map(id=>giftItem(id,state.drafts[id]?.variant??state.completed%stories.length,1)));
+  suggest(dialog,who,Object.keys(levelNames).map(id=>giftItem(id,state.drafts[id]?.variant??newDraft(id).variant,1)));
   dialog.returnValue='';
   dialog.showModal();
 });

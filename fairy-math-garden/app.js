@@ -5,7 +5,7 @@ import {speakNarration,stopNarration} from '../platform/narration.js?v=66';
 import {looks} from '../pixel/sprites.js';
 import {readPick,selectionKey} from '../pixel/preferences.js';
 import { QUESTIONS } from './questions.js';
-import {newSessionId,recommendedCourse,planNext,traceGarden} from './garden-irt.js?v=59';
+import {newSessionId,recommendedCourse,planNext,traceGarden,suggestPercentages} from './garden-irt.js?v=69';
 
 const COURSES = {
   length:{name:'길이 놀이터',emoji:'🎀',units:'cm · m',desc:'리본을 잘라 봐요',title:'길이를 재는 마법',intro:'cm는 작은 길이, m는 더 긴 길이를 잴 때 써요.',rule:'100 cm = 1 m',total:100,unit:'cm',factor:100,big:'m',label:'남은 리본'},
@@ -77,11 +77,17 @@ function footer(){return `<footer class="footer"><a class="garden-exit" href="..
 function nextAward(){return AWARDS.find(a=>a.score>score());}
 function home(){const p=profile(),next=nextAward(),suggested=recommendedCourse(state.selected,p);return `<div class="home-screen"><section class="welcome"><div class="welcome-copy"><h1 tabindex="-1">${names[state.selected]}야, <em>같이 발견해 볼까?</em></h1><p>재고, 나누고, 얼마나 남았는지 알아봐요.</p></div>${companion('idle','무엇부터 재 볼까?')}</section><div class="section-head"><div class="section-title"><h2>오늘의 놀이</h2><span>한 번에 5문제</span></div><div class="segmented" aria-label="난이도"><button data-action="level" data-level="1" aria-pressed="${p.level===1}">🌱 새싹</button><button data-action="level" data-level="2" aria-pressed="${p.level===2}">✨ 반짝</button></div></div><div class="course-grid">${Object.entries(COURSES).map(([id,c])=>`<button class="course ${id}" data-action="lesson" data-course="${id}"><span class="course-icon" aria-hidden="true">${courseArt(id)}</span><span class="course-copy"><span class="units">${suggested===id?'추천 · ':''}${c.units}</span><h3>${c.name}</h3><p>${c.desc}</p></span><span class="play-dot" aria-hidden="true">▶</span></button>`).join('')}</div><p class="level-note">${p.level===1?'전체와 절반부터 차근차근 배워요.':'10%, 25%, 75%처럼 여러 비율을 만나요.'}</p>${p.active&&!p.active.finished?`<div class="resume"><span>${COURSES[p.active.course].emoji} 하던 놀이가 있어요</span><button data-action="resume">이어서 풀기</button></div>`:''}<section class="reward-preview"><span class="gift-icon" aria-hidden="true">${next?next.emoji:'👑'}</span><div class="reward-copy"><h3>${next?`‘${next.name}’까지 별 ${next.score-score()}개`:'단위 요정의 정원이 반짝여요!'}</h3><p>문제를 처음 맞히면 별 10개를 받아요.</p><div class="reward-track" role="progressbar" aria-label="다음 단위 정원 선물까지 누적 별" aria-valuenow="${Math.min(score(),next?.score||240)}" aria-valuemin="0" aria-valuemax="${next?.score||240}"><span style="width:${Math.min(100,score()/(next?.score||240)*100)}%"></span></div></div><a class="text-button" href="../pixel/?who=${state.selected}#shop">옷장 열기 ›</a></section></div>`;}
 function bar(percent,{grid=false}={}){const count=grid?100:20;return `<div class="${grid?'grid100':'bar'}" role="img" aria-label="전체 중 ${percent}%가 남아 있는 그림">${Array.from({length:count},(_,i)=>`<span class="${i<count*percent/100?'filled':''}"></span>`).join('')}</div>`;}
+const percentPreview=()=>state.selected==='tae'&&profile().level===2;
 function lesson(){
   const c=COURSES[lessonCourse], p=profile();
   const active=p.active&&!p.active.finished&&p.active.course===lessonCourse&&p.active.level===p.level;
   const resume=active||p.paused[lessonCourse+'-'+p.level];
-  const instructions={
+  const instructions=percentPreview()?{
+    length:'리본 100cm의 75%를 쓰면 몇 cm가 남을까요?',
+    weight:'딸기 1kg의 75%를 먹으면 몇 g이 남을까요?',
+    distance:'1km의 75%를 걸으면 몇 m가 남을까요?',
+    mix:'리본의 75%를 쓰면 몇 %가 남을까요?'
+  }:{
     length:'리본을 절반만큼 남겨 볼까요?',
     weight:'딸기 1kg의 절반은 몇 g일까요?',
     distance:'1km 중 절반이 남으면 몇 m일까요?',
@@ -109,7 +115,7 @@ function lesson(){
 function conceptResult(percent){
   const c=COURSES[lessonCourse],v=c.total*percent/100;
   const detail={0:'하나도 남지 않았어요.',25:'똑같이 나눈 네 칸 중 한 칸이에요.',50:'둘로 나눈 한쪽이 전체의 50%예요.',75:'네 칸 중 세 칸이 남았어요.',100:'동그란 손잡이를 움직여 보세요.'};
-  const target=lessonCourse==='mix'?25:50;
+  const target=lessonCourse==='mix'||percentPreview()?25:50;
   const note=percent===target?'찾았어요! '+detail[percent]:detail[percent];
   return `<strong>${fmt(v)} ${c.unit} = ${fmt(v/c.factor)} ${c.big}</strong><p>${note}</p>`;
 }
@@ -232,7 +238,17 @@ function feedback(q,a,session){
     </div>
   </section>`;
 }
-function result(){const s=profile().active;if(!s)return home();const correct=s.answers.filter(a=>a.correct).length,earned=s.answers.reduce((n,a)=>n+earnedStars(a),0),reflection={length:'집에서 1m쯤 되는 물건을 함께 찾아볼까?',weight:'1kg 과일의 절반은 왜 500g일까?',distance:'1km를 절반 걸으면 몇 m가 남을까?',mix:'크기가 다른 두 리본도 절반은 둘 다 50%일까?'}[s.course];return `<div class="activity result-screen"><section class="card result"><h1 tabindex="-1">${names[state.selected]}의 생각이 자랐어!</h1>${companion('celebrate','어떤 방법으로 남은 양을 찾았어?')}<p class="result-sub">${correct===5?'새로운 발견이 반짝반짝!':'함께 배운 문제도 소중한 발견이야.'}</p><div class="result-stats">${earned?`<div class="stat"><strong>⭐ +${earned}</strong><span>이번에 모은 별</span></div>`:''}<div class="stat"><strong>${correct} / 5</strong><span>처음 맞힌 답</span></div></div><div class="reflection"><small>엄마 아빠에게 들려줘</small>${reflection}</div><a class="primary reward-link" href="../pixel/?who=${state.selected}#shop">옷장 열기 ›</a><div class="result-actions"><button class="secondary" data-action="home">정원으로</button><button class="secondary" data-action="collection">단위 정원의 별 보기</button></div></section></div>`;}
+function result(){
+  const s=profile().active;
+  if(!s)return home();
+  const offer=suggestPercentages(state.selected,s);
+  const action=offer
+    ? '<button class="secondary" data-action="challenge">반짝 도전</button>'
+    : '<button class="secondary" data-action="home">정원으로</button>';
+  const correct=s.answers.filter(a=>a.correct).length,earned=s.answers.reduce((n,a)=>n+earnedStars(a),0);
+  const reflection={length:'집에서 1m쯤 되는 물건을 함께 찾아볼까?',weight:'1kg 과일의 절반은 왜 500g일까?',distance:'1km를 절반 걸으면 몇 m가 남을까?',mix:'크기가 다른 두 리본도 절반은 둘 다 50%일까?'}[s.course];
+  return `<div class="activity result-screen"><section class="card result"><h1 tabindex="-1">${names[state.selected]}의 생각이 자랐어!</h1>${companion('celebrate','어떤 방법으로 남은 양을 찾았어?')}<p class="result-sub">${offer?'이제 반짝에서 여러 비율을 만나 볼까요?':correct===5?'새로운 발견이 반짝반짝!':'함께 배운 문제도 소중한 발견이야.'}</p><div class="result-stats">${earned?`<div class="stat"><strong>⭐ +${earned}</strong><span>이번에 모은 별</span></div>`:''}<div class="stat"><strong>${correct} / 5</strong><span>처음 맞힌 답</span></div></div><div class="reflection"><small>엄마 아빠에게 들려줘</small>${reflection}</div><a class="primary reward-link" href="../pixel/?who=${state.selected}#shop">옷장 열기 ›</a><div class="result-actions">${action}<button class="secondary" data-action="collection">단위 정원의 별 보기</button></div></section></div>`;
+}
 function collection(){const p=profile(),mastered=Object.values(p.records).filter(r=>r.best===10).length,compact=window.innerWidth<=590&&window.innerHeight<760;return `<div class="collection-screen ${compact?'collection-paged':''}"><section class="collection-head"><div><h1 tabindex="-1">${names[state.selected]}의 누적 별 ${score()}개</h1><p>단위 정원에서 차곡차곡 모은 발견</p></div><a class="secondary" href="../learning.html?view=collection&amp;who=${state.selected}">쓸 수 있는 별 보기 ›</a></section>${compact?`<div class="collection-tabs" aria-label="보관함 보기"><button class="secondary" data-action="collection-panel" data-panel="0" aria-pressed="${collectionPanel===0}">🌱 단위 정원 선물</button><button class="secondary" data-action="collection-panel" data-panel="1" aria-pressed="${collectionPanel===1}">📖 찾은 이야기</button></div>`:''}${!compact||collectionPanel===0?`<div class="award-grid">${AWARDS.map(a=>`<article class="award ${score()<a.score?'locked':''}"><span class="award-icon" aria-hidden="true">${a.emoji}</span><div><h3>${a.name}</h3><p>${score()>=a.score?'✨ 정원에 도착!':`별 ${a.score}개에 만나요`}</p></div></article>`).join('')}</div>`:''}${!compact||collectionPanel===1?`<section class="mastery"><h2>내가 찾은 이야기</h2>${Object.entries(COURSES).map(([id,c])=>`<div class="mastery-row"><span>${c.emoji} ${c.name}</span><span>${QUESTIONS.filter(q=>q.course===id&&p.records[q.id]?.best===10).length} / ${QUESTIONS.filter(q=>q.course===id).length}</span></div>`).join('')}<p class="saved-note">총 ${mastered}개의 이야기에서 정답을 찾았어요. 기록은 이 기기에 저장돼요.</p></section>`:''}${companion('idle','별은 우리 배움의 발자국이야. 배움터에서 다른 놀이의 별도 함께 만나!')}</div>`;}
 
 function render(){app.dataset.learner=state.selected;const content=({home,lesson,quiz,collection,result}[view]||home)();app.innerHTML=`${header()}<main id="main" class="view-${view}">${!storageOK?'<div class="status-message" role="status">기록 저장이 어려워요. 보호자 안내에서 내보내 주세요.</div>':''}${content}</main>${footer()}`;fitScreen();loadMotion();}
@@ -333,6 +349,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');
       render();
       document.querySelector('.bench-story h1')?.focus({preventScroll:true});
       break;
+    case'challenge':{
+      const p=profile();
+      if(view!=='result'||!suggestPercentages(state.selected,p.active))break;
+      lessonCourse=p.active.course;
+      p.level=2;
+      save();go('lesson');
+      break;
+    }
     case'home':go('home');break;case'collection':go('collection');break;case'collection-panel':collectionPanel=Number(b.dataset.panel)===1?1:0;render();break;case'level':profile().level=Number(b.dataset.level);save();render();break;case'lesson':lessonCourse=b.dataset.course;go('lesson');break;case'start':start(b.dataset.course);break;case'answer':{
       if(view!=='quiz'||(!retryMode&&profile().active?.answers[profile().active.index]))break;
       const picked=Number(b.dataset.choice);

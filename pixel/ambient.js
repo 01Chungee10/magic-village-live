@@ -42,7 +42,7 @@ export function drawSky(layer,w,h,kind) {
   const lamps=[];
   const portrait=w<h;
   const edges=home?(portrait?[.083,.915]:[.223,.773]):post?[.047,.935]:[.039,.957];
-  if(!quiet)for(const [i,x] of edges.entries()){
+  if(!quiet&&!home)for(const [i,x] of edges.entries()){
     let endY=h*(portrait ? .205 : i%2 ? .285 : .20);
     if(home&&portrait)endY=h*(i ? .13 : .17);
     if(!home&&h<170)endY=h*.36;
@@ -50,7 +50,7 @@ export function drawSky(layer,w,h,kind) {
     lamps.push(pendulumAttach(createPendulum(),round(x*w),0,round(x*w)+2,len,0,0));
   }
   const path=createFlightPath(),sample=createPathSample(),flap=createFlap();
-  const line=home ? .34 : .32;
+  const line=home ? .13 : .32;
   pathMove(path,-15,h*line);
   pathCurve(path,w*.21,h*(line-.14),w*.45,h*line);
   pathCurve(path,w*.67,h*(line+.11),w*.84,h*(line-.065));
@@ -72,6 +72,7 @@ export function drawSky(layer,w,h,kind) {
       const level=.5+.49*sin(a.rate*t+a.ph);
       const x=round(a.x+drift*swing(t,.5,a.ph)*a.depth*4);
       const y=round(a.y+drift*sin(a.rate*t*.4+a.ph)*a.depth*2);
+      if(home&&(y<h*.48||y>h*.82||x>w*.55))continue;
       if(quiet&&x>w*.12&&x<w*.88)continue;
       if(a.depth===2&&level>.7){
         p.rect(x-1,y,3,1,a.color,level*.72).rect(x,y-2,1,5,a.color,level*.7);
@@ -89,7 +90,7 @@ export function drawSky(layer,w,h,kind) {
       lamp(p,tip.x,tip.y,mint);
       light(tip.x,tip.y,28+flash*13,.65+.1*sin(2.4*t+i),aura);
     }
-    if((home||post)&&!still){
+    if(post&&!still){
       const f=((t+10)%23)/16;
       if(f<=1){
         flightAt(sample,path,path.len*f);flapAt(flap,t*2.15);

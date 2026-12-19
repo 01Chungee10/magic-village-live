@@ -1,3 +1,4 @@
+import {shoreArt} from '../village/shore-art.js';
 import {createFlightPath,pathMove,pathCurve,pathEnd,createPathSample,flightAt,createFlap,flapAt} from '../vendor/pixelcore/village.js';
 
 // All scenery is painted on an integer pixel grid. Cache static tiles and sprites
@@ -5,9 +6,9 @@ import {createFlightPath,pathMove,pathCurve,pathEnd,createPathSample,flightAt,cr
 const {sin,cos,round,floor,ceil,hypot,min,max,abs,PI}=Math;
 const clamp=(n,lo,hi)=>max(lo,min(n,hi));
 const colors={
-  mint:['#193547','#204959','#206069','#22786d','#36926a','#55ae70','#9bd66c','#dced8e'],
-  pine:['#172945','#223958','#285667','#23756d','#289979','#64bb82','#8cd686','#e5f2ab'],
-  cherry:['#392546','#55355d','#944874','#c55984','#e77591','#f89b9e','#ffc5ac','#ffe5ca'],
+  mint:['#315951','#30715f','#428d68','#56a36d','#66b581','#83c484','#9bd66c','#dced8e'],
+  pine:['#295954','#387368','#3a8a76','#4ca58a','#66b992','#83ca97','#8cd686','#e5f2ab'],
+  cherry:['#773e44','#a45450','#d16c62','#e98b7a','#f9a391','#f89b9e','#ffc5ac','#ffe5ca'],
   lilac:['#2e2853','#463364','#5e437e','#885996','#a475ad','#c498c8','#eabee0','#ffdeed']
 };
 const petals=[
@@ -223,40 +224,12 @@ function butterflyFlight(f,i,map,atFountain){
   return wing;
 }
 
+// Match the pearl fountain by the school. Keep the original collision origin.
 function fountain(){
   const image=sheet(80,78);
-  const {oval,box,line,spark}=pen(image);
-  const stone=['#302946','#494468','#6d6986','#a697a0','#dec5aa','#ffe7be'];
-  function basin(y,r,h){
-    for(let i=h;i>=0;i--)oval(40,y+i,r,round(r*.35),stone[i===h?0:i===1?4:i===0?5:2]);
-    for(let x=-r+4;x<r;x+=7){
-      const top=y+round(Math.sqrt(r*r-x*x)*.35);
-      box(40+x,top+1,1,h-1,stone[1]);box(41+x,top+1,1,h-1,stone[3]);
-    }
-    oval(40,y,r-3,round(r*.35)-2,stone[1]);
-    oval(40,y+1,r-4,round(r*.35)-3,'#3b84af');
-    oval(40,y+2,r-6,round(r*.35)-4,'#54c5c8');
-    for(let i=0;i<9;i++)box(40+sin(i*8.3)*r*.61,y+2+cos(i*3)*r*.11,2+i%3,1,'#bbf7dc');
-  }
-  basin(55,31,7);
-  oval(40,56,11,4,stone[1]);oval(40,54,10,3,stone[3]);
-  box(33,36,15,18,stone[1]);box(35,37,10,17,stone[3]);box(35,38,3,16,stone[5]);
-  for(const dir of [-1,1]){
-    for(let i=0;i<19;i++){
-      const x=40+dir*(9+8*Math.sqrt(i/18)), y=38+i;
-      box(x,y,4,1,'#4384bb');box(x,y,2,1,'#70d9e5');if(i%5)box(x,y,1,1,'#c4fffb');
-    }
-    oval(42+dir*18,57,5,1,'#c9fff9');
-  }
-  basin(33,16,5);
-  oval(40,33,5,2,stone[1]);box(37,23,7,10,stone[2]);box(38,23,3,10,stone[4]);
-  for(let i=-8;i<=8;i++){
-    const n=round(6*(1-abs(i)/9));
-    box(40-n,17+i,2*n+1,1,stone[0]);
-    box(41-n,17+i,max(1,2*n-1),1,i<0?'#ffcf75':'#e48e49');
-    box(40-n+1,17+i,n,1,i<0?'#fff9ac':'#ffdc63');
-  }
-  line(37,14,40,10,'#fffbc2');spark(37,14,2);return image;
+  const {c}=pen(image);
+  c.drawImage(shoreArt('well',0),3,9,74,61);
+  return image;
 }
 
 // The same world geometry drives both picking and collision. All coordinates
@@ -283,16 +256,16 @@ function garden(w,h,top,bottom,art){
     if(rx)solids.push({x,y,rx,ry});
     return sprite;
   }
-  box(0,0,w,h,'#5eab78');
+  box(0,0,w,h,'#9dd994');
   // Angular clumps of grass and tiny wildflowers under the paths.
   for(let i=0;i<w*h/58;i++){
     const x=random()*w,y=random()*h;
-    const g=['#579e72','#69b77a','#72bc79','#56a775','#4e9d71'][i%5];
+    const g=['#95d095','#a3dca1','#a6d894','#97d594','#8ecb95'][i%5];
     box(x,y,9,4,g);box(x+4,y-1,9,3,g);box(x-1,y+3,5,2,g);
   }
   for(let i=0;i<w*h/24;i++){
     const x=random()*w,y=random()*h;
-    box(x,y,3,1,i%3?'#8ac970':'#549d6f');box(x+2,y-1,1,1,'#46886a');
+    box(x,y,3,1,i%3?'#b7e295':'#80bf88');box(x+2,y-1,1,1,'#73ad78');
     if(i%8===1){
       box(x,y,1,2,'#39765e');box(x+1,y-2,2,2,['#fff7a5','#fda29c','#b49de3'][i%3]);
       box(x+1,y-2,1,1,'#fffac7');
@@ -310,16 +283,16 @@ function garden(w,h,top,bottom,art){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const distance=road(x,y)+1.5*sin(x*.6+y*.08)+sin(y*.42+x*.04);
     if(distance<3){
-      const color=distance<0?'#bc845f':distance<1?'#e3af73':distance<2?'#a09d5e':'#487d59';
+      const color=distance<0?'#d39b6a':distance<1?'#e3af73':distance<2?'#a09d5e':'#487d59';
       box(x,y,1,1,color);
     }
   }
   for(let y=-3;y<h;y+=5){
     for(let x=-3+floor(random()*5);x<w;x+=9){
       if(road(x+4,y+2)>-.3)continue;
-      const tile=['#efbc80','#e9aa74','#f4cb91','#ebb57a','#f1c089'][floor(random()*5)];
+      const tile=['#f7d5a1','#f3c68c','#f7d498','#f4c887','#ffddab'][floor(random()*5)];
       box(x+1,y,6,5,tile);box(x,y+1,8,3,tile);
-      box(x+1,y,4,1,'#ffdaa0');box(x+1,y+4,4,1,'#da996a');
+      box(x+1,y,4,1,'#fff3c6');box(x+1,y+4,4,1,'#e2ad74');
       if(random()<.35)box(x+5,y+2,2,1,'#dda26f');
     }
   }
@@ -328,9 +301,9 @@ function garden(w,h,top,bottom,art){
     box(x,y-size-4,1,2*size+8,'#2c5862');
     box(x,y-size-4,1,2,'#aac976');
     box(x,y-size-2,1,4,'#547f6d');
-    box(x,y-size+2,1,2*size-1,'#2586a2');
-    box(x,y-size+3,1,2*size-5,'#32a6b1');
-    box(x,y+size-1,1,2,'#8ee1c5');
+    box(x,y-size+2,1,2*size-1,'#318e9f');
+    box(x,y-size+3,1,2*size-5,'#58bfbd');
+    box(x,y+size-1,1,2,'#a7efd2');
     box(x,y+size+1,1,1,'#346775');
     box(x,y+size+2,1,2,'#bbd975');
     if(x%6===1){
@@ -348,8 +321,13 @@ function garden(w,h,top,bottom,art){
       if(i%3===0){box(x,y-5,2,3,'#ffccd1');box(x-1,y-4,4,2,'#ef869f');}
     }
   }
+  // A skiff and a buoy moored upstream, outside the walking lane.
+  for(const [which,side] of [['dinghy',1],['buoy',-1]]){
+    const x=round(mid+side*reach*.60),y=bank(x),sprite=shoreArt(which,0);
+    c.drawImage(sprite,x-floor(sprite.width/2),y-floor(sprite.height*.66));
+  }
   // Bridge planks
-  const timber=['#4a3241','#78413e','#a25445','#ca7351','#ecaa66','#ffd885'];
+  const timber=['#4a3241','#8b533e','#b56d4c','#da8d58','#ecaa66','#ffd885'];
   const brTop=river-size-6,brEnd=river+size+6;
   box(mid-22,brTop+4,46,brEnd-brTop+6,'#25435b90');
   box(mid-21,brTop,43,brEnd-brTop+1,timber[0]);
@@ -427,8 +405,8 @@ function garden(w,h,top,bottom,art){
   add(art.fountain,mid,center,63,32,13);
   objects.sort((a,b)=>a.y-b.y);
   const vignette=c.createLinearGradient(0,0,0,h);
-  vignette.addColorStop(0,'#1b153ec2');vignette.addColorStop(.23,'#34295226');
-  vignette.addColorStop(.7,'#53337300');vignette.addColorStop(1,'#23113ad1');
+  vignette.addColorStop(0,'#336a5940');vignette.addColorStop(.23,'#f8d48b0d');
+  vignette.addColorStop(.7,'#ffedbc00');vignette.addColorStop(1,'#28615250');
   const unit=3;
   function blocked(x,y){
     if(x<max(10,mid-reach-35)||x>min(w-10,mid+reach+35)||y<top||y>bottom)return true;

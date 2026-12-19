@@ -134,3 +134,89 @@ test('An assisted answer pauses the school preview without changing ability or r
  assert.equal(IRT.responseTrend(games,'math',1).consecutive,1);
  assert.equal(IRT.challengeStage(games,'math',1),1);
 });
+
+test('Tae starts one band higher in each early subject, with no change to Se or to the evidence',()=>{
+ for(const s of subjects)timed(()=>{
+  db.clear();
+  const state=fresh('tae');
+  const se=journeyPlan('se',s,0);
+  const before=journeyPlan('tae',s,state.grade);
+  assert.equal(state.grade,2);
+  assert.deepEqual([before.target,before.n,before.theta],[.72,0,0]);
+  assert.deepEqual([se.target,se.n,se.theta],[.78,0,0]);
+  const initial=pickJourney('tae',s,1,{...state,grade:1});
+  const previous=earlyItem(initial.key,nodes[initial.key],initial.queue[0]);
+  let r=null;
+  const observed=new Set();
+  for(let i=0;i<6;i++){
+   r=pickJourney('tae',s,2,state,i%3?r:null);
+   const item=earlyItem(r.key,nodes[r.key],r.queue[0]);
+   assert.equal(nodes[r.key].g,2);
+   if(!i)assert(item.b>previous.b,s.id);
+   observed.add(item.itemId);
+   recordTrace({who:'tae',source:'early',subject:earlySubject(s.id),session:'practice-qa',
+     ...item,event:'answer',correct:true});
+   r.feedback={solo:true,ok:true};
+  }
+  assert.equal(observed.size,6);
+  assert.equal(journeyPlan('tae',s,2).n,6);
+  assert.deepEqual(journeyPlan('se',s,0),se);
+ });
+});
+
+test('A missed grade-two probe still gets an easier example, then a new next-day item',()=>{
+ timed(nextDay=>{
+  db.clear();
+  const state=fresh('tae'),r=pickJourney('tae',math,2,state);
+  const first=earlyItem(r.key,nodes[r.key],r.queue[0]);
+  recordTrace({who:'tae',source:'early',subject:'math',session:'check',
+   ...first,event:'answer',correct:false});
+  r.feedback={solo:false,ok:false};
+  assert.equal(journeyPlan('tae',math,2).target,.85);
+  const help=pickJourney('tae',math,2,state,r);
+  assert.equal(help.key,r.key);
+  assert.equal(help.reason,'support');
+  assert(earlyItem(help.key,nodes[help.key],help.queue[0]).b<first.b);
+  nextDay();
+  const revisit=pickJourney('tae',math,2,state);
+  assert.equal(revisit.key,r.key);
+  assert.equal(revisit.reason,'revisit');
+  assert.notEqual(revisit.queue[0],first.slot);
+ });
+});
+
+test('New school placement is learner-specific and preserves lower selections, old reviews and active rounds',()=>{
+ timed(()=>{
+  db.clear();Progress.selectLearner('tae');
+  const stages=who=>['math','korean','english','hanja'].map(id=>Progress.stageSelection(id,who));
+  assert.deepEqual(stages('tae'),[4,4,3,1]);
+  assert.deepEqual(stages('se'),[1,1,1,1]);
+  const offered=who=>recommendVillageRoutes(catalog,{who,subject:'math'});
+  const route=offered('tae'),se=offered('se');
+  assert.deepEqual([route.grade,route.target,route.ability.evidence],['G2',.72,0]);
+  assert.deepEqual([se.grade,se.target,se.ability.evidence],['K',.78,0]);
+  assert.equal(Progress.summary(catalog,'tae').stars,0);
+  const game=read('growth-math-4/game.json');
+  const round=Progress.beginRound(game);
+  const q=game.questions.find(q=>q.id===round.ids[0]);
+  assert(IRT.itemAt(game.id,q.id).b>IRT.itemAt('growth-math-3','growth-math-3-01').b);
+  Progress.answerQuestion(game,q.answer);
+  const next=Progress.nextQuestion(game.id,game);
+  assert.equal(next.ids[0],q.id);
+  assert(IRT.itemAt(game.id,next.ids[1]).b>IRT.itemAt(game.id,q.id).b);
+  assert.deepEqual(Progress.beginRound(game).ids,next.ids);
+  assert.equal(Progress.ability('math','tae').n,1);
+  assert.deepEqual(offered('se'),se);
+  const lower=read('growth-math-3/game.json');
+  const prior=Progress.beginRound(lower);
+  const attempt=lower.questions.find(q=>q.id===prior.ids[0]);
+  Progress.answerQuestion(lower,(attempt.answer+1)%attempt.choices.length);
+  const lesson=plan(catalog,{who:'tae',preferredSubject:'math'});
+  assert.equal(lesson.missions.find(m=>m.kind==='review').gameId,lower.id);
+  assert.equal(offered('tae').target,.85);
+  Progress.saveStageSelection('math',2,'tae');
+  assert.equal(offered('tae').stage,2);
+  assert.deepEqual(Progress.beginRound(game).ids,next.ids);
+  assert.equal(Progress.ability('math','se').n,0);
+ });
+});

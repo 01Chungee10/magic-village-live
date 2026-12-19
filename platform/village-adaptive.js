@@ -2,6 +2,7 @@
  * sources of item difficulty. Never silently change the child's grade.
  * Provisional editorial parameters are recommendations, not a diagnosis.
  */
+import {practiceTarget} from './challenge-policy.js';
 import * as IRT from './irt.js';
 import * as Progress from './progress.js';
 
@@ -24,7 +25,7 @@ const allowed = (entry, subject, grade, ceiling) => {
 export function recommendVillageRoutes(catalog, {
   who = Progress.learner(),
   subject = 'math',
-  grade = who === 'se' ? 'K' : 'G1',
+  grade = Progress.LEARNERS[who]?.defaultGrade,
   limit = 4
 } = {}) {
   if (!['tae','se'].includes(who) || !SUBJECTS.has(subject) ||
@@ -33,7 +34,8 @@ export function recommendVillageRoutes(catalog, {
   const stage = Progress.stageSelection(subject,who);
   const games=Progress.exportRecords().platform.profiles[who].games;
   const ability=IRT.responseTrend(games,subject,stage);
-  const {target,ceiling}=ability;
+  const {ceiling}=ability;
+  const target=practiceTarget(who,ability.target,ability.support);
   const choices = catalog.filter(e => allowed(e,subject,grade,ceiling)).map(game=>{
     const records = Progress.gameProgress(game.id,who).records;
     const available = (game.questionIds||[]).map(id=>IRT.itemAt(game.id,id))
@@ -56,7 +58,12 @@ export function recommendVillageRoutes(catalog, {
     const focus = ranked.slice(0,Math.min(ranked.length,5));
     const predictedSuccess = focus.reduce((a,v)=>a+v.p,0)/focus.length;
     const novelty = clamp(newItems.length/Math.max(3,Math.min(5,available.length)),0,1);
-    const score = focus.reduce((a,v)=>a+v.score,0)/focus.length
+    // When two routes fit about equally, keep the primary learner's
+    // selected grade ahead of archived lower-grade exercises. No bias
+    // during support, or for the preschool learner.
+    const lower=who==='tae'&&!ability.support&&game.gradeBand&&
+      GRADE_ORDER[game.gradeBand]<GRADE_ORDER[grade];
+    const score = (lower ? .07 : 0) + focus.reduce((a,v)=>a+v.score,0)/focus.length
       - novelty*.22 + Math.min(10,Progress.gameProgress(game.id,who).finishedRounds)*.07;
     return {
       gameId:game.id,title:game.title,emoji:game.emoji||'🧩',

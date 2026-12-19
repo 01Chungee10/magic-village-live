@@ -51,7 +51,7 @@ let initialGame='';
 const basketView=BasketsUI.createViewState();
 const isBaskets=()=>currentGame?.id===Baskets.GAME_ID;
 const BOOK_GRADES=[['K','기초 놀이'],['G1','초등 1학년'],['G2','초등 2학년'],['G3','초등 3학년'],['G4','초등 4학년'],['G5','초등 5학년'],['G6','초등 6학년'],['M','중등 공통'],['M1','중등 1학년'],['M2','중등 2학년'],['M3','중등 3학년']];
-const bookGrades={tae:'G1',se:'K'};
+const bookGrades=Object.fromEntries(Object.entries(Progress.LEARNERS).map(([who,p])=>[who,p.defaultGrade]));
 const hanjaBands=['H8','H7II','H7','H6II','H6','H5II','H5','H4II','H4','H3II','H3'];
 const hanjaGrades={tae:'H8',se:'H8'};let hanjaShown=new Set();
 let growthSubject='math',collectionTab='rewards',collectionPage=0,rewardCategory='all',rewardFilter='all',retrying=false,retryAnswer=null,companionMessage='',notice='';

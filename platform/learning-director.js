@@ -47,7 +47,14 @@ function subjectState(catalog,who,subject,now,profile){
       entry.stage>stage&&entry.stage<=ceiling)games.push(entry);
   }
  }
- const due=games.map(entry=>({entry,...dueStats(entry,who,now,memory.factor)})).filter(x=>x.count>0)
+ // Keep outstanding reviews from the previous starting stage available.
+ // These entries are eligible for review only, never fresh challenges.
+ const reviewGames=[...games];
+ if(who==='tae')for(const entry of catalog){
+  if(!profile.games[entry.id]||reviewGames.includes(entry)||entry.subject!==subject||!isPlayable(entry))continue;
+  if(entry.growth&&entry.stage<stage||entry.adventure&&entry.maxStage<stage)reviewGames.push(entry);
+ }
+ const due=reviewGames.map(entry=>({entry,...dueStats(entry,who,now,memory.factor)})).filter(x=>x.count>0)
    .sort((a,b)=>b.priority-a.priority||b.count-a.count||Progress.gameProgress(a.entry.id,who).lastPlayed-Progress.gameProgress(b.entry.id,who).lastPlayed||a.entry.id.localeCompare(b.entry.id));
  return {subject,stage,focus,games,due,memory};
 }

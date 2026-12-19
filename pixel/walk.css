@@ -1,5 +1,5 @@
 dialog.px-walk {
-  --w-ink:#242040;
+  --w-ink:#5e3825;
   --w-honey:#ffd477;
   --w-milk:#fffae4;
   position:fixed;
@@ -54,10 +54,10 @@ dialog.px-walk [hidden]{display:none!important}
   letter-spacing:0;
   min-width:0;
   border:2px solid #edd6a5;
-  background:#272142f7;
+  background:#195d58f7;
   color:var(--w-milk);
-  box-shadow:0 0 0 2px #27203e,0 4px 0 2px #1e1a35a6,inset 0 -4px #1b1931;
-  border-radius:8px;
+  box-shadow:0 0 0 2px #704832,0 4px 0 2px #53432f69,inset 0 -4px #114c4d;
+  border-radius:16px;
   display:inline-flex;gap:8px;align-items:center;justify-content:center;
   white-space:nowrap;
   min-height:44px;
@@ -70,7 +70,7 @@ dialog.px-walk [hidden]{display:none!important}
 }
 .px-walk .walk-heading {
   font:inherit;letter-spacing:.01em;
-  margin:0;text-shadow:0 2px #2a203e,0 0 4px #1c163a,0 0 8px #18132b;
+  margin:0;text-shadow:0 2px #1f5147,0 0 4px #112b25,0 0 8px #1c4934;
   color:var(--w-milk);white-space:nowrap;
 }
 .px-walk .walk-score{justify-self:end;color:#ffe8a8;min-width:92px}
@@ -84,7 +84,7 @@ dialog.px-walk [hidden]{display:none!important}
 .px-walk .walk-footer .walk-frame{margin:0;font-size:clamp(16px,1.72vw,20px)}
 .px-walk .walk-footer .walk-reset {
   background:var(--w-honey);
-  box-shadow:0 0 0 2px #27203e,0 4px 0 2px #1e1a35a6,inset 0 -4px #e7a15e;
+  box-shadow:0 0 0 2px #704832,0 4px 0 2px #53432f69,inset 0 -4px #e7a15e;
   border-color:var(--w-milk);color:var(--w-ink);pointer-events:auto;
 }
 .px-walk button.walk-frame {cursor:pointer;touch-action:manipulation}

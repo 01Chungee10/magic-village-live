@@ -16,6 +16,13 @@ export function challengePolicy(model,rows,lastDifficulty=-Infinity){
  return {streak,accuracy,support,strong,sustained,lift,target};
 }
 
+// This changes only the question selector. It never adds observations
+// to the model and cannot open a new stage or create a reward.
+export function practiceTarget(who,target,support){
+ if(who!=='tae'||support)return target;
+ return Math.max(.58,Math.round(1000*(target-.06))/1000);
+}
+
 // Move one band at a time. No number of wins on the starting band can
 // substitute for independent evidence on the intervening band. A modest
 // uncertainty discount prevents an early streak from opening a large gap.

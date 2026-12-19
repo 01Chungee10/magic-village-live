@@ -244,7 +244,7 @@ export function beginRound(game,options={}){return updateGame(game.id,(g,p)=>{
    ids.push(...filler);
   }
  }else{
-  const adaptive=IRT.bankSize()?IRT.selectQuestions({game,candidates:questions,profile:p,size,stage}):[];
+  const adaptive=IRT.bankSize()?IRT.selectQuestions({game,candidates:questions,profile:p,size,stage,who:learner()}):[];
   ids=adaptive.length===size?adaptive:questions.map(q=>({id:q.id,rank:(g.records[q.id]?.best||0)*100+(g.records[q.id]?.seen||0)+Math.random()})).sort((a,b)=>a.rank-b.rank).slice(0,size).map(q=>q.id);
  }
  if(ids.length<size||new Set(ids).size!==size)throw new Error('놀이에 필요한 문제가 부족해요.');
@@ -360,7 +360,7 @@ export function nextQuestion(id,game=null){return updateGame(id,(g,p)=>{
     Math.max(stage,...s.ids.map(qid=>game.questions.find(q=>q.id===qid)?.level||stage)):stage;
    const level=Math.max(priorLevel,IRT.challengeStage(p.games,game.subject,stage));
    const available=game.adventure===true?game.questions.filter(q=>q.level<=level):game.questions;
-   const reranked=IRT.selectQuestions({game,candidates:available,profile:p,stage,
+   const reranked=IRT.selectQuestions({game,candidates:available,profile:p,stage,who:learner(),
     size:tail,exclude:prefix,positionOffset:s.index+1,roundSize:s.ids.length});
    if(reranked.length===tail)s.ids.splice(s.index+1,tail,...reranked);
   }
