@@ -56,7 +56,8 @@ function subjectState(catalog,who,subject,now,profile){
  }
  const due=reviewGames.map(entry=>({entry,...dueStats(entry,who,now,memory.factor)})).filter(x=>x.count>0)
    .sort((a,b)=>b.priority-a.priority||b.count-a.count||Progress.gameProgress(a.entry.id,who).lastPlayed-Progress.gameProgress(b.entry.id,who).lastPlayed||a.entry.id.localeCompare(b.entry.id));
- return {subject,stage,focus,games,due,memory};
+ return {subject,stage,focus,games,due,memory,ceiling,
+   preferCurrent:who==='tae'&&stage>=3&&!trend.support};
 }
 const mission=(order,kind,entry,strategy,reason,skill='')=>({
  order,kind,gameId:entry.id,subject:entry.subject,title:entry.title,emoji:entry.emoji||'✨',
@@ -92,9 +93,10 @@ export function plan(catalog,{who=Progress.learner(),now=Date.now(),preferredSub
    const record=Progress.gameProgress(entry.id,who),variety=new Set(entry.modes||[]).size;
    const unseen=(entry.questionIds||[]).filter(id=>!record.records[id]?.seen).length;
    return {entry,match:skillMatch(entry,state.focus?.skill),
+    current:state.preferCurrent&&IRT.freshAtStage(entry,record.records,state.stage,state.ceiling)>=3?1:0,
     higher:entry.growth&&unseen?Math.max(0,entry.stage-state.stage):0,
     variety,unseen,rounds:record.finishedRounds,last:record.lastPlayed};
-  }).sort((a,b)=>b.higher-a.higher||b.match-a.match||a.rounds-b.rounds||
+  }).sort((a,b)=>b.higher-a.higher||b.current-a.current||b.match-a.match||a.rounds-b.rounds||
    b.variety-a.variety||b.unseen-a.unseen||a.last-b.last||a.entry.id.localeCompare(b.entry.id));
   if(ranked.length){challenge=ranked[0].entry;challengeState=state;break;}
  }
@@ -116,10 +118,11 @@ export function plan(catalog,{who=Progress.learner(),now=Date.now(),preferredSub
   if((entry.minStage??1)>stage||(entry.maxStage??4)<stage)return null;
   const focus=entry.subject===targetState.subject?targetState.focus:null;
   const sourceModes=new Set(challenge?.modes||[]),modeDifference=(entry.modes||[]).filter(mode=>!sourceModes.has(mode)).length;
-  return {entry,match:skillMatch(entry,focus?.skill),same:Number(entry.subject===targetState.subject),
+  const current=state?.preferCurrent&&IRT.freshAtStage(entry,Progress.gameProgress(entry.id,who).records,stage,state.ceiling)>=3?1:0;
+  return {entry,match:skillMatch(entry,focus?.skill),same:Number(entry.subject===targetState.subject),current,
     modeDifference,rounds:Progress.gameProgress(entry.id,who).finishedRounds,
     last:Progress.gameProgress(entry.id,who).lastPlayed,focus};
- }).filter(Boolean).sort((a,b)=>b.match-a.match||b.modeDifference-a.modeDifference||b.same-a.same||
+ }).filter(Boolean).sort((a,b)=>b.match-a.match||b.current-a.current||b.modeDifference-a.modeDifference||b.same-a.same||
    a.rounds-b.rounds||a.last-b.last||a.entry.id.localeCompare(b.entry.id));
  if(transferPool.length){
   const pick=transferPool[0],reason=pick.match>0&&pick.focus?.skill?

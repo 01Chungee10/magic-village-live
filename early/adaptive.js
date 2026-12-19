@@ -58,6 +58,16 @@ export function journeyPlan(who,subject,grade){
  return planFromIndex(who,ability(who,'early',id),historyIndex(who,'early',id),grade);
 }
 
+// One application per introductory grade-two topic, with no prerequisite
+// lessons or delayed recall slots. For a mixed set ease into place value
+// with a hundreds crossing and use a three-step route for directional Hanja.
+const lessonOpenings={
+ 'ma-count-2':5,'ma-shape-2':5,'kr-sound-2':2,'lf-nature-2':5,
+ 'lf-town-2':2,'en-sound-2':5,'hj-world-2':2,'hj-way-2':5
+};
+const mixedOpenings={...lessonOpenings,'ma-count-2':2,'hj-world-2':null};
+const transfer=slot=>slot===2||slot===5;
+
 export function tailored(who,key,history){
  const n=nodes[key],r=begin(key,history),subject=earlySubject(key);
  const m=ability(who,'early',subject),seen=historyIndex(who,'early',subject);
@@ -70,12 +80,19 @@ export function tailored(who,key,history){
   // An overdue check starts without a scaffold so the child can retrieve.
   r.queue=gap?.ready?[check,1]:[support,1,check];
   r.reason=gap?.ready?'revisit':'support';
- }else if(m.n>=2){
+ }else if(m.n>=2||who==='tae'&&n.g===2){
   const p=probability(m.theta,earlyItem(key,n,1));
   const plan=planFromIndex(who,m,seen,n.g);
-  if(plan.support||p<.56)r.queue=[0,1,2];
-  else if(p>.88||plan.strong&&p>=.72||who==='tae'&&n.g>0&&plan.streak>=2&&p>=.74)r.queue=[2,1];
-  if(seen[key+':2']?.study)r.queue=r.queue.map(i=>i===2?alternate(key,[5,2],seen):i);
+  const probe=lessonOpenings[key];
+  if(who==='tae'&&!plan.support&&m.n<2&&probe&&!seen[key+':'+probe]){
+   // Still require the core item for mastery. A miss or hint automatically
+   // inserts a worked example before that check via submit().
+   r.queue=[probe,1];
+  }else if(m.n>=2){
+   if(plan.support||p<.56)r.queue=[0,1,2];
+   else if(p>.88||plan.strong&&p>=.72||who==='tae'&&n.g>0&&plan.streak>=2&&p>=.64)r.queue=[2,1];
+   if(seen[key+':2']?.study)r.queue=r.queue.map(i=>i===2?alternate(key,[5,2],seen):i);
+  }
  }
  return prepare(r,n.items[r.queue[0]]);
 }
@@ -162,6 +179,10 @@ export function pickJourney(who,subject,grade,state,prior=null){
  if(!fresh.length)return null;
  const target=(last&&!last.solo||plan.support) ? .85 : Math.max(.60,plan.target-(past.length ? .06 : 0));
  if(!last&&!m.n&&!plan.support){
+  if(who==='tae'&&grade===2){
+   const openings=fresh.filter(q=>!seen[q.itemId]&&mixedOpenings[q.key]===q.slot);
+   if(openings.length)return build(rank(m,openings,seen,target),'fit');
+  }
   const entry=fresh.filter(q=>nodes[q.key].g===grade&&q.slot===(grade===0?0:1)&&!edges[nodes[q.key].p.id]?.length);
   if(entry.length)return build(rank(m,entry,seen,target),'fit');
  }
@@ -183,9 +204,16 @@ export function pickJourney(who,subject,grade,state,prior=null){
    (nodes[q.key].g<=grade||probability(m.theta,q)>=.58));
  // Reserve easy demonstrations for recovery when a fresh core question
  // already looks attainable. A missed probe is still handled above.
- const core=onTrack&&grade>0&&plan.streak?within.filter(q=>nodes[q.key].g===grade&&
-   !isSupport(q.slot)&&!seen[q.itemId]&&probability(m.theta,q)>=.54):[];
- const pool=probes.length?probes:core.length?core:within.length?within:fresh;
+ const ready=onTrack&&grade>0&&plan.streak>0;
+ const core=ready?within.filter(q=>nodes[q.key].g===grade&&
+   !isSupport(q.slot)&&!seen[q.itemId]&&probability(m.theta,q)>=.48):[];
+ // A successful run can reach a new application in the current grade
+ // without advancing the grade itself. A due review, bridge or earned
+ // next-grade preview still wins. Keep support out of confident repeats.
+ const applications=plan.streak>=(grade===1?1:2)?
+   core.filter(q=>transfer(q.slot)&&probability(m.theta,q)>=.55):[];
+ const repeat=ready&&plan.strong?within.filter(q=>nodes[q.key].g===grade&&!isSupport(q.slot)):[];
+ const pool=[probes,applications,core,repeat,within,fresh].find(list=>list.length);
  const picked=rank(m,pool,seen,target);
  return build(picked,last&&!last.solo?'support':'fit');
 }

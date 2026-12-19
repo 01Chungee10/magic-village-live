@@ -50,7 +50,11 @@ export function recommendVillageRoutes(catalog, {
       return {id:item.id,p,seen,ready,information};
     });
     const newItems = recent.filter(q=>!q.seen);
-    const eligible = newItems.length>=3 ? newItems : recent;
+    // Select from the actual current-level questions, not just a catalog
+    // range whose minimum and maximum might straddle an empty middle stage.
+    const preferCurrent=who==='tae'&&!ability.support&&stage>=3&&grade===Progress.LEARNERS[who].defaultGrade;
+    const current=preferCurrent?newItems.filter(q=>IRT.itemAt(game.id,q.id).stage>=stage&&q.ready):[];
+    const eligible = current.length>=3?current:newItems.length>=3 ? newItems : recent;
     const ranked = eligible.map(q=>({
       ...q,
       score:Math.abs(q.p-target) + (q.ready?0:.6) + Math.min(q.seen,3)*.14 - q.information*.18
@@ -63,7 +67,8 @@ export function recommendVillageRoutes(catalog, {
     // during support, or for the preschool learner.
     const lower=who==='tae'&&!ability.support&&game.gradeBand&&
       GRADE_ORDER[game.gradeBand]<GRADE_ORDER[grade];
-    const score = (lower ? .07 : 0) + focus.reduce((a,v)=>a+v.score,0)/focus.length
+    const below=preferCurrent&&current.length<3&&available.every(item=>item.stage<stage);
+    const score = (below ? .18 : lower ? .07 : 0) + focus.reduce((a,v)=>a+v.score,0)/focus.length
       - novelty*.22 + Math.min(10,Progress.gameProgress(game.id,who).finishedRounds)*.07;
     return {
       gameId:game.id,title:game.title,emoji:game.emoji||'🧩',

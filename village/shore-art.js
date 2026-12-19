@@ -26,7 +26,7 @@ export function stitches(c){
 const dimensions={
  laurel:[42,53],peach:[48,55],cedar:[30,55],rose:[28,18],juniper:[28,18],
  lamp:[18,33],bench:[32,20],sign:[21,21],well:[58,48],parasol:[39,37],
- sail:[36,32],dinghy:[25,13],buoy:[14,17],pebbles:[19,10]
+ sail:[36,32],dinghy:[25,13],buoy:[14,17],pebbles:[19,10],gull:[16,14],glide:[13,8]
 };
 const fir=['#3f806b','#4f9b73','#60b981','#83cc83','#a7d982','#dbeb9f'];
 const mint=['#397d70','#489c7a','#63b682','#7eca87','#9ddd90','#d1e898'];
@@ -220,6 +220,30 @@ export function shoreArt(kind,variant){
    for(let j=0;j<4;j++)box(5,26+j*2,13,2,j%2?cream:'#7ec8bd');
    box(24,28,8,5,honey);box(23,28,10,2,gold);bloom(27,27,cream);
  }
+ // A little dock keeper. The second frame closes its one visible eye,
+ // leaving both feet on the same mooring post.
+ function gull(){
+   for(const u of [6,9]){box(u,10,1,3,bronze);box(u,13,2,1,gold)}
+   box(0,6,5,1,ink);box(1,7,5,2,teal);box(1,5,4,1,light);
+   oval(7,8,5,3,ink);oval(7,8,4,3,'#c2d9cc');oval(8,7,4,3,cream);
+   oval(6,7,3,2,'#82b6b1');box(4,7,3,1,teal);box(5,5,3,1,light);
+   box(7,6,6,2,'#b7503e');box(8,6,4,1,salmon);box(7,5,2,2,salmon);
+   oval(10,3,3,3,ink);oval(10,3,3,2,cream);box(9,1,3,3,light);
+   box(12,4,4,1,bronze);box(13,3,2,1,gold);dot(10,5,'#ffb392');
+   if(variant)box(10,4,2,1,ink);else box(11,2,1,2,'#423334');
+ }
+ // Wings open on the downstroke and bend back at the tip on the upstroke.
+ function glide(){
+   const spread=[5,6,6,5,4][variant],tip=[0,2,3,5,7][variant];
+   for(const d of [-1,1]){
+     const bend=variant<3?2:3;
+     line(x,4,x+3*d,bend,'#397e7f');
+     line(x+3*d,bend,x+d*spread,tip,'#397e7f');
+     line(x,3,x+3*d,bend-1,light);
+     line(x+3*d,bend-1,x+d*(spread-1),max(0,tip-1),light);
+   }
+   box(x-1,3,3,2,light);dot(x,4,gold);dot(x,5,'#449698');
+ }
  function sail(){
    oval(x,29,16,2,'#277b8a71');box(3,31,10,1,'#a3e4df');box(20,31,12,1,light);
    box(17,1,1,25,wood);
@@ -254,6 +278,6 @@ export function shoreArt(kind,variant){
  }
  if(['laurel','cedar','peach'].includes(kind))tree();
  else if(['rose','juniper'].includes(kind))bush();
- else ({lamp,bench,sign,well,parasol,sail,dinghy,buoy,pebbles})[kind]();
+ else ({lamp,bench,sign,well,parasol,sail,dinghy,buoy,pebbles,gull,glide})[kind]();
  return canvas;
 }

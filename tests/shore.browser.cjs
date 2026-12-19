@@ -10,7 +10,19 @@ const base=(process.argv[2]||'http://127.0.0.1:18699/').replace(/\/?$/,'/');
   p.setDefaultTimeout(22000);
   const go=path=>p.goto(base+path,{waitUntil:'load'});
   const tap=s=>p.locator(s).first().tap();
+  const scenery=async (selector,asset)=>{
+    await p.waitForSelector(selector);
+    const loaded=await p.locator(selector).first().evaluate(async(el,name)=>{
+      const background=getComputedStyle(el).backgroundImage;
+      if(!background.includes('/shore/'+name+'.webp'))return false;
+      const url=background.split('url("')[1].split('")')[0];
+      const image=new Image(); image.src=url;await image.decode();
+      return image.naturalWidth>0;
+    },asset);
+    assert.ok(loaded,selector+' '+asset);
+  };
   await go('?who=tae');
+  await scenery('.valley','crew');
   await p.waitForSelector('.harbor');
   assert.match(await p.locator('.harbor').innerText(),/조개별 포구/);
   await p.evaluate(()=>document.fonts.ready);
@@ -33,10 +45,15 @@ const base=(process.argv[2]||'http://127.0.0.1:18699/').replace(/\/?$/,'/');
   });
   assert.deepEqual(imgs,['dormouse.webp','duck.webp','goat.webp','otter.webp','puffin.webp','seal.webp']);
   await tap('[data-house=academy]');
+  await scenery('#place .host','abacus');
   assert.match(await p.locator('.host p').innerText(),/도담/);
   assert.equal(await p.locator('[data-visit*="growth-english-3"]').count(),1);
   await tap('[data-visit="../early/"]');await p.waitForSelector('.study-home');
   assert.equal(await p.locator('[data-grade="2"]').first().getAttribute('aria-pressed'),'true');
+  for(const [id,art] of [['kr','reading'],['lf','greenhouse'],['en','courier'],['hj','charts'],['ma','abacus']]){
+    await tap('.subjects [data-subject="'+id+'"]');
+    await scenery('.hero[data-scene="'+id+'"]',art);
+  }
   await tap('.adapt-link');await p.waitForSelector('.task');
   assert.match(await p.locator('.qtop').innerText(),/초2/);
   await go('village/?who=se');await p.waitForSelector('#town-map[data-facades="6"]');

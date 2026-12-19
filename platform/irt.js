@@ -152,6 +152,26 @@ export function challengeStage(games,subject,stage){
  if(!Number.isInteger(stage)||stage<1||stage>=4)return stage;
  return responseTrend(games,subject,stage).ceiling;
 }
+// A range such as 2–4 may contain questions at stages 2 and 4 only.
+// Count actual, unseen questions before recommending a new challenge.
+export function freshAtStage(entry,records,stage,ceiling=stage){
+ return (entry.questionIds||[]).filter(id=>{
+  const band=itemAt(entry.id,id)?.stage;
+  return !records?.[id]?.seen&&Number.isInteger(band)&&band>=stage&&band<=ceiling;
+ }).length;
+}
+
+// Editorial tie-breakers within a learner's existing pool. Prefer combining
+// quantities, checking evidence or completing a sentence over direct recall.
+// Neither the provisional anchors nor the evidence used for scoring are changed.
+const transferSkills=new Set([
+ 'g와 kg 관계','절반과 50%의 단위 연결','4분의 1과 25%의 단위 연결',
+ '관찰 근거 확인','관찰 내용과 해석 구별','반응과 행동의 이유 추론',
+ '쉬운 문장 완성','두 문장 정보 연결','여러 속성 구분',
+ '합계 후 거스름돈','예산 안에서 최대 수','kg에서 g으로 바꿔 빼기',
+ '단위를 맞춰 길이 비교','두 안내문의 정보 결합','여러 조건을 모두 만족하는 정보 찾기',
+ '한자 독음 구별'
+]);
 const seededTie=(value,rounds=0)=>{
  let hash=2166136261;
  for(const ch of value)hash=Math.imul(hash^ch.charCodeAt(0),16777619)>>>0;
@@ -176,6 +196,9 @@ export function selectQuestions({game,candidates,profile,size,stage,who,strategy
  const origin=profile?.stageSelections?.[game.subject]?.stage??stage;
  const trend=responseTrend(profile?.games||{},game.subject,origin);
  const model=trend;
+ const extend=who==='tae'&&strategy==='adaptive'&&!trend.support&&(
+   game.id==='hanja-h8'||origin>=3&&(game.adventure||game.stage>=origin));
+ const lastSkill=extend&&exclude.length?itemAt(game.id,exclude.at(-1))?.skill:null;
  const skillNeeds=new Map(skillEvidence(profile?.games||{},game.subject,stage).filter(g=>g.n>=3).map(g=>[g.skill,g.gap]));
  const recent=evidenceFor(profile?.games||{},game.subject,15);
  const recentSkills=new Map(),recentModes=new Map(),recentPatterns=new Map();
@@ -199,7 +222,17 @@ export function selectQuestions({game,candidates,profile,size,stage,who,strategy
   const fresh=remaining.filter(q=>!records[q.id]?.seen&&
    (!itemAt(game.id,q.id).family||!observedFamilies.has(itemAt(game.id,q.id).family)));
   const due=remaining.filter(q=>records[q.id]?.seen);
-  const pool=strategy==='review'&&due.length?due:(fresh.length>=size-i?fresh:remaining);
+  let pool=strategy==='review'&&due.length?due:(fresh.length>=size-i?fresh:remaining);
+  if(extend&&game.adventure){
+   // A lower-level sequence may have the same chance of success as a
+   // harder multiple-choice item. Prefer an attainable, untried application
+   // at the selected stage. Keep simpler options available for a recovery.
+   const atStage=fresh.filter(q=>{
+    const item=itemAt(game.id,q.id);
+    return item.stage>=origin&&predicted(model.theta,item)>=(item.c===0 ? .48 : .54);
+   });
+   if(atStage.length)pool=atStage;
+  }
   const index=(positionOffset+i)%cycle.length;
   const target=trend.support?trend.target:
    practiceTarget(who,clamp(cycle[index]-trend.challenge,.58,.88),strategy==='review');
@@ -221,7 +254,11 @@ export function selectQuestions({game,candidates,profile,size,stage,who,strategy
    const variation=patternPenalty(q,usedPatterns,recentPatterns);
    // Rotate near-ties across completed rounds; never randomize source IDs on reload.
    const tie=seededTie(q.id,rounds)*0.06;
-   return {q,score:difficulty+skillPenalty+modePenalty+historyPenalty+repeated+familyPenalty+variation-needBonus+tie};
+   // Small preference among accessible items. Do not drill the same skill
+   // after every correct answer when the remaining tail is re-ranked.
+   const apply=extend&&!seen&&p>=.54&&transferSkills.has(item.skill) ? .14 : 0;
+   const repeatSkill=i===0&&item.skill===lastSkill ? .065 : 0;
+   return {q,score:difficulty+skillPenalty+modePenalty+historyPenalty+repeated+familyPenalty+variation-needBonus+tie-apply+repeatSkill};
   }).sort((a,b)=>a.score-b.score||a.q.id.localeCompare(b.q.id));
   const pick=ranked[0].q,item=itemAt(game.id,pick.id);
   chosen.push(pick.id);

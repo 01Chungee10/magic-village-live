@@ -197,3 +197,34 @@ html,body{margin:0;width:100%;height:100%;background:#faeed6;color:#fff4d6;overs
  #town .ribbon:has(#village-music) h1{font-size:16px}
  #town .nav-pin i{width:24px}
 }
+
+/* Each building opens to a different scene on a stitched fabric postcard. */
+#place[data-page=post] {--scene:url('../pixel/assets/shore/courier.webp')}
+#place[data-page=library] {--scene:url('../pixel/assets/shore/reading.webp')}
+#place[data-page=academy] {--scene:url('../pixel/assets/shore/abacus.webp')}
+#place[data-page=garden] {--scene:url('../pixel/assets/shore/greenhouse.webp')}
+#place[data-page=closet] {--scene:url('../pixel/assets/shore/lantern.webp')}
+#place[data-page=harbor] {--scene:url('../pixel/assets/shore/charts.webp')}
+#place .host {
+ position:relative;isolation:isolate;overflow:hidden;
+ border-radius:15px;border:1px solid #dcba8a;outline:1px dashed #94664175;outline-offset:-5px;
+ min-height:115px;padding:13px 40% 13px 15px;
+ background:linear-gradient(90deg,#fffbef 10%,#fff9ebf7 44%,#fff9ebe6 54%,transparent 71%),
+ var(--scene) right 41%/auto 128% no-repeat,#fffbef;
+}
+#place .host .guide-art {display:none}
+#place .host p{line-height:1.32;text-wrap:pretty}
+#place .host p b{margin-bottom:5px}
+@media(max-width:440px){
+ #place .host {padding:12px 40% 12px 13px;background-size:100% 100%,auto 108%}
+ #place .host p{font-size:16px}
+}
+@media(max-width:360px){
+ #place .host{padding:10px 39% 10px 11px;min-height:100px}
+ #place .host p{font-size:15px}
+}
+/* Let the last unpaired activity fill the line, including the practice quiz. */
+@media (orientation:portrait),(min-height:501px){
+ #place[data-track=primary] #places>.unit.activity:nth-child(even):has(+.invite),
+ #places .other-games div>.activity:last-child:nth-child(odd){grid-column:1/-1}
+}

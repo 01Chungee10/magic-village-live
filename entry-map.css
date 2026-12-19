@@ -4,12 +4,12 @@ html{background:#a1dce0}
 body{margin:0;color:#573324;font:400 20px/1.15 Jua,system-ui,sans-serif;word-break:keep-all}
 #entry-world{position:relative;isolation:isolate;display:grid;align-items:center;overflow:clip;
   min-height:100vh;min-height:100dvh;--aqua:#175d5d;--paper:#fff7de;--cocoa:#683d27;
-  --size:min(33vw,58dvh,575px);--stroke:clamp(4px,.7vw,10px)}
+  --size:min(32vw,57dvh,575px);--stroke:clamp(4px,.7vw,10px)}
 .valley,.valley:after,.valley canvas{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
-.valley{z-index:-1;background:#a4dfe1 url('./pixel/assets/shore/harbor.webp') 72% 52%/cover no-repeat}
+.valley{z-index:-1;background:#9ed9e4 url('./pixel/assets/shore/crew.webp') 81% 48%/cover no-repeat}
 .valley:after{content:'';background:radial-gradient(ellipse 42% 74% at 19% 33%,#fffbdf9c,transparent 85%)}
 .valley canvas{z-index:1}
-.landing{display:grid;justify-items:center;align-content:center;gap:clamp(12px,3dvh,35px);width:var(--size);margin:0 0 1dvh max(6vw,env(safe-area-inset-left));text-align:center}
+.landing{display:grid;justify-items:center;align-content:center;gap:clamp(12px,3dvh,35px);width:var(--size);margin:0 0 1dvh max(5.5vw,env(safe-area-inset-left));text-align:center}
 header{display:grid;justify-items:center;position:relative;width:100%}
 h1{display:grid;justify-items:center;gap:.05em;margin:0;color:var(--aqua);line-height:1.12;font-size:calc(var(--size)*.252);letter-spacing:-.02em}
 h1 span{display:flex;align-items:center;gap:.42em;font-size:.307em;letter-spacing:.025em;
@@ -46,23 +46,28 @@ button[aria-pressed=true] b:after{content:'';position:absolute;top:10%;right:8.5
 :is(a,button):active{translate:0 2px}
 .wave span{background-image:var(--wave);animation:greet .72s ease-in-out}
 @keyframes greet{0%,50%,100%{translate:0}25%,70%{translate:0 -4%}}
-@media(min-aspect-ratio:2/1){.landing{margin-left:9vw}.valley{background-size:cover;background-position:50% 35%}}
-@media(max-aspect-ratio:3/2) and (orientation:landscape){.valley{background-position:67% center}.landing{margin-left:4vw}#entry-world{--size:min(36vw,54dvh)}}
+@media(min-aspect-ratio:2/1){.landing{margin-left:9vw}.valley{background-size:cover;background-position:50% 30%}}
+@media(max-aspect-ratio:3/2) and (orientation:landscape){
+ .valley{background-size:100% auto;background-position:50% 48%;background-color:#99d8e4}
+ .valley:after{background:linear-gradient(to bottom,#99d8e4 calc(48% - 27vw),transparent calc(48% - 19vw),transparent calc(48% + 19vw),#72c5cd calc(48% + 29vw))}
+ .landing{margin-left:4vw}#entry-world{--size:min(34vw,54dvh)}
+}
 @media(orientation:portrait){
- #entry-world{--size:min(78vw,43dvh,465px);--sky:#a6e1e5;--cream:#fff2d4;display:block;background:var(--sky)}
+ #entry-world{--size:min(78vw,43dvh,465px);--sky:#98d8e6;--cream:#fff2d4;display:block;background:var(--sky)}
  .landing{height:100vh;height:100dvh;margin:0 auto;grid-template-rows:auto 1fr auto auto;align-content:stretch;
    gap:clamp(10px,2.5dvh,24px);padding:max(3.1dvh,env(safe-area-inset-top)) 0 max(4.5dvh,calc(env(safe-area-inset-bottom) + 10px))}
  h1{font-size:min(10.5dvh,20vw,116px)}
  .sisters{grid-row:3;width:89%;margin:0}
- .valley{inset:13% 0 auto;height:63%;background-position:91% 50%;background-size:auto 100%;background-color:var(--sky)}
- .valley:after{background:linear-gradient(to bottom,var(--sky),transparent 12%,transparent 84%,var(--cream) 99%)}
+ .valley{inset:46% 0 auto;translate:0 -50%;height:min(51dvh,98vw);background-position:94% 48%;background-size:auto 100%;background-color:var(--sky)}
+ #entry-world{background:linear-gradient(var(--sky) 0 46%,var(--cream) 46%)}
+ .valley:after{background:linear-gradient(to bottom,var(--sky),transparent 15%,transparent 84%,var(--cream) 100%)}
  #entry-world:after{content:'';position:absolute;z-index:-2;inset:69% 0 0;background-color:var(--cream);background-image:repeating-linear-gradient(90deg,#976c3006 0 1px,transparent 1px 4px),repeating-linear-gradient(0deg,#98633e06 0 1px,transparent 1px 4px)}
  #entry-village-link{grid-row:4;width:98%;min-height:clamp(49px,7.9dvh,86px)}
  .harbor{font-size:min(5.1vw,2.65dvh)}
 }
-@media(orientation:portrait) and (min-aspect-ratio:2/3){.valley{height:65%;inset-block-start:12%;background-size:cover;background-position:96% 48%}}
+@media(orientation:portrait) and (min-aspect-ratio:2/3){.valley{height:54dvh;inset-block-start:46%;background-size:max(139%,96dvh) auto;background-position:96% 42%}}
 @media(max-height:515px) and (orientation:landscape){
- #entry-world{--size:58dvh}.landing{gap:3dvh;margin:0 0 0 7vw}h1{font-size:13.2dvh}
+ #entry-world{--size:58dvh}.landing{gap:3dvh;margin:0 0 0 5vw}h1{font-size:13.2dvh}
  button{border-radius:40% 40% 20% 20%;width:40%;padding-block:0 1.5%}button b{font-size:5.3dvh}button span{width:85%}
  .harbor{font-size:4.1dvh}#entry-village-link{min-height:44px;font-size:6.5dvh}button[aria-pressed=true] b:after{border-width:0 0 2px 2px}
 }

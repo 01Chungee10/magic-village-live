@@ -3,7 +3,7 @@ import {houses} from '../festival/rules.js?v=61';
 import {loadBook} from '../festival/save.js?v=61';
 import {readGifts,giftKey,presentGifts,glimmer} from '../pixel/gifts.js';
 import {prepareHouses} from '../pixel/houses.js';
-import {makeTown,trails,names,miniature,invalidateHouses} from './landscape.js';
+import {makeTown,trails,names,miniature,invalidateHouses,paintHarbor} from './landscape.js';
 import {learner,selectLearner} from '../platform/learner.js';
 import {readPick,selectionKey} from '../pixel/preferences.js';
 import {sheets,walker,people,looks} from '../pixel/sprites.js';
@@ -373,7 +373,7 @@ function step(dt){
 }
 function paint(){
  if(!town)return;
- const {w,h,mid,bank,objects,fountain,lamps}=town;
+ const {w,h,objects,fountain,lamps}=town;
  const time=calm.matches?0:t;
  const x=round(player.x),y=round(player.y);
  const box=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(round(x),round(y),w,h)};
@@ -381,10 +381,7 @@ function paint(){
   box(x-n,y,2*n+1,1,col);box(x,y-n,1,2*n+1,col);box(x,y,1,1,'#fffddd');
  }
  ctx.drawImage(town.ground,0,0,w,h);
- for(let i=0;i<w/7;i++){
-   const x=round((i*37+time*8)%w);
-   if(abs(x-mid)>20)box(x,bank(x)+3+(i*7)%11,3+round(sin(i*11+time*2)*2),1,'#9afff3c4');
- }
+ paintHarbor(ctx,town,time);
  const target=route.at(-1);
  if(target){
    for(let i=0;i<route.length;i+=4)box(route[i].x-1,route[i].y,2,2,'#fff7a2');

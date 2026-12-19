@@ -1,0 +1,206 @@
+/* The inside of the quay uses the same cloth and enamel as the outdoors.
+   The launcher, progress labels and framing are separate from the exercise:
+   answer colours, diagrams, book scans and quiz paging stay with each game. */
+@media screen {
+  html body[data-shore=plaza] #village-ui[data-pixel-rooms] #village-dialog-wrap:not([hidden]){
+    background:#1239389c!important;
+  }
+  #village-ui[data-pixel-rooms] #village-dialog-wrap .vh-dialog-title{
+    border-bottom-style:dashed!important;
+    border-bottom-width:2px!important;
+    background-blend-mode:normal!important;
+  }
+  #village-ui[data-pixel-rooms] #village-dialog-wrap #vh-counter{
+    color:#5d371e!important;background:var(--shore-gold)!important;
+    border:1px solid #ffe5ac!important;border-radius:10px!important;
+    box-shadow:0 2px #62462c44;text-shadow:none;
+  }
+  #village-ui[data-pixel-rooms] #village-dialog-wrap .vh-dialog-footer :is(#vh-exit,#vh-listen,#vh-hint){
+    border-radius:13px!important;font-family:TownRoom,system-ui,sans-serif;
+  }
+  #village-ui[data-pixel-rooms] #village-dialog-wrap #vh-exit{
+    background:var(--shore-gold)!important;border-color:#bb7c49!important;
+    color:#58351e!important;box-shadow:0 2px #895634!important;
+  }
+
+  /* Each room is signed by its own host, in place of a generic star. */
+  #village-ui[data-pixel-rooms][data-mode=district],
+  #village-ui[data-pixel-rooms]:is([data-mode=adaptive],[data-mode=growth]){
+    --host:url('../pixel/assets/shore/otter.webp');
+  }
+  #village-ui[data-mode=district]:is([data-district=korean],[data-district=hanja],[data-district=bebsu],[data-district=kma]){
+    --host:url('../pixel/assets/shore/dormouse.webp');
+  }
+  #village-ui[data-mode=shop]{--host:url('../pixel/assets/shore/duck.webp')}
+  #village-ui:is([data-mode=pond],[data-mode=ocean],[data-mode=friends],[data-mode=career]){
+    --host:url('../pixel/assets/shore/seal.webp');
+  }
+  #village-ui:is([data-mode=garden],[data-mode=ecology]){--host:url('../pixel/assets/shore/goat.webp')}
+  #village-ui[data-mode=story]{--host:url('../pixel/assets/shore/puffin.webp')}
+  #village-ui[data-pixel-rooms] #vh-title > .room-emblem:first-child{
+    content:var(--host,normal);image-rendering:auto;
+  }
+  #village-ui[data-pixel-rooms]:is([data-mode=district],[data-mode=growth],[data-mode=adaptive],[data-mode=shop],[data-mode=pond],[data-mode=ocean],[data-mode=friends],[data-mode=career],[data-mode=ecology],[data-mode=garden],[data-mode=story]) #vh-title > .room-emblem:first-child{
+    width:1.59em!important;height:1.59em!important;vertical-align:-.43em;
+    filter:drop-shadow(0 2px 1px #1837335e);
+  }
+
+  #village-ui[data-pixel-rooms]:is([data-mode=district],[data-mode=growth],[data-mode=adaptive],[data-mode=shop],[data-mode=pond],[data-mode=ocean],[data-mode=friends],[data-mode=career],[data-mode=ecology],[data-mode=garden],[data-mode=story]) #village-dialog-wrap #vh-body{
+    background:var(--shore-linen),#fff6e2!important;
+    color:var(--shore-ink);
+  }
+  #village-ui[data-pixel-rooms]:is([data-mode=district],[data-mode=growth],[data-mode=story]) .vh-dialog[data-theme=scroll] #vh-body{
+    margin:0;min-height:0;border:0;box-shadow:none;border-radius:0;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .room-view canvas{image-rendering:auto}
+  html body[data-shore=plaza] #village-ui[data-pixel-rooms] #vh-body .room-view{
+    background:var(--shore-linen),linear-gradient(105deg,#ffefd5,#ffe9da);
+    color:#6c3b24;border-color:#d3a377;box-shadow:0 2px #c69d7655;
+    border-radius:15px;outline:var(--shore-stitched);outline-offset:-6px;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .room-view figcaption{
+    text-wrap:balance;line-height:1.34;font-weight:400;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .vh-first-visit-inline{
+    color:#754421;background:#fff1bc;border-color:#dfb868;font-weight:400;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .vh-first-visit-inline strong{font-weight:400}
+  #village-ui[data-pixel-rooms] #vh-body :is(.vh-route,.vh-learning-step,.vh-friend-card,.vh-shop-item,.vh-resident-panel){
+    border:1px solid var(--shore-rim);border-radius:16px!important;
+    background:var(--shore-card);box-shadow:0 2px #b3946c4f;
+  }
+  #village-ui[data-pixel-rooms] #vh-body :is(.vh-route-title,.vh-learning-loop-title,.vh-friend-name,.vh-ecology-name,.vh-shop-name){
+    color:var(--shore-teal);font-weight:400;
+  }
+  #village-ui[data-pixel-rooms] #vh-body :is(.vh-route,.vh-learning-loop,.vh-shop-item,.vh-resident-panel,.vh-friend-card) :is(.vh-small,.vh-shop-description,.vh-story-detail,.vh-friend-line){
+    color:var(--shore-ink);font-weight:400;
+  }
+  #village-ui[data-pixel-rooms] #vh-body :is(.vh-district-missions,.vh-learning-loop) .vh-small{
+    font-size:clamp(15px,1.55vw,18px);line-height:1.4;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .vh-mission-card>.vh-small:first-child{
+    align-self:flex-start;justify-self:start;color:#8d3929;background:#ffe4cf;border-radius:8px;padding:2px 8px;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .vh-route-title{font-size:clamp(18px,2vw,23px)}
+  #village-ui[data-pixel-rooms] #vh-body .vh-building-progress,
+  #village-ui[data-pixel-rooms] #vh-body :is(.vh-resource-balance,.vh-irt-disclaimer,.vh-challenge-paper,.vh-learning-loop){
+    border-color:#a5cec1;color:#225a56;background:#e2f4eb;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .vh-building-progress{
+    font-size:clamp(14px,1.4vw,16px);line-height:1.4;font-weight:400;margin-bottom:4px;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .vh-spotlight-mission,
+  #village-ui[data-pixel-rooms] #vh-body .vh-shop-item[data-equipped=true]{
+    background:#fff0c8;border-color:#d18144;box-shadow:inset 0 0 0 2px #ffdb8d;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .vh-shop-icon{
+    background:#fff5d8;filter:none;border-color:#e0c498;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .vh-shop-description{font-size:14px}
+  #village-ui[data-pixel-rooms] #vh-body :is(.vh-select-label,.vh-resource-title,.vh-resource-count){
+    color:var(--shore-teal);font-weight:400;
+  }
+  #village-ui[data-pixel-rooms] #vh-body select.vh-challenge-select{
+    background-color:#fffefa;border-color:#b79871;color:var(--shore-ink);
+    border-radius:12px!important;font:400 17px/1.35 TownRoom,system-ui,sans-serif;
+  }
+
+  /* Older room rules paint mission cards using important declarations. */
+  #village-ui[data-pixel-rooms] #vh-body .vh-mission-card:not(.vh-spotlight-mission){
+    background:var(--shore-card)!important;border-color:var(--shore-rim)!important;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .vh-mission-card .vh-route-title{color:var(--shore-teal)!important}
+  #village-ui[data-mode=ecology] #vh-body .vh-ecology-level{
+    color:var(--shore-ink);font-size:14px;line-height:1.3;
+  }
+  #village-ui[data-mode=ecology] #vh-body .vh-ecology-card:not(.active){background-color:#fffaf2;border-color:#bda47c}
+  #village-ui[data-mode=friends] #vh-body .vh-friend-level{
+    background:#ffe8c5;color:#7e4c27;font-size:13px;
+  }
+  #village-ui[data-mode=garden] #vh-body .vh-garden-grid .vh-garden-slot{
+    background:var(--shore-card)!important;color:var(--shore-teal)!important;
+    border-radius:12px!important;border-color:#b99e75!important;
+    box-shadow:var(--shore-button)!important;font-size:clamp(15px,2vw,19px)!important;
+  }
+  #village-ui[data-mode=garden] #vh-body .vh-garden-grid .vh-garden-slot[aria-pressed=true]{
+    background:#c3efd9!important;color:#104843!important;
+    border-color:#26817b!important;box-shadow:0 3px #24625a!important;
+  }
+  #village-ui[data-mode=career] #vh-body :is(.career-promise,.career-count,.career-detail-name,.career-card-label){
+    color:var(--shore-teal);font-weight:400;
+  }
+  #village-ui[data-mode=career] #vh-body :is(.career-integrity,.career-card-caption,.career-detail-copy){
+    color:var(--shore-ink);font-weight:400;
+  }
+  #village-ui[data-mode=career] #vh-body :is(.career-integrity,.career-details,.career-card:not([aria-pressed=true])){
+    background:var(--shore-card);border-color:var(--shore-rim);box-shadow:0 2px #ae8d6344;
+  }
+  #village-ui[data-mode=career] #vh-body :is(.career-filter,.career-search,.career-sort){
+    border-radius:12px!important;background:#fffaf0;color:#5a3b24;border-color:#c9a77c;
+  }
+  #village-ui[data-mode=career] #vh-body .career-filter[aria-pressed=true]{
+    background:#176b68;color:#fffbea;border-color:#185854;
+  }
+  #village-ui[data-mode=career] #vh-body .career-card>:is(.career-card-label,.career-card-caption,.career-peek-label,.career-saved-mark){
+    max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal;
+  }
+  #village-ui[data-mode=career] #vh-body .career-peek-label{
+    color:var(--shore-teal);background:#d9f1e6;
+  }
+
+  /* Only launcher actions get the red fabric button. Never target options,
+     hint overlays or a stateful answer, even when they share .vh-wide. */
+  #village-ui[data-pixel-rooms]:is([data-mode=district],[data-mode=growth],[data-mode=adaptive],[data-mode=shop]) #vh-body :is(.vh-wide,.vh-shop-buy){
+    color:#fffdf1!important;background:linear-gradient(#c24b39,#aa3b2d)!important;
+    border:2px solid #fff2ce!important;border-radius:15px!important;
+    box-shadow:0 2px #874a30,inset 0 -3px #893329!important;
+    font-family:TownRoom,system-ui,sans-serif!important;font-weight:400!important;
+    text-shadow:0 1px #793327!important;letter-spacing:0;line-height:1.35;
+    min-height:46px!important;text-decoration:none;
+  }
+  #village-ui[data-pixel-rooms] #vh-body .vh-shop-buy{font-size:15px!important}
+  #village-ui[data-pixel-rooms][data-mode=shop] #vh-body .vh-shop-buy:disabled{
+    background:#eee2ce!important;border-color:#e8dbc9!important;
+    box-shadow:0 2px #c1aa91!important;text-shadow:none!important;
+    color:#725740!important;opacity:1;
+  }
+  #village-ui[data-pixel-rooms][data-mode=district] #vh-body>.vh-wide+.vh-small{margin-top:12px}
+  #village-ui[data-pixel-rooms] #vh-body .vh-hanja-card-link{display:grid;place-items:center}
+  #village-ui[data-pixel-rooms] #vh-body .vh-hanja-card-link+.vh-district-missions{margin-top:15px}
+  #village-ui[data-pixel-rooms] #vh-body .vh-learning-step:first-of-type .vh-wide,
+  #village-ui[data-pixel-rooms] #vh-body .vh-hanja-card-link.vh-wide{
+    background:var(--shore-sea)!important;box-shadow:inset 0 -3px #0b5150,0 2px #396a64!important;
+  }
+  #village-ui[data-pixel-rooms] #vh-body :is(.vh-wide,.vh-shop-buy,.vh-challenge-select):focus-visible{
+    outline:3px solid #175d59!important;outline-offset:2px;
+  }
+  /* Framing for plain prompts only; counted pieces, choices and figures
+     retain their own colour and dimensions. */
+  #village-ui[data-mode=question] #vh-body .vh-visual:has(>.vh-visual-word:only-child){
+    background:#dff3ea;border-color:#81b9ad;box-shadow:0 2px 4px #4e827324;
+  }
+  #village-ui[data-mode=question] #vh-body .vh-visual-word:only-child{color:#164e4b}
+  @media(max-height:420px) and (min-width:520px){
+    html body[data-shore=plaza] #village-ui[data-pixel-rooms][data-mode=district] #vh-body .room-view{
+      padding:5px 9px;margin-bottom:7px;
+    }
+    #village-ui[data-mode=district] #vh-body .room-view canvas{width:35px}
+    #village-ui[data-mode=district] #vh-body .vh-first-visit-inline{padding-block:3px;margin-bottom:6px}
+    #village-ui[data-mode=district] #vh-body .vh-district-missions{margin-top:7px}
+    #village-ui[data-mode=district] #vh-body .vh-mission-card[data-subject]{
+      display:grid;grid-template-columns:minmax(0,1fr) 35%;
+      grid-auto-flow:row;padding:8px 10px;gap:4px 9px;
+    }
+    #village-ui[data-mode=district] #vh-body .vh-mission-card[data-subject]>:not(.vh-wide){
+      grid-column:1;
+    }
+    #village-ui[data-mode=district] #vh-body .vh-mission-card[data-subject]>.vh-wide{
+      grid-column:2;grid-row:1 / span 3;align-self:center;margin:0;
+    }
+  }
+  @media(max-width:368px),(max-height:420px){
+    #village-ui[data-pixel-rooms] #village-dialog-wrap #vh-title > .room-emblem:first-child{
+      width:1.08em!important;height:1.08em!important;vertical-align:-.17em;
+    }
+  }
+}

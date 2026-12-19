@@ -1,5 +1,5 @@
 // A hand-built tile field. The same geometry drives drawing and walking.
-import {stitches,shoreArt} from './shore-art.js';
+import {stitches,shoreArt} from './shore-art.js?v=70';
 import {drawHouse} from '../pixel/houses.js';
 import {makeRng, hash2} from '../vendor/pixelcore/village.js';
 const {min,max,sin,cos,round,abs,floor,hypot,PI}=Math;
@@ -67,7 +67,7 @@ export function makeTown(width,height){
  const model=layout(width,height);
  const {w,h,upright:up,mid,left:L,right:R,first:F,last:B,row:M,fountain:well,bank,houses}=model;
  const field=buffer(w,h),c=field.getContext('2d'),rng=makeRng(165),r=rng.int;
- const objects=[],lamps=[],walls=[];
+ const objects=[],lamps=[],walls=[],fleet=[];
  const {box,dot,oval,line,star}=stitches(c);
  const light='#fff9d9',coral='#eb7965',sand='#ffe7af',green='#519976',rope='#9f7057';
  const cross=up?[F+16,M+15,B+15]:[round(h*.52),B+15];
@@ -76,6 +76,12 @@ export function makeTown(width,height){
    const house=Object.hasOwn(names,kind),image=asset(kind,house?0:r(0,3));
    const width=round((house?100:image.width)*k),height=round((house?92:image.height)*k),cx=x-floor(width/2);
    const cy=y-height+(house?8:0);
+   // The floating layer does not block any land path. Its sprites are
+   // composited separately, so a moving hull never leaves a painted copy.
+   if(kind==='sail'||kind==='dinghy'||kind==='buoy'){
+     fleet.push({kind,x,y,image,width,height,near:y>h/2,phase:x*.086+y*.12});
+     return;
+   }
    objects.push({kind,x,y,cx,cy,image,width,height,house});
    if(kind==='lamp')lamps.push([x,cy+12]);
    if(solid)walls.push({x,y,rx:house?37:kind==='well'?19:kind==='bench'?13:kind==='lamp'?4:7,ry:house?25:kind==='well'?10:6});
@@ -234,8 +240,10 @@ export function makeTown(width,height){
    }
  }
  for(const p of up?[.12,.83]:[.075,.36,.71,.91]){
-   const x=round(w*p);
-   place('sail',x,h-r(2,8),min(1,(h-bank(x)+3)/32),false);
+   const x=p<.5?min(round(w*p),mid-76):round(w*p);
+   // Keep the mast clear of the sand, including the crest of the swell.
+   const y=h-r(3,7);
+   place('sail',x,y,min(1,(y-bank(x)-1)/32),false);
  }
  for(const p of [.26,.76]){
    const x=round(w*p);
@@ -313,7 +321,70 @@ export function makeTown(width,height){
  out.setTransform(1,0,0,1,0,0);
  out.fillStyle=out.createPattern(cloth(),'repeat');
  out.fillRect(0,0,ground.width,ground.height);
- return {...model,ground,objects,lamps,walls,bridge};
+ const quay={
+   fleet,perch:[asset('gull',0),asset('gull',1)],
+   wings:[0,1,2,3,4].map(i=>asset('glide',i)),
+   flight:up?[.32,.7]:[.21,.8],
+   // The last full bollard keeps the bird and its rope below the beach.
+   mooring:bridge+15*floor((h-2-bridge)/15)-7
+ };
+ return {...model,ground,objects,lamps,walls,bridge,quay};
+}
+
+// Time in seconds comes from the plaza. A still frame and a paused game
+// are both deterministic; sprite caches and all collision data stay intact.
+export function paintHarbor(c,town,t){
+ const {w,mid,h,bank,quay}=town;
+ const {box,dot,line}=stitches(c);
+ const wake='#d6fff1',surf='#91eadc';
+ for(let i=0;i<w/7;i++){
+   const x=round((i*37+t*8)%w);
+   if(abs(x-mid)>20)box(x,bank(x)+3+(i*7)%11,3+round(sin(i*11+t*2)*2),1,'#9afff3c4');
+ }
+ // Short, staggered white threads travel away from each post.
+ for(const d of [-1,1]){
+   for(let j=0;j<3;j++){
+     const phase=(t*.38+j/3+(d<0 ? .31 : 0))%1;
+     const dist=round(19+phase*10),y=h-4-(h-bank(mid)-12)*(j+1)/3;
+     box(mid+d*dist-2,y+2*sin(phase*PI),4,1,phase<.55?wake:surf);
+   }
+ }
+ for(const boat of quay.fleet){
+   const {kind,image,width,height,near,phase}=boat;
+   // A short sea carries adjacent hulls in the same direction. The smaller
+   // buoy answers the faster ripples while the sails rock around the keel.
+   const wave=t*(kind==='buoy'?2.5:1.58)+phase;
+   const heave=(near?1:.48)*(sin(wave)+.24*sin(2*wave+.5));
+   const surge=(kind==='sail'?(near?2.3:3.4):.75)*sin(t*.59+phase);
+   const x=boat.x+surge,y=boat.y+heave;
+   const roll=(near ? .043 : .027)*cos(wave);
+   if(kind==='dinghy'){
+     // Both ends of the slack line follow their attachment points.
+     const a=mid-15,b=quay.mooring,u=x+width*.4,v=y-height*.48;
+     const bend=(b+v)*.5+1.5+.55*cos(wave);
+     line(a,b,(a+u)*.5,bend,'#9f6649');line((a+u)*.5,bend,u,v,'#9f6649');
+     dot(a,b,'#fff3bf');
+   }
+   const crest=1.8+1.7*sin(wave);
+   for(const d of [-1,1]){
+     const outer=x+d*(width*.4+crest);
+     box(outer-2,y-2,near?4:2,1,wake);
+     if(near)box(outer+d*3-1,y-1,3,1,surf);
+   }
+   c.save();c.translate(x,y-2);c.rotate(roll);
+   c.drawImage(image,-floor(width/2),2-height,width,height);c.restore();
+ }
+ const blink=t%5.2>5.02;
+ c.drawImage(quay.perch[+blink],mid-23,quay.mooring-13);
+ // Short glides in the free stretches between the northern masts.
+ for(let i=0;i<quay.flight.length;i++){
+   const phase=t*.52+i*3.1;
+   const x=w*quay.flight[i]+min(10,w*.03)*sin(phase);
+   const y=19+1.6*sin(phase*2.1);
+   const beat=(t+i*1.8)%4.5;
+   const flap=beat<1.6?round(2+2*sin(beat*PI*2.5)):2;
+   c.drawImage(quay.wings[flap],round(x)-6,round(y)-4);
+ }
 }
 
 // Four-neighbour flood, cached until the next orientation change. Grid cells

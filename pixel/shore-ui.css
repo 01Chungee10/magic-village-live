@@ -20,8 +20,9 @@ body[data-shore] {
     repeating-linear-gradient(90deg,#82592906 0 1px,transparent 1px 4px);
   --shore-cloth:var(--shore-linen),linear-gradient(transparent,#fffaedbf 430px),
     var(--shore-check),#c4e8de;
-  --shore-banner:linear-gradient(90deg,#fffaeefa 5%,#fff8e8ed 38%,#fff8e890 54%,transparent 68%),
-    url('./assets/shore/harbor.webp') 74% 50% / cover no-repeat,#ffefcd;
+  --shore-illustration:url('./assets/shore/abacus.webp');
+  --shore-tint:linear-gradient(90deg,#fffaee 5%,#fff8e8f2 36%,#fff8e8b8 49%,transparent 67%);
+  --shore-frame:78% 42% / cover no-repeat;
   --shore-face:url('./assets/shore/otter.webp');
 }
 body[data-shore]:not([data-shore=plaza],[data-shore=school]) {
@@ -36,11 +37,17 @@ body[data-shore]:not([data-shore=plaza]) :is(a,button,summary,select):focus-visi
 body[data-shore] :is(.hero,.owl-lesson,.cover,.welcome) {
   outline:var(--shore-stitched);outline-offset:-7px;
 }
+/* A character belongs to the current activity, including resumed games. */
+body[data-shore] [data-scene=kr],body[data-shore] [data-scene=korean]{--shore-illustration:url('./assets/shore/reading.webp')}
+body[data-shore] [data-scene=lf],body[data-shore=garden]{--shore-illustration:url('./assets/shore/greenhouse.webp')}
+body[data-shore] [data-scene=en],body[data-shore] [data-scene=english]{--shore-illustration:url('./assets/shore/courier.webp')}
+body[data-shore] [data-scene=hj],body[data-shore] [data-scene=hanja],body[data-shore=season]{--shore-illustration:url('./assets/shore/charts.webp')}
+body[data-shore=festival]{--shore-illustration:url('./assets/shore/lantern.webp')}
 body[data-shore=early] .hero,
 body[data-shore=school].star-school #app .library-home .owl-lesson,
 body[data-shore=festival] .hero,body[data-shore=season] #story .cover,
 body[data-shore=garden] #app .home-screen .welcome {
-  background:var(--shore-banner);
+  background:var(--shore-tint),var(--shore-illustration) var(--shore-frame),#fff9ea;
   color:var(--shore-ink);
   text-shadow:none;
   border-color:var(--shore-rim);
@@ -220,7 +227,7 @@ body[data-shore=garden] {
 body[data-shore=garden] :is(.section-title h2,.brand,.nav button,.bench-header,.garden-exit){color:var(--shore-teal)}
 body[data-shore=garden] :is(.nav,.header){border-color:#89af9e}
 body[data-shore=garden] .garden-studio :is(.lesson-intro,.bench-story)::before {
-  background:url('./assets/shore/harbor.webp') 0 51% / 214% auto;
+  background:url('./assets/shore/greenhouse.webp') 10% 60% / 214% auto;
   box-shadow:0 3px #b89566;
 }
 body[data-shore=garden] .garden-studio :is(.lesson-intro,.bench-story)::after{
@@ -228,8 +235,21 @@ body[data-shore=garden] .garden-studio :is(.lesson-intro,.bench-story)::after{
   image-rendering:auto;filter:drop-shadow(0 2px 3px #7c4f3133);
 }
 body[data-shore=garden] #app .home-screen .welcome{
-  background:linear-gradient(95deg,#fff9ea 5%,#fff9eab5 40%,#fff9ea22 80%),
-    url('./assets/shore/harbor.webp') 0 52% / 214% auto no-repeat,#fff9ea;
+  background:linear-gradient(90deg,#fff9ea 30%,#fff9eac2 51%,transparent 69%),
+    url('./assets/shore/greenhouse.webp') right 42% / auto 112% no-repeat,#fff9ea;
+}
+@media(max-width:590px){
+  body[data-shore=garden] #app .home-screen .welcome {padding-right:36%;gap:4px}
+  body[data-shore=garden] #app .home-screen .welcome-copy h1 {font-size:clamp(18px,5vw,23px);text-wrap:balance}
+  body[data-shore=garden] #app .home-screen .welcome-copy p {text-wrap:balance}
+  body[data-shore=garden] #app .home-screen .welcome .companion {justify-content:flex-start;padding:0;gap:2px}
+  body[data-shore=garden] #app .home-screen .welcome .fairy-avatar {width:45px;height:48px;min-width:40px}
+  body[data-shore=garden] #app .home-screen .welcome .companion-copy {padding:5px}
+}
+@media(min-width:591px){
+  body[data-shore=garden] #app .home-screen .welcome {padding-right:min(25vw,171px);grid-template-columns:1fr minmax(175px,37%);gap:6px}
+  body[data-shore=garden] #app .home-screen .welcome .companion {gap:4px;padding-inline:0}
+  body[data-shore=garden] #app .home-screen .welcome h1 {font-size:clamp(21px,2.6vw,32px)}
 }
 body[data-shore=garden] .home-screen .segmented button[aria-pressed=true]{
   color:#fff9ea;background:var(--shore-sea);
@@ -241,11 +261,11 @@ body[data-shore=garden] :is(.try-unit,.workshop){background:#e5f5ef;box-shadow:0
 /* Changing room and the shop in the same sunlit cove. */
 body[data-shore=closet] :is(#closet,#together) {
   color:var(--shore-ink);
-  background:linear-gradient(180deg,#fff9e9a3,#fffaef24 43%,#fffcf0cf 88%),
-    url('./assets/shore/harbor.webp') left 50%/auto 100% no-repeat,#d6eee8;
+  background:linear-gradient(180deg,#fff5dc77,#fff4de08 36%,#fff3dc3d 90%),
+    url('./assets/shore/workshop.webp') 40% 0/cover no-repeat,#ffedcf;
 }
 body[data-shore=closet] :is(#closet,#together)::before{
-  background:linear-gradient(90deg,#fff9ed3d,#fff9ed59),var(--shore-linen);
+  background:linear-gradient(90deg,#fff9ed11,#fff9ed24),var(--shore-linen);
 }
 body[data-shore=closet] :is(#closet h1,#together h2,#together small,#together p,#status){
   color:var(--shore-ink);text-shadow:0 2px #fff9e7,0 0 6px #fff9e7;
@@ -282,6 +302,12 @@ body[data-shore=closet] #goods .goods-item[aria-pressed=true]::before{background
 body[data-shore=closet] #closet #counter #learn{background:#fff6df;color:#22585d;box-shadow:0 3px #123f41}
 body[data-shore=closet] #study #subjects button:not([aria-pressed=true]){background:#0e4447}
 body[data-shore=closet] .px-walk :is(.walk-header,.walk-score,.walk-button){border-color:#f8dda5}
+@media(max-width:730px) and (orientation:portrait){
+  body[data-shore=closet] :is(#closet,#together){
+    background:linear-gradient(180deg,#fff3deba,#fff4dd16 31%,#ffebccaa 45%,#ffebcf 51%),
+      url('./assets/shore/workshop.webp') 40% top/auto max(45%,58vw) no-repeat,#ffebcf;
+  }
+}
 @media (min-aspect-ratio:14/10){
   body[data-shore=closet] :is(#closet,#together){background-size:cover,cover}
 }
@@ -291,8 +317,8 @@ body[data-shore=post] {
   --ink:var(--shore-ink);--violet:var(--shore-teal);
 }
 body[data-shore=post]:not([data-shore=plaza]) {
-  background:var(--shore-linen),linear-gradient(180deg,#fff5dfba,#fff7e9a3 38%,#fff3dcda 70%),
-    url('./assets/shore/harbor.webp') 12% 50% / cover no-repeat,#d2eae5;
+  background:var(--shore-linen),linear-gradient(180deg,#fff6dc8c,#fff6d966 30%,#ffefdb5c 70%,#fff5e1ae),
+    url('./assets/shore/mailroom.webp') 51% 50% / cover no-repeat,#f5e1ba;
 }
 body[data-shore=post] #office{opacity:.075}
 body[data-shore=post] #post #sortTip{background:#12454b}
@@ -403,8 +429,8 @@ html body[data-shore=plaza] #village-ui[data-pixel-rooms] :is(.vh-secondary,.vh-
 }
 @media(min-width:720px){
   body[data-shore] {
-    --shore-banner:linear-gradient(90deg,#fff9ea 49%,#fff9eaae 56%,transparent 72%),
-      url('./assets/shore/harbor.webp') right 43% / auto 134% no-repeat,#fff9ea;
+    --shore-tint:linear-gradient(90deg,#fff9ea 50%,#fff9eac2 58%,transparent 73%);
+    --shore-frame:right 42% / auto 118% no-repeat;
   }
 }
 }

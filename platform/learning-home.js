@@ -1,3 +1,4 @@
+import {freshAtStage,responseTrend} from './irt.js';
 import {schoolArt} from '../pixel/school-art.js';
 import * as Progress from './progress.js';
 import {SUBJECTS} from './catalog.js';
@@ -66,10 +67,42 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
   const firstLesson=lesson&&!stats.get(lesson.id)?.started?lesson:null;
   const promoted=missions.filter(m=>m.kind==='challenge').map(m=>byId.get(m.gameId))
     .find(g=>g?.growth && g.stage>Progress.stageSelection(g.subject,who));
-  const spotlight = active?.game || byId.get(review?.gameId) || promoted || firstLesson ||
+  // A successful five-item round uses most of the eight-item core bank.
+  // Follow it with a different application before offering the same set.
+  // Explicit choices, unfinished work, reviews and earned previews come first.
+  const bySubject={
+    math:['school-shop','measure-lab','sharing-kitchen'],
+    korean:['clue-library','story-sequence'],
+    english:['sentence-picnic','phonics-train','classroom-bag']
+  };
+  const applications=[];
+  let nextApplication;
+  if(who==='tae'&&stage>=learner.defaultStage[subject]&&bySubject[subject]){
+    const profile=Progress.exportRecords().platform.profiles[who];
+    const trend=responseTrend(profile.games,subject,stage);
+    if(!trend.support){
+      for(const id of bySubject[subject]){
+        const game=byId.get(id);
+        if(!game||game.minStage>stage||game.maxStage<stage)continue;
+        if(freshAtStage(game,profile.games[id]?.records,stage,trend.ceiling)>=3)applications.push(game);
+      }
+      const last=Object.values(profile.games).reduce((n,g)=>Math.max(n,g.lastPlayed||0),0);
+      const core=profile.games[lesson?.id];
+      if(core?.round?.finished&&core.lastPlayed===last&&core.round.strategy!=='review'&&
+        trend.n>=3&&trend.consecutive>=2)nextApplication=applications[0];
+    }
+  }
+  const applicationText={
+    'school-shop':['거스름돈 계산하기','가진 돈으로 살 수 있는 물건과 거스름돈을 구해요.'],
+    'measure-lab':['단위를 바꿔 비교하기','길이와 무게를 같은 단위로 바꾸어 비교해요.']
+  };
+  const title=game=>(applications.includes(game)&&applicationText[game.id]?.[0])||activityTitle(game);
+  const instructions=game=>(applications.includes(game)&&applicationText[game.id]?.[1])||description(game);
+  const spotlight = active?.game || byId.get(review?.gameId) || promoted || firstLesson || nextApplication ||
     byId.get(missions[0]?.gameId) || lesson || library.find(matches);
   const current = active?.history.round;
-  const mission = missions.find(m=>m.gameId===spotlight?.id);
+  const mission = spotlight&&spotlight===nextApplication&&!active&&!review?{kind:'transfer',strategy:'adaptive'}:
+    missions.find(m=>m.gameId===spotlight?.id);
   const playProps = (game,task) => {
     const purpose = task?.kind || (game.id==='fairy-baskets'?'foundation':'');
     return 'data-action="play" data-game="'+esc(game.id)+'" data-strategy="'+esc(task?.strategy||'adaptive')+'" data-purpose="'+esc(purpose)+'" '+(loading?'disabled':'');
@@ -79,7 +112,7 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
     const pending = stats.get(game.id)?.resume;
     const image = '<img data-art46="atlas" src="'+schoolArt(pickArt(game))+'" width="68" height="68" loading="lazy" alt="">';
     const label = pending?'이어서 하기':task?.kind==='review'?'다시 풀기':SUBJECTS[game.subject].name;
-    const body = '<span class="shelf-graphic">'+image+'</span><span class="shelf-copy"><small>'+label+'</small><strong>'+esc(activityTitle(game))+'</strong><span>'+esc(description(game))+'</span></span>';
+    const body = '<span class="shelf-graphic">'+image+'</span><span class="shelf-copy"><small>'+label+'</small><strong>'+esc(title(game))+'</strong><span>'+esc(instructions(game))+'</span></span>';
     const attrs = 'class="shelf-story '+game.subject+'"';
     return game.kind==='external'
       ? '<a '+attrs+' href="'+esc(game.url)+'" data-external="'+esc(game.id)+'">'+body+'</a>'
@@ -92,12 +125,12 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
     if (!spotlight) return '';
     const roundSize = current?.ids.length || learner.roundSize;
     const suggestion=mission?.kind==='review'?'오늘의 복습':
-      spotlight===promoted?'다음 단계 도전':young?'세희의 그림 놀이':'태희의 오늘 문제';
+      spotlight===promoted?'다음 단계 도전':spotlight===nextApplication?'배운 방법 써 보기':young?'세희의 그림 놀이':'태희의 오늘 문제';
     const eyebrow = current ? '하던 놀이 · '+(current.index+1)+' / '+roundSize :
       suggestion+' · '+roundSize+'문제';
     const copy = current?.answers?.[current.index] ? '방금 푼 문제의 풀이부터 이어 봐요.' :
-      mission?.kind==='review' && !current ? mission.reason : description(spotlight);
-    return '<section class="owl-lesson"><div><small>'+eyebrow+'</small><h1 tabindex="-1">'+esc(activityTitle(spotlight))+'</h1>'+
+      mission?.kind==='review' && !current ? mission.reason : instructions(spotlight);
+    return '<section class="owl-lesson" data-scene="'+esc(spotlight.subject)+'"><div><small>'+eyebrow+'</small><h1 tabindex="-1">'+esc(title(spotlight))+'</h1>'+
       '<p>'+esc(copy)+'</p><button class="owl-go" '+playProps(spotlight,current?{kind:current.purpose,strategy:current.strategy}:mission)+'>'+
       (current?'이어서 하기':mission?.kind==='review'?'다시 풀기':young?'시작하기':'문제 풀기')+' <span aria-hidden="true">›</span></button></div></section>';
   };
@@ -149,6 +182,7 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
       add(next);
     }
   }
+  if(filter!=='all')for(const game of applications)add(game);
   for(const task of missions) add(byId.get(task.gameId));
   if(filter==='math') add(byId.get('fairy-baskets'));
   for(const game of byStage) add(game);

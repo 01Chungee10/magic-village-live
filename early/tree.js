@@ -75,7 +75,7 @@ function home(){
  const prefs=`<div class="prefs"><b>추천 단계</b><div role="group" aria-label="추천 단계">${grades.map((text,i)=>`<button data-grade="${i}" aria-pressed="${i===g}">${text}</button>`).join('')}</div>
  <a href="#map">학습 순서 ›</a></div>`;
  const overview=`<div class="subtitle"><h2>${s.name} 주제 <span>${clear} / ${total}</span></h2><a href="#bank">문제 모음 ›</a></div>`;
- const hero=`<section class="hero"><div><b>${name}의 ${s.name} · ${grades[g]}</b>
+ const hero=`<section class="hero" data-scene="${s.id}"><div><b>${name}의 ${s.name} · ${grades[g]}</b>
  <h2>${n.title}</h2>${little?
    `<button class="gold" data-hear="${k}">${pic('listen','')}${state.runs[k]?'이어 풀기':'듣고 풀기'}</button>`:
    `<a class="gold" href="#play/${k}">${recommend} <i>›</i></a>`}</div>
