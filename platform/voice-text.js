@@ -14,7 +14,9 @@ export function earlyParts(q,english) {
     const text=s.replace(/[㐀-鿿]+/gu,'이 글자').replaceAll('□',' 빈칸 ').replaceAll('−',' 빼기 ').replaceAll('×',' 곱하기 ').replaceAll('●',' 동그라미 ').replaceAll('★',' 별 ');
     parts.push({text,lang});
   }
-  add(q.q);add(q.text,english?'en':'ko');
+  // Some directions have a concise printed form and a fuller recorded
+  // version. Both describe the same task and keep its data and answer intact.
+  add(q.spoken??q.q);add(q.text,english?'en':'ko');
   return {parts,add};
 }
 export const choiceLang=s=>/^[a-z .!?’,']+$/i.test(s)?'en':'ko';

@@ -344,3 +344,75 @@ html.quiz-active .star-school #app .basket-vessel{border-radius:4px 4px 11px 11p
    flex:1 0 auto;padding-inline:6px;font-size:17px
  }
 }
+
+/* School routes. The small-screen and tablet menus share the same actions. */
+.star-school[data-learner=se]:not([data-view=quiz]) #app .header .nav{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:start;
+ min-width:min(100%,298px)
+}
+.star-school[data-learner=se] #app .header .nav>button,
+.star-school #app .header .other-lessons summary{
+ display:flex;align-items:center;justify-content:center;gap:5px;min-height:48px;
+ padding:5px 6px;line-height:1.1;border-radius:10px;cursor:pointer;
+ font:400 clamp(16px,4.2vw,19px) var(--moon-type);white-space:nowrap
+}
+.star-school #app .header .other-lessons{position:relative;z-index:8}
+.star-school #app .header .other-lessons summary{background:#463561;color:#fff6e6;list-style:none}
+.star-school #app .header .other-lessons summary::-webkit-details-marker{display:none}
+.star-school #app .header .other-lessons summary::after{
+ content:'';width:7px;height:7px;border-right:3px solid #ffce7c;border-bottom:3px solid #ffce7c;transform:translateY(-2px) rotate(45deg)
+}
+.star-school #app .header .other-lessons[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.star-school #app .header .other-lessons:not([open])>div{display:none}
+.star-school #app .header .other-lessons>div{
+ display:grid;gap:4px;position:absolute;right:0;top:calc(100% + 7px);padding:6px;
+ min-width:157px;border-radius:12px;background:#30234e;border:2px solid #c9a3cc;box-shadow:0 6px 10px #150d22a6
+}
+.star-school[data-learner=se]:not([data-view=quiz]) #app .header .nav .other-lessons button{
+ width:100%;min-height:46px;font-size:18px;white-space:nowrap;padding:5px 9px
+}
+.star-school #app .header .nav button img,
+.star-school #app .picture-games img,.star-school #app .fit-link img{image-rendering:pixelated}
+.star-school #app .picture-games{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,1.5vw,15px);margin-top:17px
+}
+.star-school #app .picture-games button{
+ display:flex;align-items:center;justify-content:center;gap:12px;min-height:96px;
+ color:#392549;background:#ffefc6;padding:10px 5px;border:2px solid #fffbda;border-radius:14px;
+ box-shadow:inset 0 -5px #d1915d4a,0 4px #150f30;font:400 clamp(17px,2.1vw,23px)/1.15 var(--moon-type)
+}
+.star-school #app .picture-games button:nth-child(2){background:#cceff5;border-color:#e3ffff}
+.star-school #app .picture-games button:nth-child(3){background:#f7d8ed;border-color:#ffedfc}
+.star-school #app .picture-games img{width:clamp(43px,11.5vw,61px);height:auto;filter:drop-shadow(0 3px #201a4526)}
+.star-school #app .primary-routes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 12px}
+.star-school #app .primary-routes .seed-tree-link,
+.star-school #app .primary-routes .fit-link{
+ display:flex;align-items:center;gap:10px;min-width:0;margin:0;
+ padding:11px 14px;font:400 20px/1.16 var(--moon-type);text-decoration:none
+}
+.star-school #app .primary-routes .fit-link{
+ border:2px solid #baa7f2;border-radius:11px;color:#fff5d8;
+ background:linear-gradient(110deg,#51366d,#403658);box-shadow:0 4px #130f2c,inset 0 -4px #2e2248
+}
+.star-school #app .fit-link :is(small,strong){font-weight:400;display:block}
+.star-school #app .fit-link small{color:#f4dbff;font-size:15px;margin-bottom:4px}
+.star-school #app .fit-link b{margin-left:auto;font-size:17px;font-weight:400;color:#ffe89e}
+.star-school #app .primary-routes img{width:36px;height:auto}
+@media(max-width:680px){
+ .star-school #app .picture-games button{flex-direction:column;gap:6px;min-height:98px}
+ .star-school #app .primary-routes{gap:8px}
+ .star-school #app .primary-routes :is(.fit-link,.seed-tree-link){
+    gap:7px;padding:9px;font-size:clamp(16px,4.1vw,19px);min-height:70px;justify-content:center
+ }
+ .star-school #app .primary-routes img{width:clamp(25px,7.8vw,35px)}
+ .star-school #app .primary-routes b{display:none}
+ .star-school #app .primary-routes small{font-size:clamp(13px,3.4vw,15px)}
+}
+@media(max-width:354px){
+ .star-school #app .picture-games button{font-size:16px}
+ .star-school #app .primary-routes :is(.fit-link,.seed-tree-link){padding-inline:4px;gap:5px}
+ .star-school[data-learner=se] #app .header .nav button img{width:24px;height:auto}
+}
+@media(hover:hover){
+ .star-school #app .primary-routes>a:hover,.star-school #app .picture-games button:hover{filter:brightness(1.07)}
+}

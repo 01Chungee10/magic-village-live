@@ -1,5 +1,4 @@
 import * as Progress from './progress.js';
-import * as Growth from './growth.js';
 import * as IRT from './irt.js';
 import * as Retrieval from './retrieval.js?v=54';
 import * as MemoryModel from './memory-model.js?v=parent-v14-20261015';
@@ -34,19 +33,23 @@ function skillMatch(entry,skill){
  return n;
 }
 function subjectState(catalog,who,subject,now,profile){
- const stage=Progress.stageSelection(subject,who),rec=Growth.recommendation(subject,catalog,who),memory=MemoryModel.estimate(profile.games,subject);
+ const stage=Progress.stageSelection(subject,who),memory=MemoryModel.estimate(profile.games,subject);
  const skills=IRT.skillEvidence(profile.games,subject,stage);
  const focus=skills.find(s=>s.n>=2&&s.gap>0.04)||skills.find(s=>s.n>=2)||null;
  const games=catalog.filter(e=>compatible(e,subject,stage));
- // Consistently strong independent performance unlocks a guided preview of
- // the next STAGE, without changing the learner's selected stage or grade.
- if(rec.canAdvance){
-  const next=catalog.find(e=>isPlayable(e)&&e.growth===true&&e.subject===subject&&e.stage===stage+1);
-  if(next&&!games.some(e=>e.id===next.id))games.push(next);
+ // Recommend increasingly difficult new items when the learner has
+ // already succeeded at the intervening stages. Never edit a selection.
+ const trend=IRT.responseTrend(profile.games,subject,stage);
+ const ceiling=trend.support?stage:trend.ceiling;
+ if(subject!=='hanja'&&ceiling>stage){
+  for(const entry of catalog){
+   if(isPlayable(entry)&&entry.growth===true&&entry.subject===subject&&
+      entry.stage>stage&&entry.stage<=ceiling)games.push(entry);
+  }
  }
  const due=games.map(entry=>({entry,...dueStats(entry,who,now,memory.factor)})).filter(x=>x.count>0)
    .sort((a,b)=>b.priority-a.priority||b.count-a.count||Progress.gameProgress(a.entry.id,who).lastPlayed-Progress.gameProgress(b.entry.id,who).lastPlayed||a.entry.id.localeCompare(b.entry.id));
- return {subject,stage,rec,focus,games,due,memory};
+ return {subject,stage,focus,games,due,memory};
 }
 const mission=(order,kind,entry,strategy,reason,skill='')=>({
  order,kind,gameId:entry.id,subject:entry.subject,title:entry.title,emoji:entry.emoji||'✨',
@@ -82,7 +85,7 @@ export function plan(catalog,{who=Progress.learner(),now=Date.now(),preferredSub
    const record=Progress.gameProgress(entry.id,who),variety=new Set(entry.modes||[]).size;
    const unseen=(entry.questionIds||[]).filter(id=>!record.records[id]?.seen).length;
    return {entry,match:skillMatch(entry,state.focus?.skill),
-    higher:Number(entry.growth===true&&entry.stage===state.stage+1),
+    higher:entry.growth&&unseen?Math.max(0,entry.stage-state.stage):0,
     variety,unseen,rounds:record.finishedRounds,last:record.lastPlayed};
   }).sort((a,b)=>b.higher-a.higher||b.match-a.match||a.rounds-b.rounds||
    b.variety-a.variety||b.unseen-a.unseen||a.last-b.last||a.entry.id.localeCompare(b.entry.id));
@@ -91,7 +94,7 @@ export function plan(catalog,{who=Progress.learner(),now=Date.now(),preferredSub
  if(challenge){
   const focus=challengeState.focus;
   const reason=challenge.growth===true&&challenge.stage>challengeState.stage?
-    '스스로 맞힌 새로운 문제들이 쌓여 한 단계 높은 문제를 맛봐요. 학년과 선택한 단계는 그대로예요.':
+    '새 문제를 혼자 풀었어요. 이번엔 '+challenge.stage+'단계 문제에 도전해 볼까요?':
    focus&&focus.n>=2&&focus.gap>0.04?
     '최근 풀이에서 더 연습할 가치가 있는 '+(focus.skill==='math.part-whole'?'전체와 부분':focus.skill)+'을(를) 알맞은 난도로 연습해요.':
     '이전에 만난 유형과 다른 방법으로, 현재 실력에 맞춰 조금 더 도전해요.';

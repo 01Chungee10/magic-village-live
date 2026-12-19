@@ -150,3 +150,10 @@ dd{margin:0;white-space:pre-wrap;unicode-bidi:plaintext}
 .goal-task b{display:block;color:#564476;margin-bottom:2px}
 .goal-task.done{background:#d9f3e2;color:#194f39}
 .goal-task.done b{color:inherit}
+
+.delivery{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:13px 16px;border:1px solid #8d78ac;border-radius:13px;background:#30264a}
+.delivery p{font-size:14px;color:#f3eaff;line-height:1.45}
+.delivery strong{color:var(--mint);font-size:16px}
+.delivery[data-state=pending] strong{color:var(--gold)}
+.delivery a,.delivery button{flex:none;font-size:15px}
+@media(max-width:510px){.delivery{align-items:stretch;flex-direction:column;gap:8px}}

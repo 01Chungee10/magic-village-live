@@ -110,11 +110,13 @@ export async function pairFamily(code){
  const state={version:STATE_VERSION,familyId:data.familyId,deviceId:data.deviceId,deviceKey:key,
   revision:0,lastHash:'',canonicalVersion:0,canonicalHash:'',lastSyncedAt:0,learners:data.learners||{}};
  saveCloudState(state);
+ globalThis.dispatchEvent?.(new Event('magic-family-linked'));
  return {paired:true,familyId:data.familyId};
 }
 export function unpairFamily(){
  if(syncTimer){clearTimeout(syncTimer);syncTimer=null;}
  remove(PAIRING_KEY);remove(CLOUD_STATE_KEY);
+ globalThis.dispatchEvent?.(new Event('magic-family-unlinked'));
  return true;
 }
 
@@ -219,6 +221,7 @@ async function performSync(){
  const code=pairingCode();
  if(!code)throw new Error('이 기기를 가족 마법마을에 먼저 연결해 주세요.');
  let state=await ensurePaired(code);
+ globalThis.dispatchEvent?.(new Event('magic-family-refresh'));
  let downloaded=false,legacyImported=0,canonicalCommitted=false,conflictRetries=0;
  let canonical=await pullCanonical(code);
 

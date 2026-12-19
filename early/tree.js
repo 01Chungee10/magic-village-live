@@ -1,5 +1,5 @@
 import {earlyParts,choiceLang} from '../platform/voice-text.js?v=66';
-import {plans,tailored,pickJourney,journeyKey,resume,keepJourney,logEarly} from './adaptive.js?v=65';
+import {plans,journeyPlan,tailored,pickJourney,journeyKey,resume,keepJourney,logEarly} from './adaptive.js?v=65';
 import {sessionId,restoreIndex} from '../platform/trace.js?v=60';
 import {treeDiagram} from './branches.js?v=60';
 import {grades,roles,sizeOf,bankSize,subjects,groups,paths,subjectOf,nodes,keyOf,before,after,recordKey,restore,day,mode,prepare,submit,advance,finish,nextKey,links} from './path.js?v=65';
@@ -13,6 +13,9 @@ const root=document.querySelector('#root'), voice=document.querySelector('#voice
 const params=new URLSearchParams(location.search);
 if(['tae','se'].includes(params.get('who')))selectLearner(params.get('who'));
 const who=learner(),name=who==='se'?'세희':'태희',store=recordKey(who);
+const little=who==='se';
+document.body.dataset.track=little?'preschool':'primary';
+let showCourses=false;
 const state=restore(read(store),who);
 if(subjects.some(s=>s.id===params.get('subject')))state.subject=params.get('subject');
 if(['0','1','2'].includes(params.get('grade')))state.grade=Number(params.get('grade'));
@@ -29,41 +32,83 @@ const cardIcon=(s,i)=>s.id==='ma'?['star','abacus','strawberry','book','crystal'
 const kid=`<i class="kid" style="background-image:url(../pixel/assets/${who}.webp);background-position:0 ${(readPick(who)??0)*50}%"></i>`;
 const animal=(guide,pose='ready')=>`<img class="guide" alt="" src="./icons/${guide}-${pose}.png">`;
 const guideOf=p=>p.id==='kr-talk'?'fox':subjectOf(p).guide;
-const head=(back='./',text='배움터',right='')=>`<header class="top"><a class="back" href="${back}">‹ ${text}</a><h1>학년별 문제</h1>${right||`<a href="../village/?who=${who}" aria-label="${name}, 마을로 가기">${kid}마을</a>`}</header>`;
+const head=(back='./',text='배움터',right='')=>`<header class="top"><a class="back" href="${back}">‹ ${text}</a><h1>${page==='home'?(little?'세희의 놀이':'태희의 공부'):'학년별 문제'}</h1>${right||`<a href="../village/?who=${who}" aria-label="${name}, 마을로 가기">${kid}마을</a>`}</header>`;
 const warning=()=>temporary?'<div class="warning">지금은 이 화면에서만 기록돼요.</div>':'';
 const tabs=()=>`<nav aria-label="과목" class="subjects">${subjects.map(s=>`<button data-subject="${s.id}" aria-pressed="${s===current()}">${pic(s.picture,'')}<span>${s.name}</span></button>`).join('')}</nav>`;
 function seed(k){
  const n=nodes[k];
  return `<a class="seed" data-key="${k}" data-l="${level(k)}" href="#play/${k}" aria-label="${grades[n.g]} ${n.title}, ${status(k)}">${pic(level(k)>1?level(k)===3?'flower':'sprout':state.runs[k]?'book':'leaf','')}<span>${grades[n.g]}</span><small>${status(k)}</small></a>`;
 }
+// Preschool launches a short, illustrated activity. The full bank and the
+// same graded questions remain available through an explicit choice.
+const picturePicks=[
+ ['ma-shape','triangle',['모양 찾기','모양 찾기','도형 찾기']],
+ ['lf-nature','butterfly',['동물 찾기','식물 관찰','자연 관찰']],
+ ['kr-sound','book',['말소리 듣기','글자 바꾸기','받침 찾기']]
+];
+const topicGrid=(s,g)=>s.paths.map((p,i)=>`<article>
+ <a href="#path/${keyOf(p,g)}" class="branch">${pic(cardIcon(s,i),'')}<strong>${p.title}</strong><span>살펴보기 ›</span></a>
+ <div class="rail">${p.nodes.map((_,i)=>seed(keyOf(p,i))).join('')}</div>
+ </article>`).join('');
 function home(){
  const s=current(),g=state.grade,total=s.paths.length*3;
  const agenda=plans(who,s.id).filter(a=>!a.resolved&&nodes[a.key].g<=g);
  const due=agenda.find(a=>a.ready&&!state.runs[a.key]),saved=resume(who,s.id);
  const usual=nextKey(state,s,g);
  const k=!state.runs[usual]&&due&&nodes[due.key].g===g?due.key:usual,n=nodes[k];
+ const fit=journeyPlan(who,s,g);
+ const pace=saved?'resume':due?'review':fit.support?'support':fit.ceiling>g?'preview':fit.strong?'challenge':'fit';
+ const action={
+  resume:'맞춤 문제 이어 풀기',review:'다시 풀어 보기',support:'한 걸음씩 세 문제',
+  preview:'한 단계 더 도전하기',challenge:'새로운 문제에 도전하기',fit:little?'내게 맞는 세 문제':'맞춤 문제 3개 풀기'
+ }[pace];
  const note=saved?`${saved.past.length+1}번째 문제부터 이어서 해요.`:
   due?`${nodes[due.key].title} · 다른 문제로 다시 만나요.`:
-  agenda.length?'내일 다른 문제로 한 번 더 만나요.':'한 문제씩 나에게 맞춰 바뀌어요.';
+  pace==='support'?'쉬운 예로 연습하고 혼자 풀어 봐요.':
+  pace==='preview'?grades[fit.ceiling]+' 문제도 조금씩 만나 봐요.':
+  pace==='challenge'?'배운 방법을 다른 문제에 써 봐요.':
+  agenda.length?'내일 다른 문제로 한 번 더 만나요.':'한 문제씩 풀 때마다 난이도가 바뀌어요.';
  const clear=s.paths.flatMap(p=>p.nodes.map((v,g)=>keyOf(p,g))).filter(k=>level(k)>1).length;
  const recommend=state.runs[k]?'이어서 풀기':due?.key===k?'다시 풀기':state.progress[k]?.due<=day()?'복습하기':'문제 풀기';
  const last=state.last&&state.runs[state.last]&&state.last!==k?nodes[state.last]:null;
- return `${head('../learning.html?who='+who,'배움터')}<main class="wrap">${warning()}
- ${tabs()}
- <section class="hero"><div><b>${name}의 ${s.name} · ${grades[g]}</b>
- <h2>${n.title}</h2><a class="gold" href="#play/${k}">${recommend} <i>›</i></a></div>
- <div class="friends">${animal(guideOf(n.p))}${kid}</div></section>
- <a class="adapt-link" href="#fit/${s.id}">${pic('crystal','')}<div><strong>${saved?'맞춤 문제 이어 풀기':'맞춤 문제 3개 풀기'}</strong><small>${note}</small></div><b>›</b></a>
- <div class="prefs"><b>추천 단계</b><div role="group" aria-label="추천 단계">${grades.map((text,i)=>`<button data-grade="${i}" aria-pressed="${i===g}">${text}</button>`).join('')}</div>
- <a href="#map">학습 순서 ›</a></div>
- ${last?`<a class="resume" href="#play/${state.last}">하던 놀이 · ${last.title} <b>이어 풀기 ›</b></a>`:''}
- <div class="subtitle"><h2>${s.name} 주제 <span>${clear} / ${total}</span></h2><a href="#bank">문제 모음 ›</a></div>
- <p class="small">${s.focus} 어느 단계든 눌러서 시작할 수 있어요.</p>
- <div class="branches">${s.paths.map((p,i)=>`<article>
- <a href="#path/${keyOf(p,g)}" class="branch">${pic(cardIcon(s,i),'')}<strong>${p.title}</strong><span>살펴보기 ›</span></a>
- <div class="rail">${p.nodes.map((_,i)=>seed(keyOf(p,i))).join('')}</div>
- </article>`).join('')}</div>
- <div class="endlinks"><a href="../learning.html?who=${who}">배움터</a><a href="#map">학습 순서와 기록</a><a href="#bank">문제 모음</a></div></main>`;
+ const lastLink=last?`<a class="resume" href="#play/${state.last}">${last.title} <b>이어 풀기 ›</b></a>`:'';
+ const prefs=`<div class="prefs"><b>추천 단계</b><div role="group" aria-label="추천 단계">${grades.map((text,i)=>`<button data-grade="${i}" aria-pressed="${i===g}">${text}</button>`).join('')}</div>
+ <a href="#map">학습 순서 ›</a></div>`;
+ const overview=`<div class="subtitle"><h2>${s.name} 주제 <span>${clear} / ${total}</span></h2><a href="#bank">문제 모음 ›</a></div>`;
+ const hero=`<section class="hero"><div><b>${name}의 ${s.name} · ${grades[g]}</b>
+ <h2>${n.title}</h2>${little?
+   `<button class="gold" data-hear="${k}">${pic('listen','')}${state.runs[k]?'이어 풀기':'듣고 풀기'}</button>`:
+   `<a class="gold" href="#play/${k}">${recommend} <i>›</i></a>`}</div>
+ <div class="friends">${animal(guideOf(n.p))}${kid}</div></section>`;
+ const adaptive=`<a class="adapt-link" data-pace="${pace}" href="#fit/${s.id}">${pic('crystal','')}<div><strong>${action}</strong>${!little||saved||due||pace==='preview'?`<small>${note}</small>`:''}</div><b>›</b></a>`;
+ const start=`${head('../learning.html?who='+who,'배움터')}<main class="wrap study-home">${warning()}`;
+ if(little){
+  const choices=picturePicks.map(([id,icon,titles])=>{
+   const key=id+'-'+g,title=titles[g];
+   return `<button data-hear="${key}" aria-label="${title} · 듣고 풀기">${pic(icon,'')}<span>${title}</span></button>`;
+  }).join('');
+  return `${start}${hero}${lastLink}
+  <nav class="picture-choices" aria-label="그림을 눌러 시작하기">${choices}</nav>
+  ${adaptive}
+  ${prefs}
+  <details class="branches more-choices" ${showCourses?'open':''}>
+   <summary>${pic('book','')}다른 과목과 단계</summary>
+   ${tabs()}${overview}
+   <div class="course-list">${topicGrid(s,g)}</div>
+  </details>
+  <div class="endlinks"><a href="../pixel/?who=${who}#shop">${pic('star','')}옷장</a><a href="#bank">문제 모음</a></div></main>`;
+ }
+ const reviews=s.paths.map(p=>keyOf(p,g)).filter(id=>state.progress[id]?.due<=day()&&!state.runs[id]);
+ const revisit=due?.key||reviews.sort((a,b)=>state.progress[a].due-state.progress[b].due)[0];
+ const review=revisit?`<a class="review-link" href="#play/${revisit}">${pic('clock','')}<div><strong>오늘 복습하기</strong><small>${nodes[revisit].title}</small></div><b>›</b></a>`:'';
+ const count=s.paths.filter(p=>level(keyOf(p,g))>=2).length;
+ return `${start}${tabs()}${hero}${lastLink}
+ <nav class="learning-plan" aria-label="오늘 할 일">${adaptive}${review}
+  <a class="growth-link" href="#map">${pic('sprout','')}<div><strong>${grades[g]} ${s.name} 기록</strong><small>혼자 해결한 주제 ${count} / ${s.paths.length}개</small></div><b>›</b></a>
+ </nav>
+ ${prefs}${overview}
+ <div class="branches">${topicGrid(s,g)}</div>
+ <div class="endlinks"><a href="../pixel/?who=${who}#shop">${pic('star','')}옷장</a><a href="#map">학습 순서와 기록</a><a href="#bank">문제 모음</a></div></main>`;
 }
 const futureNames=['초3~4','초5~6','중학교','고등학교'];
 function ladder(p){
@@ -146,7 +191,8 @@ function controls(q,r){
 }
 function question(){
  const r=active,n=nodes[key],q=itemOf(),s=subjectOf(n.p),t=mode(q),f=r.feedback;
- const command={order:'순서대로 누르기',multi:'두 개 고르기',one:'하나 고르기',number:'숫자 넣기'}[t];
+ const command=(little?{order:'차례로 눌러 봐',multi:'두 개 골라 봐',one:'하나 골라 봐',number:'숫자를 눌러 봐'}:
+  {order:'순서대로 누르기',multi:'두 개 고르기',one:'하나 고르기',number:'숫자 넣기'})[t];
  const exit=page==='try'?'#bank':'#home';
  const guide=animal(guideOf(n.p),f?.ok?'glad':f||hintOpen?'think':'ready');
  const extra=q.text?`<div class="passage ${s.id==='en'?'english':''} ${s.id==='hj'?'ideogram':''}" lang="${s.id==='en'?'en':'ko'}">${label(q.text)}</div>`:'';
@@ -198,7 +244,7 @@ function say(){
  }
  const token=++call;
  speaking=true;$('[data-listen]').textContent='멈춤';
- speakNarration(parts,{onStatus:t=>{
+ speakNarration(parts,{slow:little,onStatus:t=>{
    if(token!==call)return;
    if(t.includes('없어요')){voice.textContent=t;voice.classList.add('bad');setTimeout(()=>{if(token===call)voice.classList.remove('bad')},3000)}
  }}).finally(()=>{
@@ -340,13 +386,23 @@ root.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b||b.disabled)return;
  const a=b.dataset;
  if(playing()){input(a);return}
+ if(a.hear&&little&&Object.hasOwn(nodes,a.hear)){
+  // Stay within the initiating tap so Safari can unlock the speech player.
+  go('play/'+a.hear);say();return;
+ }
  if(a.print!=null){window.print();return}
+ if(little&&page==='home')showCourses=!!$('.more-choices[open]');
  if(a.subject)state.subject=a.subject;
  else if(a.grade!=null)state.grade=Number(a.grade);
  else return;
  save();const y=scrollY;
  render();window.scrollTo(0,y);
+ const target=a.subject?'[data-subject="'+a.subject+'"]':'[data-grade="'+a.grade+'"]';
+ root.querySelector(target)?.focus({preventScroll:true});
 });
+root.addEventListener('toggle',ev=>{
+ if(ev.target.matches('.more-choices'))showCourses=ev.target.open;
+},true);
 addEventListener('keydown',ev=>{
  if(ev.altKey||ev.ctrlKey||ev.metaKey||!playing())return;
  if(ev.key==='Escape'){go(page==='try'?'bank':'home');return}

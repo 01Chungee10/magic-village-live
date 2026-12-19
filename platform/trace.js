@@ -2,7 +2,7 @@ import {VERSION,estimate,probability,rank} from './route-irt.js?v=60';
 import {observeStudy} from './study.js?v=60';
 import {observeWin,starDelta} from './trace-stars.js';
 
-// Device-local append-only trace. This database has no sync or analytics client.
+// Device-local append-only trace. Only paired devices exchange results via trace-sync.
 // Write each action to a journal before yielding control; archive transactions
 // remove journal entries only after IndexedDB reports successful completion.
 const PREFIX='mv-trace-row-v1:',INDEX='mv-trace-items-v1:',DATABASE='magic-village-trace-v1';
@@ -202,9 +202,10 @@ export function recordTrace(input){
   if(source==='early'||source==='festival'||source==='post')markSize(who,source,subject,table);
  }
  void archive(row);
+ globalThis.dispatchEvent?.(new Event('magic-trace-recorded'));
  return {...row,saved,earned};
 }
-async function readLocal(who){
+export async function readLocal(who){
  const rows=new Map(),add=r=>{if(r?.who===who&&r.id)rows.set(r.id,r)};
  const buffer=pending();buffer.forEach(add);for(const row of ram.values())add(row);
  try{
@@ -275,7 +276,7 @@ export async function restoreIndex(who){
  }catch{}
  rebuild(who,await readLocal(who));
 }
-// An explicit user action in the parent view is the only caller. A single
+// Called by the parent import and paired family synchronization. A single
 // add-only transaction leaves existing rows untouched, even across tabs.
 export async function addArchive(who,rows){return (await addArchiveRows(who,rows)).length}
 export async function addArchiveRows(who,rows){
@@ -311,6 +312,10 @@ export async function readAll(who){
    const {readSchool}=await import('./school-history.js?v=59');
    school=await readSchool(who);
  }catch{note('기존 배움터 기록 일부를 읽지 못했어요.')}
+ // A genuine archived answer from a paired device contains more detail
+ // than the five-attempt school snapshot. Never count both copies.
+ const detailed=new Set(local.filter(r=>r.cloudCopy&&r.source==='school').map(r=>r.id));
+ school=school.filter(r=>!r.summaryOnly||!detailed.has(r.id));
  const originals=new Set(school.map(r=>r.id));
  const rows=local.filter(r=>r.source!=='school'||!originals.has(r.id)).map(r=>{
   const activity=activityKind(r);

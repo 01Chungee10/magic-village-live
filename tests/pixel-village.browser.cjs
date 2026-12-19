@@ -27,7 +27,14 @@ const errors=new Set();
    await p.waitForSelector('#fx[data-renderer='+renderer+']',{state:'attached'});
    assert.equal(await p.locator('#portals button').count(),6);
  };
- const choose=id=>click('#places [data-visit="'+id+'"]');
+ const choose=async id=>{
+   const target='#places [data-visit="'+id+'"]';
+   if(await p.locator('#places .other-games:not([open]) [data-visit="'+id+'"]').count()){
+     await click('#places .other-games summary');
+     assert.ok(await p.locator(target).first().isVisible());
+   }
+   await click(target);
+ };
  const house=async id=>{
    await click('[data-house="'+id+'"]');
    await p.waitForSelector('#place[open]');

@@ -319,7 +319,28 @@ for(const b of document.querySelectorAll('[data-who]'))b.onclick=()=>{
 };
 $('filters').addEventListener('input',filter);
 $('reset').onclick=reset;
-$('reload').onclick=()=>load(who);
+function refresh(){
+ load(who);window.dispatchEvent(new Event('magic-sync-request'));
+}
+$('reload').onclick=refresh;
+$('cloud-retry').onclick=refresh;
+window.addEventListener('magic-trace-status',({detail})=>{
+ const {state,at,received}=detail;
+ $('delivery').dataset.state=state;
+ $('cloud-link').hidden=state!=='local';
+ $('cloud-retry').hidden=state==='local';
+ $('cloud-retry').disabled=state==='syncing';
+ const time=at?stamp(at).slice(5,16):'';
+ const copy={
+  local:['이 기기에 저장','가족 기기를 연결하면 다른 기기에서 푼 문제도 함께 볼 수 있습니다.'],
+  syncing:['가족 기록 확인 중','저장된 기록을 먼저 보여 드립니다.'],
+  synced:['가족 기록 동기화 완료',time+' (한국 시간) · 연결된 기기의 풀이 내역을 합쳤습니다.'],
+  pending:['동기화 대기','기기에 남은 기록은 연결이 복구되면 다시 전송합니다.']
+ }[state];
+ if(!copy)return;
+ $('cloud-title').textContent=copy[0];$('cloud-note').textContent=copy[1];
+ if(received>0&&!pending)load(who);
+});
 $('prev').onclick=()=>{page--;showPage(true)};
 $('next').onclick=()=>{page++;showPage(true)};
 $('json').onclick=()=>{if(ready&&all.length)download(JSON.stringify(all,null,2),'application/json;charset=utf-8','json')};
@@ -352,7 +373,7 @@ $('add-records').onclick=async()=>{
  try{
   const added=await addArchiveRows(info.who,info.rows);
   const art=mergeArtwork(info.who,added);
-  await load(info.who);
+  await load(info.who);window.dispatchEvent(new Event('magic-sync-request'));
   $('preview').textContent=names[who]+'의 새 기록 '+count(added.length)+'건을 추가했습니다.'+
     (!art.saved?' 기록은 보관했지만 작품을 전시할 저장 공간이 부족합니다.':
       art.changed?' 축제의 빈자리와 깃발 모음에 작품을 추가했습니다.':'');

@@ -280,3 +280,78 @@ body.playing{background:#211a41}
 .stamps .px{width:42px;height:42px;image-rendering:pixelated;margin:auto}
 .stamps strong{font-size:18px;word-break:keep-all}.stamps span{font-size:15px;color:var(--mint)}
 @media(max-width:500px){.stamps{gap:6px}.stamps li{padding:12px 4px}.stamps strong{font-size:16px}.stamps span{font-size:14px}.stamps .px{width:34px;height:34px}}
+
+/* Keep schoolwork and a child's first picture menu separate, with the
+   complete curriculum still one disclosure away for either sibling. */
+.study-home .hero .gold{min-height:52px}
+.study-home .hero .gold .px{width:27px;height:27px}
+.study-home .hero+.resume{margin-top:15px}
+.study-home .endlinks .px{width:24px;height:24px}
+.study-home .adapt-link strong{font-size:clamp(17px,2.5vw,20px)}
+.study-home .adapt-link small,.learning-plan small{margin-top:3px;line-height:1.32}
+.picture-choices,.learning-plan,.course-list{display:grid;gap:12px;margin-top:18px}
+.picture-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+.picture-choices button{
+ display:flex;flex-direction:column;gap:10px;padding:16px 4px 18px;
+ background:#fff1d1;color:#412547;border:2px solid #ecba88;
+ border-radius:13px;box-shadow:inset 0 -5px #e4b790,0 4px #160e29;
+ font-size:clamp(17px,3vw,23px);text-align:center;line-height:1.15}
+.picture-choices button:nth-child(2){background:#def9ed;border-color:#8dd9c1;box-shadow:inset 0 -5px #8dd9c1,0 4px #160e29}
+.picture-choices button:last-child{background:#e9e1ff;border-color:#c2b0ef;box-shadow:inset 0 -5px #c2b0ef,0 4px #160e29}
+.picture-choices .px{width:clamp(48px,12vw,78px);height:clamp(48px,12vw,78px)}
+.more-choices.branches{display:block;margin-top:14px}
+.more-choices summary{
+ display:flex;gap:10px;align-items:center;min-height:52px;list-style:none;cursor:pointer;
+ padding:8px 14px;border-radius:10px;background:#3d315f;border:2px solid #987fba;
+ color:#ffefcc;box-shadow:0 3px #140f24;font-size:19px}
+.more-choices summary::-webkit-details-marker{display:none}
+.more-choices summary:after{content:"";width:10px;height:10px;margin-left:auto;border-right:3px solid #ffde7e;border-bottom:3px solid #ffde7e;transform:translateY(-3px) rotate(45deg)}
+.more-choices[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.more-choices summary:focus-visible{outline:3px solid #05dbff;outline-offset:3px}
+.more-choices .subjects{margin-top:16px}
+.course-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.learning-plan{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));margin-bottom:16px}
+.learning-plan a{
+ display:flex;justify-content:flex-start;gap:12px;text-align:left;margin:0;
+ min-height:76px;padding:10px 14px;border-radius:11px;box-shadow:0 3px #16142b;
+ border:2px solid #8fd8bc;font-size:clamp(17px,2.5vw,20px)}
+.learning-plan b{font-size:28px;color:var(--gold);margin-left:auto}
+.learning-plan small{display:block;font-size:15px;color:#fff0dc}
+.learning-plan .growth-link{background:#403365;border-color:#9e89c6}
+.learning-plan .review-link{background:#6d3c55;border-color:#ecba88}
+[data-track=preschool] .study-home{max-width:760px}
+[data-track=preschool] .study-home .hero{min-height:clamp(178px,30dvh,276px)}
+[data-track=preschool] .qbar [data-listen]{background:#a7f3d9;border-color:#d5fff1;color:#183d49;box-shadow:inset 0 -4px #70bba6,0 3px #19142c}
+[data-track=preschool] .qbar .gold{flex:1.25}
+[data-track=preschool] .quiz[data-size="0"]{--choice:clamp(68px,10dvh,88px);--bar:60px;--answer:clamp(21px,3.5vw,27px);--item:clamp(48px,8vw,68px)}
+[data-track=preschool] .instruction:not(.help){color:#e5fff4}
+@media(max-width:700px){
+ .course-list{grid-template-columns:1fr}
+ .picture-choices{gap:8px;margin-top:13px}
+ .picture-choices button{padding:13px 2px 15px;gap:7px}
+ .study-home .hero .gold{padding-inline:11px}
+ .study-home .adapt-link{padding:10px 13px}
+ .learning-plan{gap:10px;margin-top:14px}
+ .learning-plan a{min-height:66px;padding:8px 12px}
+}
+@media(max-width:360px){
+ .picture-choices button{font-size:15px}
+ [data-track=preschool] .study-home{padding-top:10px}
+ [data-track=preschool] .study-home .hero{padding:15px 12px;min-height:168px}
+ .study-home .hero .gold{padding-inline:8px}
+ [data-track=preschool] .qbar [data-listen]{gap:3px}
+}
+@media(max-height:590px) and (orientation:landscape){
+ .study-home .hero{min-height:154px;padding:12px 4%}
+ .study-home .friends{max-width:178px}
+ [data-track=preschool] .quiz[data-size="0"]{--bar:46px;--choice:54px;--item:37px;--answer:19px}
+}
+
+.top :is(a,button){min-width:44px}
+.study-home .adapt-link:is([data-pace=preview],[data-pace=challenge]){
+ border-color:#ffd279;background:linear-gradient(112deg,#5c3654,#413067)}
+.study-home .adapt-link[data-pace=review]{border-color:#f0c592}
+@media(max-width:460px){
+ .playing:has(#voice-disclosure) .qtop span{visibility:hidden}
+ .playing #voice-disclosure{max-width:calc(100vw - 177px)!important;left:calc(50% - 14px)!important;font-size:12px!important;padding:4px 6px!important;top:10px!important}
+}

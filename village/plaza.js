@@ -114,6 +114,37 @@ const guides={
  garden:['squirrel','식물 키우기·길이 재기','꽃에 물을 주거나 리본 길이를 재 볼까?'],
  harbor:['fox','물고기 돌보기·직업','물고기에게 먹이를 주고 바다에 사는 친구들을 만나 보자.']
 };
+const preschool=who==='se';
+const track=preschool?'preschool':'primary';
+dialog.dataset.track=track;
+$('town').dataset.track=track;
+// Keep every destination reachable. Reading-heavy activities are one layer
+// deeper for early readers and the chosen curriculum level is left intact.
+const first={
+ academy:['../early/','../learning.html?game=growth-english-1'],
+ library:['../early/?subject=kr','../early/?subject=hj'],
+ garden:['../pixel/?walk=1','../learning.html?game=fairy-baskets'],
+ post:['../moon-post/?mission=sort','../moon-post/'],
+ closet:['../pixel/','shop'],harbor:['pond','ocean']
+};
+const littleLabels={
+ '../early/':'그림 보고 풀기','../early/?subject=kr':'말소리 듣기','../early/?subject=hj':'한자 그림 찾기',
+ '../learning.html?game=growth-english-1':'동물 이름 듣기','../pixel/?walk=1':'나비와 꽃 찾기',
+ '../learning.html?game=fairy-baskets':'딸기 나누기','../moon-post/?mission=sort':'편지 나누기',
+ '../moon-post/':'선물 배달하기','../pixel/':'옷 갈아입기',shop:'선물 고르기',pond:'물고기 밥 주기',ocean:'바닷속 구경하기'
+};
+if(preschool){
+ const descriptions={
+  academy:['그림·소리','그림을 보고, 소리를 듣고 골라 봐.'],
+  post:['편지·선물','편지를 나누고 선물을 전해 볼까?'],
+  library:['말소리·글자','소리를 듣고 글자를 찾아볼까?'],
+  garden:['꽃·딸기','꽃을 찾거나 딸기를 나눠 보자.'],
+  closet:['옷·선물','어떤 옷을 입어 볼까?'],
+  harbor:['물고기·바다','물고기를 만나러 가자.']
+ };
+ for(const [kind,words] of Object.entries(descriptions))guides[kind]=[guides[kind][0],...words];
+ pages.library.unshift(['말소리 듣기','../early/?subject=kr'],['한자 그림 찾기','../early/?subject=hj']);
+}
 const extra=['academy','post','garden','library','closet','harbor'];
 const shortcuts=[['과목별 놀이 고르기','../learning.html'],['학습 설정·현황','../learning.html?view=parents'],['아이별 학습 성과','../review/']];
 function guideArt(id,pose='ready'){
@@ -133,15 +164,54 @@ function choice(label,target,style='',detail=''){
  $('places').append(node);
  return node;
 }
+function quickStart(){
+ let subject='ma',ongoing=false;
+ const terms={ma:'수학',kr:'국어',lf:'생활',en:'영어',hj:'한자'};
+ try{
+  const saved=JSON.parse(localStorage.getItem('magic-village-early-v1:'+who));
+  if(Object.hasOwn(terms,saved?.subject))subject=saved.subject;
+  for(const id of new Set([subject,...Object.keys(terms)])){
+   const run=JSON.parse(localStorage.getItem('magic-village-fit-v1:'+who+':'+id));
+   if(run?.roaming&&Array.isArray(run.past)){subject=id;ongoing=true;break}
+  }
+ }catch{}
+ const title=ongoing?terms[subject]+' 이어 풀기':preschool?'보고 듣고 풀기':terms[subject]+' 맞춤 세 문제 풀기';
+ const href=preschool&&!ongoing?'../early/':'../early/#fit/'+subject;
+ const card=choice(title,href,'em quick',preschool?'그림과 소리로 시작해요':'내가 푼 문제에 따라 바뀌어요');
+ const portrait=guideArt('academy','glad');card.prepend(portrait);
+}
+function activities(id){
+ const rows=pages[id],top=first[id];
+ if(!preschool){
+  const order=id==='academy'?['../early/','adaptive','../learning.html','growth']:
+   id==='library'?['korean','../learning.html?view=workbooks','../learning.html?game=clue-library']:[];
+  const rank=([,key])=>order.includes(key)?order.indexOf(key):order.length;
+  for(const [text,key,detail] of [...rows].sort((a,b)=>rank(a)-rank(b))){
+   choice(text,key,'activity',key==='../early/'?'학습 순서 · 오늘의 복습':detail);
+  }
+  return;
+ }
+ const main=top.map(t=>rows.find(r=>r[1]===t));
+ for(const [,target] of main)choice(littleLabels[target],target,'activity favorite');
+ const rest=rows.filter(row=>!top.includes(row[1]));
+ if(!rest.length)return;
+ const detail=document.createElement('details'),head=document.createElement('summary');
+ detail.className='other-games';head.textContent='다른 놀이 '+rest.length+'개 보기';
+ detail.append(head);
+ const links=document.createElement('div');
+ for(const [text,target,description] of rest)links.append(choice(text,target,'activity',description));
+ detail.append(links);$('places').append(detail);
+}
 function openMenu(id='map'){
  stopTravel();held.clear();hint.classList.add('fade');
  const all=id==='map';
  $('places').replaceChildren();
  dialog.dataset.page=id;
- $('place-title').textContent=all?'건물별 놀이 고르기':names[id];
+ $('place-title').textContent=all?people[who]+'의 마을 지도':names[id];
  $('back-map').hidden=all;
  if(all){
-   for(const kind of extra){
+   quickStart();
+   for(const kind of (preschool?['academy','garden','post','closet','harbor','library']:extra)){
      const b=choice(names[kind],kind,'house',guides[kind][1]);
      b.prepend(miniature(kind));
      b.onclick=()=>openMenu(kind);
@@ -154,9 +224,10 @@ function openMenu(id='map'){
    $('places').append(friend);
    const i=houses.findIndex(h=>h[0]===id),book=loadBook(who);
    const v=firstVariant(book.journeys[book.grade],i);
+   activities(id);
    choice(activityNames[0][i][v],'../festival/#'+id,'em invite',v?'1장 복습 · '+houses[i][6]:'1장 · '+houses[i][2]);
    choice('이 건물의 이야기 놀이 6개 보기','../festival/season/#house-'+id,'stories');
-   pages[id].forEach(([label,target,detail])=>choice(label,target,'activity',detail));
+
  }
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
@@ -417,7 +488,7 @@ addEventListener('storage',e=>{
 addEventListener('pageshow',e=>{if(e.persisted)refresh()});
 calm.addEventListener('change',start);
 resize();new ResizeObserver(resize).observe(scene);
-wardrobe();start();message('친구나 건물을 눌러 놀이를 골라 봐!',3900);
+wardrobe();start();message(preschool?'동물 친구를 눌러 봐!':'마법학교에서 오늘의 문제를 풀어 볼까?',3900);
 const go=params.get('go');
 if(go==='map'||go==='plaza')openMenu();
 else if(['post','closet','library','harbor'].includes(go))openMenu(go);

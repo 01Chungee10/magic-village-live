@@ -1,3 +1,4 @@
+import {challengePolicy,challengeCeiling} from './challenge-policy.js';
 import {questionPattern, patternPenalty} from './question-variety.js';
 
 /** Provisional Bayesian 1PL-style IRT, adjusted for guessing on choice items.
@@ -113,31 +114,43 @@ export function skillEvidence(games,subject,stage=2){
   provisional:true
  })).sort((a,b)=>b.gap-a.gap||b.n-a.n||a.skill.localeCompare(b.skill));
 }
-/**
- * Child-facing challenge control is based only on independent FIRST answers.
- * It is a selection heuristic, not an empirically calibrated proficiency claim.
- * A run of successes lowers the desired probability of a correct response, so
- * the next item is more demanding when the source bank contains one.
- */
-export function responseTrend(games,subject,stage=2){
- const evidence=evidenceFor(games,subject,20);
- const streak=evidence.findIndex(e=>!e.correct);
- const consecutive=streak===-1?evidence.length:streak;
- const recent=evidence.slice(0,8);
- const accuracy=recent.length?recent.filter(e=>e.correct).length/recent.length:0;
- const model=estimate(evidenceFor(games,subject),STAGE_DIFFICULTY[stage]??0);
- const challenge=consecutive>=7&&accuracy>=0.8?0.19:
-  consecutive>=4&&accuracy>=0.7?0.14:consecutive>=2?0.08:0;
- const support=consecutive===0&&recent.length?0.09:0;
- return {consecutive,accuracy,n:model.n,theta:model.theta,uncertainty:model.uncertainty,challenge,support,provisional:true};
+// A recently assisted answer can pause escalation even though it
+// does not enter the ability estimate. Repeating a learned item cannot
+// extend an independent streak. Keep the scoring and pacing inputs apart.
+function latestDifficulty(games,subject){
+ let latest=null;
+ for(const [gameId,game] of Object.entries(games||{})){
+  for(const [id,record] of Object.entries(game.records||{})){
+   const item=itemAt(gameId,id);
+   if(item?.subject!==subject)continue;
+   const attempts=[...(record.attempts||[])];
+   if(record.firstAttempt)attempts.push(record.firstAttempt);
+   for(const a of attempts){
+    if(!Number.isFinite(a?.at)||typeof a.correct!=='boolean'||a.correct&&a.assisted===false)continue;
+    if(!latest||a.at>latest.at)latest={at:a.at,item};
+   }
+  }
+ }
+ return latest;
 }
-/** A single guided preview of the NEXT stage; it never edits the chosen stage. */
+export function responseTrend(games,subject,stage=2){
+ // Retain earlier band prerequisites even when the 120-item ability
+ // window has moved beyond them. estimate() applies its own recency cap.
+ const evidence=evidenceFor(games,subject,Infinity);
+ const model=estimate(evidence,STAGE_DIFFICULTY[stage]??0);
+ const last=latestDifficulty(games,subject);
+ const rows=evidence.map(e=>({correct:e.correct,band:e.item.stage,at:e.at}));
+ const policy=challengePolicy(model,rows,last?.at);
+ const ceiling=challengeCeiling(stage,4,model,policy,rows,
+  (theta,band)=>predicted(theta,{b:STAGE_DIFFICULTY[band],c:.18}));
+ return {...model,consecutive:policy.streak,accuracy:policy.accuracy,
+  challenge:policy.lift,support:policy.support ? .10 : 0,target:policy.target,ceiling,
+  scaffold:policy.support?last?.item:null};
+}
+// This is a recommendation. The saved curriculum selection is unchanged.
 export function challengeStage(games,subject,stage){
- if(!Object.hasOwn(STAGE_DIFFICULTY,stage))return stage;
- if(stage>=4)return stage;
- const trend=responseTrend(games,subject,stage);
- const threshold=STAGE_DIFFICULTY[stage+1];
- return trend.n>=6&&trend.consecutive>=4&&trend.accuracy>=0.75&&trend.theta>=threshold-0.65?stage+1:stage;
+ if(!Number.isInteger(stage)||stage<1||stage>=4)return stage;
+ return responseTrend(games,subject,stage).ceiling;
 }
 const seededTie=(value,rounds=0)=>{
  let hash=2166136261;
@@ -157,8 +170,12 @@ export function selectQuestions({game,candidates,profile,size,stage,strategy='ad
  if(candidates.some(q=>!itemAt(game.id,q.id)))return [];
  const excluded=new Set(exclude),records=profile?.games?.[game.id]?.records||{};
  const observedFamilies=new Set(Object.entries(records).filter(([,r])=>r?.seen).map(([id])=>itemAt(game.id,id)?.family).filter(Boolean));
- const trend=responseTrend(profile?.games||{},game.subject,stage);
- const model=estimateSubject(profile?.games||{},game.subject,stage);
+ // The candidate ceiling may change during an adventure. Use the
+ // learner's original stage as the prior rather than re-scoring every
+ // previous answer with a prior based on the very preview it unlocked.
+ const origin=profile?.stageSelections?.[game.subject]?.stage??stage;
+ const trend=responseTrend(profile?.games||{},game.subject,origin);
+ const model=trend;
  const skillNeeds=new Map(skillEvidence(profile?.games||{},game.subject,stage).filter(g=>g.n>=3).map(g=>[g.skill,g.gap]));
  const recent=evidenceFor(profile?.games||{},game.subject,15);
  const recentSkills=new Map(),recentModes=new Map(),recentPatterns=new Map();
@@ -173,7 +190,7 @@ export function selectQuestions({game,candidates,profile,size,stage,strategy='ad
   }
  }
  const chosen=[],usedSkills=new Map(),usedModes=new Map(),usedFamilies=new Set(),usedPatterns=new Map();
- const cycle=roundSize===3?[0.84,0.73,0.62]:[0.84,0.74,0.65,0.59,0.73];
+ const cycle=roundSize===3?[.84,.76,.69]:[.84,.77,.72,.67,.75];
  const rounds=profile?.games?.[game.id]?.finishedRounds||0;
  for(let i=0;i<size;i++){
   const remaining=candidates.filter(q=>!excluded.has(q.id)&&!chosen.includes(q.id)&&
@@ -184,11 +201,15 @@ export function selectQuestions({game,candidates,profile,size,stage,strategy='ad
   const due=remaining.filter(q=>records[q.id]?.seen);
   const pool=strategy==='review'&&due.length?due:(fresh.length>=size-i?fresh:remaining);
   const index=(positionOffset+i)%cycle.length;
-  const target=clamp(cycle[index]-trend.challenge+trend.support,0.48,0.89);
+  const target=trend.support?trend.target:clamp(cycle[index]-trend.challenge,.58,.88);
+  // Re-rank only the unattempted tail. On difficulty, prefer a related
+  // easier example before increasing the demand again.
+  const help=i===0?trend.scaffold:null;
   const ranked=pool.map(q=>{
    const item=itemAt(game.id,q.id),p=predicted(model.theta,item);
    const seen=records[q.id]?.seen||0;
-   const mode=item.mode||'choice',difficulty=2.5*Math.abs(p-target);
+   const bridge=help ? (item.b>help.b ? .38 : 0)-(item.skill===help.skill ? .18 : 0) : 0;
+   const mode=item.mode||'choice',difficulty=2.5*Math.abs(p-target)+bridge;
    const skillPenalty=(usedSkills.get(item.skill)||0)*0.28;
    const modePenalty=(usedModes.get(mode)||0)*0.20;
    const historyPenalty=(recentSkills.get(item.skill)||0)*0.028+(recentModes.get(mode)||0)*0.016;

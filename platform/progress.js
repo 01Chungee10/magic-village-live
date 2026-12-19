@@ -195,7 +195,7 @@ export function beginRound(game,options={}){return updateGame(game.id,(g,p)=>{
  if(game.adventure===true){
   const minimum=Math.min(...game.questions.map(q=>q.level));
   if(!Number.isInteger(stage)||stage<1||stage>4||!Number.isInteger(minimum))throw new Error('놀이의 도전 단계를 확인해 주세요.');
-  // Preview at most ONE higher level after consistent, independent success.
+  // Open each next level only with evidence on the preceding one.
   // Learner's selected curriculum stage is never overwritten.
   const level=IRT.challengeStage(p.games,game.subject,stage);
   questions=game.questions.filter(q=>q.level<=Math.max(level,minimum));
@@ -360,7 +360,7 @@ export function nextQuestion(id,game=null){return updateGame(id,(g,p)=>{
     Math.max(stage,...s.ids.map(qid=>game.questions.find(q=>q.id===qid)?.level||stage)):stage;
    const level=Math.max(priorLevel,IRT.challengeStage(p.games,game.subject,stage));
    const available=game.adventure===true?game.questions.filter(q=>q.level<=level):game.questions;
-   const reranked=IRT.selectQuestions({game,candidates:available,profile:p,stage:level,
+   const reranked=IRT.selectQuestions({game,candidates:available,profile:p,stage,
     size:tail,exclude:prefix,positionOffset:s.index+1,roundSize:s.ids.length});
    if(reranked.length===tail)s.ids.splice(s.index+1,tail,...reranked);
   }

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const root=(process.argv[2]||'http://127.0.0.1:50618/').replace(/\/?$/,'/');
 const folder=process.env.SCREEN_DIR;
 const sizes=[[390,844],[320,568],[360,640],[375,667],[768,1024],[1024,768],[568,320],[667,375],[844,390],[1366,768]];
-const byRoom={post:3,library:7,academy:9,garden:5,closet:3,harbor:5};
+const byRoom={post:3,library:9,academy:9,garden:5,closet:3,harbor:5};
 const keys=Object.keys(byRoom);
 (async()=>{
  const browser=await (process.env.KIT?webkit:chromium).launch({executablePath:process.env.KIT?undefined:process.env.CHROME});
@@ -46,6 +46,9 @@ const keys=Object.keys(byRoom);
     inspect('map');
     for(const [i,key] of keys.entries()){
      $('#places [data-visit="'+key+'"]').click();
+     const advanced=$('#places .other-games');
+     if(!advanced||advanced.open||document.querySelectorAll('#places .favorite').length!==2)errors.push(key+' preschool choices');
+     if(advanced)advanced.querySelector('summary').click();
      const acts=[...document.querySelectorAll('#places .activity')];
      if(acts.length!==byRoom[key]||new Set(acts.map(a=>a.dataset.visit)).size!==acts.length)errors.push(key+' count');
      if(!$('#places .invite').textContent.includes(labels[0][i][0]))errors.push(key+' first mission');
@@ -60,7 +63,7 @@ const keys=Object.keys(byRoom);
    }
    await tap('#hide');inspected+=7;
   }
-  console.log('PASS',inspected,'menus including all 32 activities and six friend portraits');
+  console.log('PASS',inspected,'menus including all 34 preschool activities and six friend portraits');
   await p.setViewportSize({width:390,height:844});
   await p.waitForFunction(()=>document.querySelector('#town-map').dataset.viewport==='390x'+document.getElementById('lane').clientHeight);
   await p.waitForFunction(()=>[...document.querySelectorAll('#portals img')].every(x=>x.complete&&x.naturalWidth>0));

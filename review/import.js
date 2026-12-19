@@ -13,7 +13,7 @@ const numbers=['v','at','shownAt','ms','attempt','b','c','thetaBefore','thetaAft
 const flags=['correct','independent','practice','assisted','hintUsed','summaryOnly'];
 const invalid='마법마을에서 내려받은 전체 JSON 파일인지 확인해 주세요.';
 const safeId=v=>typeof v==='string'&&/^[a-z0-9:_-]{1,240}$/i.test(v)&&!['prototype','constructor','__proto__'].includes(v);
-function validate(r,who){
+export function validate(r,who){
  if(!r||typeof r!=='object'||Array.isArray(r))throw Error(invalid);
  if(r.who!==who)throw Error('다른 아이의 기록이 들어 있어요. 아이와 파일을 다시 확인해 주세요.');
  const activity=activityKind(r);

@@ -45,12 +45,12 @@ function format(event,game){
   rawResponse:event.response,summaryOnly:!!event.summaryOnly
  };
 }
-export async function readSchool(who){
+export async function readSchool(who,{submittedOnly=false,skipIds=null}={}){
  const rows=await exportEvents(),unique=new Map();
- for(const {event:e} of rows)if(e.learnerKey===who)unique.set(e.eventId,e);
+ for(const {event:e} of rows)if(e.learnerKey===who&&!skipIds?.has(e.eventId))unique.set(e.eventId,e);
  // Older devices or a restored backup may have only first/recent outcomes.
  // Keep them labelled; never synthesize missing responses or dates.
- const games=read('sparkle-learning-progress-v3')?.profiles?.[who]?.games||{};
+ const games=submittedOnly?{}:read('sparkle-learning-progress-v3')?.profiles?.[who]?.games||{};
  for(const [gameId,game] of Object.entries(games)){
   for(const [questionId,record] of Object.entries(game?.records||{})){
    for(const a of [record?.firstAttempt,...(Array.isArray(record?.attempts)?record.attempts:[])]){
