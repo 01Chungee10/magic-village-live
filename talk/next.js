@@ -5,7 +5,7 @@ import {routeKey} from './practice.js';
 // The authoring build covers every path. Only enable live mode after deploying
 // the dedicated quota RPC, function and its server-side secret.
 export const liveEnabled=true;
-function pairing(){
+export function pairing(){
  try{
   if(!liveEnabled||!CLOUD_CONFIG.enabled||!isSecureContext||!navigator.onLine)return null;
   const code=localStorage.getItem('sparkle-family-pairing-code-v1');

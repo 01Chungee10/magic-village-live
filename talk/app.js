@@ -1,7 +1,8 @@
 import {LEARNERS,learner,selectLearner,read,write} from '../platform/learner.js';
 import {scenes,rounds,plan} from '../supabase/functions/talk-turn/lessons.mjs';
 import {interpret,practiceKey,readBook} from './practice.js';
-import {connected,followup} from './next.js?v=73';
+import {connected,followup} from './next.js?v=74';
+import {createStory,invitation} from './story.js?v=74';
 import {sceneArt} from './art.js?v=73';
 import {mission,stampKey,titles} from './missions.js?v=73';
 import {clips} from './audio/index.js?v=73';
@@ -117,6 +118,7 @@ function menu(){
    <p>친구의 말을 듣고 영어로 답해 봐.</p>
   </div>
  </div>
+ ${invitation(who)}
  <div class="level" role="group" aria-label="대화 길이">
   <button data-level="short" aria-pressed="${level==='short'}">짧게 말하기 <small>3번</small></button>
   <button data-level="full" aria-pressed="${level==='full'}">문장으로 말하기 <small>4번</small></button>
@@ -190,6 +192,18 @@ function detail({q,a}){
  };
  return alternate[q.id]?.[q.answers.indexOf(a)]||a.ko;
 }
+const micControls=`  <div class="tools"><button id="mic">${micIcon}말하기</button><button id="hint" aria-expanded="false">힌트 보기</button></div>
+  <div id="local" hidden><button id="mine"></button><button id="dictate"></button></div>
+`;
+function wireMic(pause=()=>{}){
+ $('mic').onclick=()=>{
+  pause();silence();message('');$('feedback').textContent='';
+  if(speechState==='playing'||speechState==='idle')speech.start();else speech.stop();
+ };
+ $('dictate').onclick=()=>{pause();dictate()};
+ $('mine').onclick=()=>{pause();silence();if(speechState==='playing')speech.stop();else speech.play()};
+ updateMic();
+}
 function present(){
  const s=scenes[scene],last=lesson.pairs.at(-1);
  question=lesson.choices[branch];
@@ -208,8 +222,7 @@ function present(){
  ${guide(question.line,question.ko)}
  <fieldset id="reply">
   <legend>영어로 대답하기</legend>
-  <div class="tools"><button id="mic">${micIcon}말하기</button><button id="hint" aria-expanded="false">힌트 보기</button></div>
-  <div id="local" hidden><button id="mine"></button><button id="dictate"></button></div>
+  ${micControls}
   <form id="type" autocomplete="off">
    <input id="words" type="text" aria-label="영어로 답하기" lang="en" maxlength="100" autocapitalize="sentences" spellcheck="false" placeholder="영어로 직접 써도 돼" enterkeyhint="send">
    <button type="submit">보내기</button>
@@ -225,12 +238,7 @@ function present(){
  </fieldset>
  <p class="source" data-source="${source}">${info[source]} · AI 음성</p>`;
  if(last)$('last').onclick=()=>say([last.a[level]]);
- $('mic').onclick=()=>{
-  silence();message('');$('feedback').textContent='';
-  if(speechState==='playing'||speechState==='idle')speech.start();else speech.stop();
- };
- $('dictate').onclick=dictate;
- $('mine').onclick=()=>{silence();if(speechState==='playing')speech.stop();else speech.play()};
+ wireMic();
  $('examples').onclick=()=>{
   const show=$('answers').hidden;
   $('answers').hidden=!show;
@@ -258,7 +266,7 @@ function present(){
  for(const b of panel.querySelectorAll('[data-example]'))b.onclick=()=>say([question.answers[b.dataset.example][level]],true);
  for(const b of panel.querySelectorAll('[data-index]'))b.onclick=()=>answer(Number(b.dataset.index));
  if(task)$('cue').onclick=()=>say([task[question.id].text]);
- updateMic();connectGuide(question.line,task?.[question.id].text);
+ connectGuide(question.line,task?.[question.id].text);
 }
 async function answer(index){
  if(busy||!session)return;
@@ -340,10 +348,17 @@ function complete(){
  };
  connectGuide(s.finish);
 }
+const stories=createStory({who,panel,micControls,wireMic,resetMedia,speech,sound,focusStart});
+function route(){
+ session?.abort();session=null;busy=false;
+ if(location.hash==='#story')stories.shelf();
+ else {stories.leave();menu();window.scrollTo(0,0)}
+}
+window.addEventListener('hashchange',route);
 window.addEventListener('pagehide',()=>{
- session?.abort();resetMedia();offline?.release();offline=null;autoDictate=false;
+ session?.abort();stories.leave();resetMedia();offline?.release();offline=null;autoDictate=false;
  if($('words'))$('words').value='';
 });
-window.addEventListener('pageshow',e=>{if(e.persisted)menu()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)resetMedia()});
-menu();
+window.addEventListener('pageshow',e=>{if(e.persisted)route()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stories.stopVoice();resetMedia()}});
+route();

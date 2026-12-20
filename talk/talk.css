@@ -13,7 +13,7 @@ button:disabled{cursor:wait;opacity:.66}
 h2[tabindex]:focus{outline:none}
 h1,h2,h3,strong,b{font-weight:400}
 h1,h2,h3,p{margin:0}
-svg:not(.scene-art){width:21px;height:21px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+svg:not(.scene-art):not(.panorama){width:21px;height:21px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
 [lang=en],input{font-family:ui-rounded,'Trebuchet MS',system-ui,sans-serif}
 main{width:min(680px,calc(100% - 24px));margin:clamp(12px,4dvh,46px) auto;padding:0 clamp(14px,4.2vw,28px) 12px;background:linear-gradient(164deg,#fffdf4,#fff1d3);border:2px solid var(--rim);border-radius:30px;box-shadow:0 6px 0 #9f775cb0,0 15px 40px #273b4940,inset 0 0 0 5px #fffaed;position:relative}
 header,.bar{display:flex;align-items:center;justify-content:space-between;gap:5px}
