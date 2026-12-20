@@ -85,3 +85,20 @@ main:has(#panel[data-page=chat]) header{border-bottom:0;padding:10px 0}
  #reply-box #example{flex-wrap:wrap;gap:4px 10px}
  #chat-example:not(:empty)+#example-text{width:100%;padding-left:30px}
 }
+#automatic{margin:0 0 10px;text-align:center}
+#auto-voice{width:100%;min-height:54px;gap:13px;border-radius:18px;font-size:21px;background:linear-gradient(#167a71,#085751);box-shadow:inset 0 -4px #104b46,0 2px 5px #295c5221;color:#fffef4}
+#auto-voice[aria-pressed=true]{background:#95422f;box-shadow:inset 0 -4px #612e20}
+#panel[data-auto=listening] #auto-voice{background:#087668;box-shadow:0 0 0 4px #c2e6cd,inset 0 -3px #115e53}
+#auto-message{font-size:15px;color:#57422e;margin-top:8px}
+[data-auto=listening] #auto-message{color:#075a50;font-size:18px}
+#live-words:not(:empty){background:#eff9f4;color:#165447;border-radius:12px;margin-top:7px;padding:7px;font-size:18px;font-weight:600}
+.sound-bars{display:flex;align-items:center;gap:3px;height:26px}
+.sound-bars i{height:8px;width:4px;border-radius:6px;background:#fae5a6}
+.sound-bars i:nth-child(even){height:17px;animation-delay:.17s}
+.sound-bars i:nth-child(3){height:25px;animation-delay:.32s}
+[data-auto=listening] .sound-bars i{animation:shimmer .6s ease-in-out infinite alternate}
+#automatic:not([hidden])+#reply-box #manual #mic{background:#e2f0e7;color:#195950;box-shadow:inset 0 -3px #bed3c5}
+#automatic:not([hidden])+#reply-box #manual #mic[data-active=true]{background:#93412d;color:white}
+#automatic:not([hidden])+#reply-box #manual #mic,#automatic:not([hidden])+#reply-box #manual #hint{min-height:44px;font-size:17px}
+#panel[data-page=chat] #reply-box #manual #mic-info{margin:6px 0 0;font-size:14px}
+#panel[data-page=chat] #reply-box #manual #mic-info[data-mode=cloud]{color:#0f5c56}

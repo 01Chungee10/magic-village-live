@@ -1,3 +1,4 @@
+import {conversationMic} from './auto-voice.js?v=77';
 import {newChatSession} from './story-api.js?v=76';
 import {echoReply} from '../supabase/functions/talk-chat/echo.mjs?v=76';
 import {meaning} from '../supabase/functions/talk-chat/meaning.mjs?v=76';
@@ -69,6 +70,59 @@ function gallery(signal){
 export function createChat({who,panel,micControls,wireMic,resetMedia,speech,sound,focusStart}){
  const level=who==='se'?'short':'full';
  let current,context,source,voiceId=0,seed=Math.floor(Math.random()*10000);
+ const auto=conversationMic({
+  short:level==='short',
+  onState(state){
+   if(!current)return;
+   panel.dataset.auto=state;
+   const s=current;
+   s.autoState=state;
+   paintMic(s);
+  },
+  onPartial:text=>{if(current)$('live-words').textContent=text},
+  onReady:()=>play(current?.item),
+  onText:text=>respond(text),
+  onError:text=>{if(current)$('feedback').textContent=text}
+ });
+ function paintMic(s){
+  const button=$('auto-voice');
+  if(!button||s!==current)return;
+  const mode=s.micMode,state=s.autoState||'off',running=state!=='off',cloud=mode==='cloud';
+  const capable=!!(navigator.mediaDevices?.getUserMedia&&globalThis.AudioWorkletNode);
+  $('automatic').hidden=!capable||!!s.done;
+  button.dataset.mode=cloud?'cloud':'device';
+  button.disabled=!running&&(!s.item||s.wait||s.micBlocked||!mode);
+  button.setAttribute('aria-pressed',String(running));
+  $('auto-label').textContent=running?'마이크 끄기':'연속 대화 시작';
+  $('auto-message').textContent=({
+   off:cloud?'OpenAI 음성 인식 · 말하면 자동 전송':'기기 영어 인식 · 처음에 약 37MB 다운로드',
+   starting:cloud?'OpenAI에 연결하고 있어':'기기에서 영어 인식을 준비하고 있어',
+   listening:'지금 말해 봐. 잠시 쉬면 자동으로 보낼게.',
+   transcribing:'말을 듣고 있어…',
+   waiting:'도담이가 생각 중이야',
+   speaking:'도담이가 말하고 있어'
+  })[state];
+  $('manual').hidden=running;
+  $('type').hidden=running;
+  $('listen').disabled=$('slow').disabled=running||s.wait||!s.item;
+  $('example').disabled=running;
+  $('live-words').hidden=!running;
+  if(!running)$('live-words').textContent='';
+ }
+ function updateMic(mode,blocked){
+  if(!current)return;
+  current.micMode=mode;current.micBlocked=blocked;
+  paintMic(current);
+ }
+ function toggle(){
+  const s=current;
+  if(!s)return;
+  if(auto.active()){s.paused=true;auto.stop();stopVoice();return}
+  if(s.wait||s.done||!s.item||s.micBlocked)return;
+  prime();stopVoice();resetMedia();
+  s.paused=false;$('retry-chat').hidden=true;$('words').value='';
+  auto.start($('auto-voice').dataset.mode);
+ }
  function prime(){
   try{
    context??=new AudioContext();
@@ -82,7 +136,7 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
  }
  function leave(){
   if(!current)return;
-  current.stop.abort();current=null;stopVoice();resetMedia();
+  auto.stop();current.stop.abort();current=null;stopVoice();resetMedia();delete panel.dataset.auto;
   if(context){context.close().catch(()=>{});context=null}
  }
  function audioFor(item,field){
@@ -96,7 +150,7 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
  }
  async function play(item,field='line',slow=false){
   if(!item?.turn[field]||document.hidden)return;
-  stopVoice();speech.cancel();
+  stopVoice();speech.cancel();auto.speaking();
   const id=voiceId;
   const alive=()=>id===voiceId&&item===current?.item&&!document.hidden;
   try{
@@ -109,11 +163,11 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
    const node=source=context.createBufferSource();
    node.buffer=buffer;node.playbackRate.value=slow?0.8:1;
    node.connect(context.destination);
-   node.onended=()=>{if(node===source){source=null;delete panel.dataset.speaking}};
+   node.onended=()=>{if(node===source){source=null;delete panel.dataset.speaking;auto.afterVoice()}};
    node.start();panel.dataset.speaking='true';
   }catch{
    if(alive()){
-    delete item.clips[field];
+    auto.stop();delete item.clips[field];
     $('feedback').textContent='소리를 한 번 더 눌러 봐. 글로도 계속 이야기할 수 있어.';
    }
   }
@@ -130,14 +184,14 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
  function finish(){
   const s=current;
   if(!s)return;
-  resetMedia();
-  s.done=true;s.stop.abort();s.item=null;
+  auto.stop();resetMedia();
+  s.done=true;$('automatic').hidden=true;s.stop.abort();s.item=null;
   $('words').value='';$('reply-box').hidden=true;$('example').hidden=true;
   $('finish').hidden=true;$('again').hidden=false;
   $('chat-bubble').removeAttribute('aria-busy');
   $('again').focus({preventScroll:true});
  }
- function show(s,item,auto){
+ function show(s,item,autoplay){
   if(s!==current||s.done)return;
   s.item=item;s.wait=false;
   const {turn,ticket,api}=item;
@@ -151,21 +205,23 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
   $('reply-box').hidden=turn.end;
   $('words').value='';
   $('listen').disabled=$('slow').disabled=false;
-  $('listen-label').textContent=auto?'다시 듣기':'듣기';
+  $('listen-label').textContent=autoplay&&!s.paused?'다시 듣기':'듣기';
   $('hint').setAttribute('aria-expanded',String(turn.coaching));
   $('hint').textContent=turn.coaching?'예시 닫기':'예시 듣기';
   $('example').hidden=!turn.coaching;
   if(!turn.end)s.draw(api,ticket,turn.art);
-  if(auto)play(item);
+  if(turn.end)auto.stop();
+  paintMic(s);
+  if(autoplay&&!s.paused)play(item);
   if(turn.end){
-   s.done=true;
+   s.done=true;$('automatic').hidden=true;
    s.artStop.abort();
    $('finish').hidden=true;$('again').hidden=false;
   }
  }
  function warmup(s,reply,failed){
   if(failed){
-   s.artStop.abort();
+   auto.stop();s.artStop.abort();
    s.artStop=new AbortController();
    s.draw=gallery(s.artStop.signal);
    s.api=null;
@@ -179,7 +235,7 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
  }
  async function advance(s,reply){
   if(!s||s!==current||s.wait||s.done)return;
-  s.wait=true;stopVoice();resetMedia();
+  s.wait=true;stopVoice();resetMedia();paintMic(s);
   $('words').blur();$('words').value='';
   $('example').hidden=true;
   const api=s.api;
@@ -206,7 +262,7 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
     const localReply=reply?.example?meaning(s.item.turn.example):reply;
     warmup(s,localReply,true);return;
    }
-   s.wait=false;
+   s.wait=false;auto.stop();paintMic(s);
    $('chat-bubble').removeAttribute('aria-busy');
    $('listen').disabled=$('slow').disabled=$('reply-box').disabled=false;
    $('feedback').textContent='잠시 연결이 끊겼어. 다시 보내 볼까?';
@@ -219,7 +275,13 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
   const s=current,txt=$('words').value.trim();
   if(!s?.item||s.wait||s.done)return;
   if(!txt){$('words').focus();return}
-  prime();$('retry-chat').hidden=true;
+  if(auto.active())return;
+  s.paused=false;prime();respond(txt);
+ }
+ function respond(txt){
+  const s=current;
+  if(!s?.item||s.wait||s.done||document.hidden)return;
+  $('retry-chat').hidden=true;
   const input=meaning(txt);
   if(input.act==='repeat'){$('words').value='';playingNow('line',true);return}
   const matched=s.api&&norm(txt)&&norm(txt)===norm(s.item.turn.example);
@@ -230,7 +292,7 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
   leave();
   const s=current={api:newChatSession(),variant:seed++,stop:new AbortController(),artStop:new AbortController()};
   s.stop.signal.addEventListener('abort',()=>s.artStop.abort(),{once:true});
-  panel.dataset.page='chat';panel.dataset.coaching='false';
+  panel.dataset.auto='off';panel.dataset.page='chat';panel.dataset.coaching='false';
   panel.innerHTML=`
    <div class="art-window">
     <div id="illustration"></div>
@@ -248,9 +310,15 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
     <p id="chat-line" lang="en" role="status" aria-live="polite"></p>
     <div id="drawing-dots" role="status" aria-label="도담이가 생각하고 있어요">${dot.repeat(3)}</div>
    </div>
+   <div id="automatic" hidden>
+    <button id="auto-voice" aria-pressed="false" aria-describedby="auto-message" disabled>
+     <span class="sound-bars" aria-hidden="true">${dot.repeat(5)}</span><span id="auto-label">연속 대화 시작</span>
+    </button>
+    <p id="auto-message" role="status"></p><p id="live-words" lang="en" hidden></p>
+   </div>
    <fieldset id="reply-box" disabled>
     <button id="example" hidden>${sound}<span lang="en" id="chat-example"></span><span id="example-text" lang="en"></span></button>
-    ${micControls}
+    <div id="manual">${micControls}</div>
     <form id="type" autocomplete="off">
      <input id="words" lang="en" enterkeyhint="send" maxlength="160" placeholder="Your turn…" aria-label="영어로 대답하기" autocapitalize="sentences">
      <button type="submit">보내기</button>
@@ -265,6 +333,7 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
     <button id="finish">대화 끝내기</button>
    </div>`;
   s.draw=gallery(s.artStop.signal);
+  $('auto-voice').onclick=toggle;
   wireMic(stopVoice);
   $('words').addEventListener('input',()=>{$('retry-chat').hidden=true});
   $('listen').onclick=()=>{playingNow('line');$('listen-label').textContent='다시 듣기'};
@@ -280,5 +349,5 @@ export function createChat({who,panel,micControls,wireMic,resetMedia,speech,soun
   $('again').onclick=()=>{open();prime();if(!current.api)playingNow('line')};
   focusStart();advance(s,null);
  }
- return {open,leave,stopVoice};
+ return {open,leave,stopVoice,updateMic};
 }

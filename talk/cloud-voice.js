@@ -22,7 +22,7 @@ export async function voiceStatus(){
   return (await res.json()).ready===true&&pairing()?'cloud':'pending';
  }catch{return 'offline'}
 }
-async function authorize(code,signal){
+export async function authorize(code,signal){
  const res=await fetch(endpoint,{...net,method:'POST',signal,
   headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({code})});
  if(!res.ok)throw Error(String(res.status));

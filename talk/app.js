@@ -3,12 +3,12 @@ import {scenes,rounds,plan} from '../supabase/functions/talk-turn/lessons.mjs';
 import {interpret,practiceKey,readBook} from './practice.js';
 import {connected,followup} from './next.js?v=74';
 import {createStory,invitation} from './story.js?v=76';
-import {createChat} from './chat.js?v=76';
+import {createChat} from './chat.js?v=77';
 import {sceneArt} from './art.js?v=73';
 import {mission,stampKey,titles} from './missions.js?v=73';
 import {clips} from './audio/index.js?v=73';
 import {createSpeech} from './speech.js?v=75';
-import {cloudSpeech,voiceStatus} from './cloud-voice.js?v=75';
+import {cloudSpeech,voiceStatus} from './cloud-voice.js?v=77';
 
 const $=id=>document.getElementById(id);
 const request=new URLSearchParams(location.search).get('who');
@@ -27,8 +27,8 @@ let mode=connected()?'checking':'local',checkVersion=0;
 const modeLabel={
  checking:'음성 연결을 확인하고 있어.',
  cloud:'말하기를 누르면 목소리가 OpenAI로 바로 전송돼. 최대 10초 동안 말할 수 있어.',
- local:'가족을 연결하기 전에는 녹음 연습만 할 수 있어.',
- pending:'클라우드 받아쓰기는 보호자 설정 확인을 기다리고 있어. 녹음은 이 기기에만 남아.',
+ local:'가족 연결 전에는 기기에서만 영어를 알아들어.',
+ pending:'OpenAI 받아쓰기는 보호자의 무보관 설정 확인을 기다리고 있어.',
  unsupported:'이 브라우저에서는 녹음 연습만 할 수 있어.',
  offline:'연결을 확인할 수 없어. 녹음은 이 기기 안에서만 재생돼.'
 };
@@ -102,6 +102,7 @@ function updateMic(){
  const labels={starting:'준비 중 · 취소',recording:'녹음 끝내기',listening:'말하기 끝내기',processing:cloud?'받아쓰는 중…':'확인 중'};
  $('mic').innerHTML=micIcon+(labels[speechState]||(cloud?'OpenAI 말하기':mode==='checking'?'연결 확인 중':'녹음 연습'));
  $('mic-info').dataset.mode=mode;
+ if($('auto-voice'))chat.updateMic(mode,active||transcribing||mode==='checking');
  $('mic-info').textContent=speechState==='listening'?'지금 말해 봐. 다 말하면 끝내기를 눌러 줘.':modeLabel[mode];
  $('local').hidden=cloud||!speech.hasClip();
  $('mine').textContent=playing?'멈추기':'내 목소리 듣기';

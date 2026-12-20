@@ -81,13 +81,24 @@ supabase functions deploy talk-story --no-verify-jwt --project-ref <프로젝트
 
 연결 전에는 검토한 장면별 체험판을 이용한다. 체험판 갱신은 Node 22 이상과 FFmpeg 환경에서 `node tools/story-preview.mjs --build`로 진행한다. 생성 후 짝이 맞는지 직접 검토한다. `--check`는 생성 비용 없이 음성 파일 누락 여부를 점검한다. 브라우저에서 `node tests/story.browser.cjs` 및 `KIT=1 node tests/story.browser.cjs`로 비연결 모드를 검사한다.
 
+## 버튼 한 번으로 연속 대화하기
+
+자유 대화에서 **연속 대화 시작**을 누르면 마이크 사용을 요청하고 도담이가 현재 대사를 읽는다. 화면에 **지금 말해 봐**가 나오면 대답한다. 입력 방식은 시작 버튼 아래에서 확인한다. 직접 입력과 한 번씩 받아쓰기는 그대로 쓸 수 있다.
+
+- OpenAI 음성 인식은 가족 인증과 보관 설정 확인 후에만 등장한다. 음성은 기기에서 OpenAI에 직접 보낸다. 마법마을 서버에는 녹음이나 받아쓴 원문을 전송하지 않는다. 클라우드 모드가 실패하면 마이크를 닫는다.
+- 기기 영어 인식은 명시적으로 시작할 때만 기존 Whisper tiny.en을 불러온다. 처음에 약 37MB를 내려받는다. 영어 전용이라 한국어를 잘못 알아들을 수 있다. 실시간 대화에 필요한 뜻은 앞서 설명한 방식으로만 전달한다.
+- 도담이가 말하는 동안에는 마이크 트랙을 비활성화하고 도착한 소리도 버린다. 재생이 끝나고 360ms 뒤에 다시 듣는다. 소리의 세기와 주기성으로 발화 여부를 감지하고 첫소리를 위해 직전 최대 500ms만 짧게 보관한다. 말이 시작되기 전의 긴 침묵은 전송하지 않는다. 태희는 약 1.15초, 세희는 약 1.45초의 쉼을 기다린다. 한 답변은 약 11.5초까지다. 발화 종료 후 최종 전사만 대화로 넘긴다. 주변 대화나 기계음이 섞일 수 있다.
+- 마이크 끄기, 대화 끝내기, 화면 전환, 연결 해제, 20초간의 대기 또는 세션 시작 후 5분 경과 시 트랙과 음성 세션을 해제한다. 다시 켜려면 시작 버튼을 누른다.
+- 가상 음성 장치와 모의 응답으로 검사할 때는 저장소 루트에서 로컬 정적 서버를 18777번 포트에 띄우고 `node tests/auto-talk.browser.cjs`와 `KIT=1 node tests/auto-talk.browser.cjs`를 실행한다. 이 테스트는 실제 마이크나 API를 사용하지 않는다.
+
 ## 실시간 클라우드 받아쓰기
 
-`talk-listen`은 가족 인증과 사용 한도 확인 후 OpenAI의 15초짜리 전사 세션 접속용 임시 자격만 발급한다. 접속 자격의 유효 시간과 마이크가 열리는 시간은 별개다. 마이크를 한 번 열 때마다 새 연결을 만들고 가족 사용 한도를 한 번 차감한다. 기기에서 마이크 신호를 단일 채널 24kHz PCM16으로 변환한다. 음성은 브라우저에서 OpenAI Realtime의 `gpt-live-transcribe`로 100ms 단위로 직접 전송한다. 마법마을 서버는 음성이나 전사문을 받지 않는다. 말하기를 끝내거나 창을 벗어나면 마이크를 해제한다.
+`talk-listen`은 가족 인증과 사용 한도 확인 후 OpenAI의 15초짜리 전사 세션 접속용 임시 자격만 발급한다. 접속 자격의 유효 시간과 마이크가 열리는 시간은 별개다. 연속 대화를 시작할 때 연결 하나를 만들고 가족 사용 한도를 한 번 차감한다. 같은 연결에서 여러 발화를 순서대로 전사한다. 이후 도담이의 응답을 생성할 때마다 별도로 한도를 사용한다. 수동 모드에서는 한 번 말할 때마다 별도 연결을 연다. 기기에서 마이크 신호를 단일 채널 24kHz PCM16으로 변환한다. 음성은 브라우저에서 OpenAI Realtime의 `gpt-live-transcribe`로 100ms 단위로 직접 전송한다. 마법마을 서버는 음성이나 전사문을 받지 않는다. 말하기를 끝내거나 창을 벗어나면 마이크를 해제한다.
 
-[미성년자 안내](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance)에 따라 [조직과 프로젝트의 데이터 보관 설정](https://platform.openai.com/settings/organization/data-controls/data-retention)을 먼저 확인한다. 적용 프로젝트가 확인되기 전에는 `TALK_ZDR_PROJECT`를 비워 둔다. 프로젝트 키로 관리자 설정을 조회할 권한이 없을 수 있다. 일반 프로젝트 키와 관리자 키가 개발 환경에서 각각 안전하게 제공된 경우 다음 명령으로 정책만 확인하거나, 확인에 성공한 경우에만 해당 프로젝트에 연결한다. 관리자 키는 Supabase로 보내거나 저장소에 넣지 않는다.
+[미성년자 안내](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance)에 따라 [조직과 프로젝트의 데이터 보관 설정](https://platform.openai.com/settings/organization/data-controls/data-retention)을 먼저 확인한다. 적용 프로젝트가 확인되기 전에는 `TALK_ZDR_PROJECT`를 비워 둔다. 프로젝트 키로 관리자 설정을 조회할 권한이 없을 수 있다. 일반 프로젝트 키와 관리자 키가 개발 환경에서 각각 안전하게 제공된 경우 다음 명령으로 정책만 확인하거나, 확인에 성공한 경우에만 해당 프로젝트에 연결한다. 관리자 키는 Supabase로 보내거나 저장소에 넣지 않는다. 프로젝트의 공식 무보관 정책과 서버에 등록한 키의 일치를 확인한 경우에만 활성화한다. 대시보드의 API call logging은 별도의 설정이다.
 
 ~~~sh
+# 맥북에서 OPENAI_API_KEY 및 OPENAI_ADMIN_KEY를 외부 환경 변수로 설정한다.
 node tools/voice-retention.mjs
 node tools/voice-retention.mjs --enable
 ~~~
