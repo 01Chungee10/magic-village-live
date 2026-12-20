@@ -1073,6 +1073,11 @@ export function createVillageUI({root, sendToUnity, sendRequest, banner, decorat
       ui.body.append(lore);
     }
     ui.body.append(scenicBanner(missions.id,missions.intro));
+    if(missions.id==='english'){
+      const talk=label('a','포구 친구와 영어로 대화하기 →','vh-wide vh-hanja-card-link');
+      talk.href='../talk/?who='+who;
+      ui.body.append(talk);
+    }
     if(missions.id==='hanja'){
       const openCards=label('a','📖 급수별 한자 학습카드 보기 →','vh-wide vh-hanja-card-link');
       openCards.href='../learning.html?view=hanja';

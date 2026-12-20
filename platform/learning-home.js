@@ -199,6 +199,7 @@ export function learningHome({who,filter,modeFilter,showAll,plan,summary,games,l
   const practice = !young&&!showAll&&filter==='math'
     ? '<button class="grade-lab" data-action="workbooks"><img src="'+schoolArt('abacus')+'" width="45" height="45" alt="">학년별 수학 문제집 고르기 ›</button>' : '';
   return '<section class="library-home" data-track="'+(young?'preschool':'primary')+'">'+(showAll?'<h1 tabindex="-1">과목별 문제 고르기</h1>':hero())+revisit+
+    (filter==='english'?'<a class="post-flight" href="./talk/?who='+who+'"><img src="./pixel/assets/shore/puffin.webp" width="58" height="58" alt=""><span><small>포구 영어회화</small><strong>영어로 대화하기</strong></span><span>말하기 ›</span></a>':'')+
     suggestedPaths+
     '<div class="shelf-heading"><h2>'+(showAll?'놀이 고르기':'다른 놀이')+'</h2>'+
     '<button data-action="all-games">'+(showAll?'오늘의 추천으로':'모두 보기')+' <span aria-hidden="true">›</span></button></div>'+

@@ -230,6 +230,7 @@ function openMenu(id='map'){
    $('places').append(friend);
    const i=houses.findIndex(h=>h[0]===id),book=loadBook(who);
    const v=firstVariant(book.journeys[book.grade],i);
+   if(id==='academy')choice('영어로 대화하기','../talk/','em talk','포구 친구와 듣고 말하기');
    activities(id);
    choice(activityNames[0][i][v],'../festival/#'+id,'em invite',v?'1장 복습 · '+houses[i][6]:'1장 · '+houses[i][2]);
    choice('이 건물의 이야기 놀이 6개 보기','../festival/season/#house-'+id,'stories');
