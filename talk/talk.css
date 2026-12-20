@@ -184,3 +184,7 @@ summary{padding:12px 0}
  #challenge small{font-size:13px}.seal{width:35px}.switch{width:37px}
  .souvenir p,.souvenir li{font-size:14px}
 }
+#mic-info{font-size:15px;color:#6b5039;margin:7px 2px 0}
+#mic-info[data-mode="cloud"]{color:#0e645c}
+#partial:not(:empty){border-radius:14px;padding:8px 12px;margin:8px 0;background:#e4f4ed;color:#124b4c;font-size:17px;font-weight:600}
+#mic[data-active=true]{box-shadow:0 0 0 3px #eab49f}

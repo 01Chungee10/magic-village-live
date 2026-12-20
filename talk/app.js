@@ -6,7 +6,8 @@ import {createStory,invitation} from './story.js?v=74';
 import {sceneArt} from './art.js?v=73';
 import {mission,stampKey,titles} from './missions.js?v=73';
 import {clips} from './audio/index.js?v=73';
-import {createSpeech} from './speech.js';
+import {createSpeech} from './speech.js?v=75';
+import {cloudSpeech,voiceStatus} from './cloud-voice.js?v=75';
 
 const $=id=>document.getElementById(id);
 const request=new URLSearchParams(location.search).get('who');
@@ -20,7 +21,25 @@ const stamps=()=>readBook(read(stampKey(who)));
 const collected=book=>Object.values(book).filter(n=>n>0).length;
 const prop=(id,pairs,kind='prop')=>'<span class="'+kind+'">'+sceneArt(id,pairs)+'</span>';
 let level=who==='se'?'short':'full',scene,lesson,path,branch,question,session,busy=false;
-let speechState='idle',offline,autoDictate=false,transcribing=false,source;
+let speechState='idle',offline,transcribing=false,source;
+let mode=connected()?'checking':'local',checkVersion=0;
+const modeLabel={
+ checking:'음성 연결을 확인하고 있어.',
+ cloud:'말하기를 누르면 목소리가 OpenAI로 바로 전송돼. 최대 10초 동안 말할 수 있어.',
+ local:'가족을 연결하기 전에는 녹음 연습만 할 수 있어.',
+ pending:'클라우드 받아쓰기는 보호자 설정 확인을 기다리고 있어. 녹음은 이 기기에만 남아.',
+ unsupported:'이 브라우저에서는 녹음 연습만 할 수 있어.',
+ offline:'연결을 확인할 수 없어. 녹음은 이 기기 안에서만 재생돼.'
+};
+async function refreshVoice(){
+ const version=++checkVersion;
+ if(speechState!=='idle'||transcribing||speech.hasClip())return;
+ mode=connected()?'checking':'local';updateMic();
+ const next=await voiceStatus();
+ if(version===checkVersion&&speechState==='idle'&&!speech.hasClip()){
+  mode=next;updateMic();
+ }
+}
 const message=text=>{($('feedback')||$('status')).textContent=text};
 const audio=new Audio();
 audio.preload='auto';
@@ -47,53 +66,70 @@ function say(lines,slow=false){
 }
 const micIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>';
 const sound='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>';
-const speech=createSpeech({
- onState(state){
-  const was=speechState;
-  speechState=state;
-  updateMic();
-  if(state==='idle'&&was==='processing'&&speech.hasClip()){
-   if(autoDictate)dictate();
-   else message('내 목소리를 들어 보거나 받아쓰기로 글을 확인해 봐.');
-  }
- },
- onText:showText,onError:message
+function micState(state){
+ const was=speechState;
+ speechState=state;
+ updateMic();
+ if(state==='idle'&&was==='processing'&&localSpeech.hasClip()){
+  message('목소리를 다시 들어 보거나 글과 보기로 답해 봐.');
+ }
+}
+const localSpeech=createSpeech({onState:micState,onError:message,recordOnly:true});
+const liveSpeech=cloudSpeech({
+ onState:micState,onText:showText,onError:message,
+ onPartial:text=>{const el=$('partial');if(el)el.textContent=text}
 });
+const speech={
+ start:()=>mode==='cloud'?liveSpeech.start():localSpeech.start(),
+ stop:()=>mode==='cloud'?liveSpeech.stop():localSpeech.stop(),
+ cancel(){liveSpeech.cancel();localSpeech.cancel()},
+ clear(){liveSpeech.clear();localSpeech.clear()},
+ play:()=>localSpeech.play(),hasClip:()=>localSpeech.hasClip(),getClip:()=>localSpeech.getClip()
+};
 function showText(text){
- if(!$('words')||busy)return;
- $('words').value=text.slice(0,100);
- message('들은 대로 적었어. 맞으면 보내기를 눌러 봐.');
+ const input=$('words');
+ if(!input||busy)return;
+ input.value=text.slice(0,input.maxLength>0?input.maxLength:160);
+ message('맞게 들었는지 확인하고 보내기를 눌러 봐.');
 }
 function updateMic(){
  if(!$('mic'))return;
  const active=speechState!=='idle',playing=speechState==='playing';
- $('mic').disabled=transcribing||speechState==='processing';
+ const cloud=mode==='cloud';
+ $('mic').disabled=transcribing||speechState==='processing'||mode==='checking';
  $('mic').dataset.active=String(active&&!playing);
- const labels={starting:'준비 중 · 취소',recording:'녹음 끝내기',listening:'말하기 끝내기',processing:'확인 중'};
- $('mic').innerHTML=micIcon+(labels[speechState]||'말하기');
- $('local').hidden=!speech.hasClip();
+ const labels={starting:'준비 중 · 취소',recording:'녹음 끝내기',listening:'말하기 끝내기',processing:cloud?'받아쓰는 중…':'확인 중'};
+ $('mic').innerHTML=micIcon+(labels[speechState]||(cloud?'OpenAI 말하기':mode==='checking'?'연결 확인 중':'녹음 연습'));
+ $('mic-info').dataset.mode=mode;
+ $('mic-info').textContent=speechState==='listening'?'지금 말해 봐. 다 말하면 끝내기를 눌러 줘.':modeLabel[mode];
+ $('local').hidden=cloud||!speech.hasClip();
  $('mine').textContent=playing?'멈추기':'내 목소리 듣기';
  $('dictate').disabled=transcribing;
- $('dictate').textContent=transcribing?'받아쓰는 중…':autoDictate?'다시 받아쓰기':'받아쓰기 · 처음 37MB';
+ $('dictate').textContent=transcribing?'받아쓰는 중…':'기기 받아쓰기 · 37MB';
+ const input=$('words');
+ if(input){
+  input.readOnly=cloud&&active;
+  $('type').querySelector('button').disabled=cloud&&active;
+ }
 }
 async function dictate(){
  const blob=speech.getClip();
  if(!blob||transcribing||busy)return;
  silence();speech.cancel();transcribing=true;updateMic();
- message(autoDictate?'영어로 받아쓰고 있어.':'이 기기에서 쓸 영어 인식 도구를 준비하고 있어.');
+ message('이 기기에서 쓸 영어 인식 도구를 준비하고 있어.');
  try{
   offline??=await import('./offline.js');
   if(blob!==speech.getClip())return;
   await offline.prepare();
   if(blob!==speech.getClip())return;
-  autoDictate=true;
+
   const result=await offline.transcribe(blob);
   if(blob!==speech.getClip())return;
   if(result?.trim()&&/[a-z]/i.test(result))showText(result.trim());
   else message('잘 들리지 않았어. 다시 말하거나 보기를 골라 봐.');
  }catch{
   if(blob===speech.getClip()){
-   autoDictate=false;
+
    message('받아쓰기를 쓸 수 없어. 글로 쓰거나 아래 보기를 골라 봐.');
   }
  }finally{
@@ -193,16 +229,18 @@ function detail({q,a}){
  return alternate[q.id]?.[q.answers.indexOf(a)]||a.ko;
 }
 const micControls=`  <div class="tools"><button id="mic">${micIcon}말하기</button><button id="hint" aria-expanded="false">힌트 보기</button></div>
+  <p id="mic-info"></p><p id="partial" lang="en" aria-live="off"></p>
   <div id="local" hidden><button id="mine"></button><button id="dictate"></button></div>
 `;
 function wireMic(pause=()=>{}){
  $('mic').onclick=()=>{
+  if(mode==='checking')return;
   pause();silence();message('');$('feedback').textContent='';
   if(speechState==='playing'||speechState==='idle')speech.start();else speech.stop();
  };
  $('dictate').onclick=()=>{pause();dictate()};
  $('mine').onclick=()=>{pause();silence();if(speechState==='playing')speech.stop();else speech.play()};
- updateMic();
+ refreshVoice();
 }
 function present(){
  const s=scenes[scene],last=lesson.pairs.at(-1);
@@ -354,9 +392,12 @@ function route(){
  if(location.hash==='#story')stories.shelf();
  else {stories.leave();menu();window.scrollTo(0,0)}
 }
+for(const event of ['online','offline','magic-family-linked','magic-family-unlinked']){
+ window.addEventListener(event,()=>{if($('mic')){speech.clear();refreshVoice()}});
+}
 window.addEventListener('hashchange',route);
 window.addEventListener('pagehide',()=>{
- session?.abort();stories.leave();resetMedia();offline?.release();offline=null;autoDictate=false;
+ session?.abort();stories.leave();resetMedia();offline?.release();offline=null;
  if($('words'))$('words').value='';
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)route()});

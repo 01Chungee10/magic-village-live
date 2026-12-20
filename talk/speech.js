@@ -21,7 +21,7 @@ async function localRecognizer(){
   }catch{return null}
 }
 
-export function createSpeech({onState=()=>{},onText=()=>{},onError=()=>{}}={}){
+export function createSpeech({onState=()=>{},onText=()=>{},onError=()=>{},recordOnly=false}={}){
   // Each asynchronous callback belongs to one capture or playback only.
   let current=null,clip=null;
   function finish(job,error){
@@ -74,7 +74,7 @@ export function createSpeech({onState=()=>{},onText=()=>{},onError=()=>{}}={}){
     clear();
     const job=begin('starting');
     try{
-      const engine=await localRecognizer();
+      const engine=recordOnly?null:await localRecognizer();
       if(job!==current)return;
       if(engine){
         job.engine=engine;
