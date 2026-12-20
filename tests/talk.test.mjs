@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {plan,scenes,rounds,vocabulary} from '../supabase/functions/talk-turn/lessons.mjs';
 import {routes} from '../talk/routes.js';
+import {requests,mission} from '../talk/missions.js';
 import {clips} from '../talk/audio/index.js';
 import {interpret,routeKey,practiceKey,readBook} from '../talk/practice.js';
 
@@ -52,10 +53,24 @@ test('local answers, repair prompts and ambiguity',()=>{
  assert.deepEqual(readBook({lost:1,boat:-1,cream:'yes',text:'secret'}),{lost:1,boat:0,cream:0});
 });
 test('every guide, acknowledgment, and model answer has a published voice clip',()=>{
- assert.equal(Object.keys(clips).length,vocabulary().length);
- for(const text of vocabulary()){
+ assert.equal(Object.keys(clips).length,vocabulary().length+requests.length);
+ for(const text of [...vocabulary(),...requests]){
   const id=clips[text];
   assert.equal(id,createHash('sha256').update(text).digest('hex').slice(0,16));
   assert.ok(readFileSync(new URL('../talk/audio/'+id+'.mp3',import.meta.url)).length>1400);
+ }
+});
+
+test('all requests have two spoken alternatives and change on retry',()=>{
+ for(const story of Object.values(scenes)){
+  for(let seed=0;seed<32;seed++){
+   const task=mission(story,seed),next=mission(story,(seed+13)%32);
+   assert.notEqual(task[story.steps[0].id].index,next[story.steps[0].id].index);
+   for(const q of story.steps){
+    const {index,text}=task[q.id];
+    assert.ok(q.answers[index]&&clips[text]);
+    assert.notEqual(text,mission(story,31-seed)[q.id].text);
+   }
+  }
  }
 });

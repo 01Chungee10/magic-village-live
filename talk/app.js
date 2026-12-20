@@ -1,8 +1,10 @@
 import {LEARNERS,learner,selectLearner,read,write} from '../platform/learner.js';
 import {scenes,rounds,plan} from '../supabase/functions/talk-turn/lessons.mjs';
 import {interpret,practiceKey,readBook} from './practice.js';
-import {connected,followup} from './next.js';
-import {clips} from './audio/index.js';
+import {connected,followup} from './next.js?v=73';
+import {sceneArt} from './art.js?v=73';
+import {mission,stampKey,titles} from './missions.js?v=73';
+import {clips} from './audio/index.js?v=73';
 import {createSpeech} from './speech.js';
 
 const $=id=>document.getElementById(id);
@@ -11,11 +13,13 @@ if(Object.hasOwn(LEARNERS,request))selectLearner(request);
 const who=learner(),key=practiceKey(who),panel=$('panel');
 $('profile').textContent=LEARNERS[who].name;
 $('back').href='../village/?who='+who;
-$('method').textContent=connected()?
- '가족 연결 기기에서는 마법마을 서버가 연결을 확인해요. OpenAI에는 정해진 영어 예문과 질문 후보만 보내요. 연결이 끊기면 준비된 질문을 사용해요.':
- 'OpenAI가 미리 고른 후속 질문을 사용해요. 마이크로 말하면 기기 내 영어 인식을 먼저 시도해요. 녹음 후 받아쓰기를 선택하면 처음에 약 37MB를 내려받아요.';
+$('pair').href+='&who='+who;
+let challenge=false,task=null,seed=Math.floor(Math.random()*32),liveCount=0;
+const stamps=()=>readBook(read(stampKey(who)));
+const collected=book=>Object.values(book).filter(n=>n>0).length;
+const prop=(id,pairs,kind='prop')=>'<span class="'+kind+'">'+sceneArt(id,pairs)+'</span>';
 let level=who==='se'?'short':'full',scene,lesson,path,branch,question,session,busy=false;
-let speechState='idle',offline,autoDictate=false,transcribing=false,source,answerMode;
+let speechState='idle',offline,autoDictate=false,transcribing=false,source;
 const message=text=>{($('feedback')||$('status')).textContent=text};
 const audio=new Audio();
 audio.preload='auto';
@@ -103,32 +107,51 @@ function focusStart(){
 function menu(){
  session?.abort();session=null;busy=false;
  resetMedia();scene=null;
- const counts=readBook(read(key));
+ const counts=readBook(read(key)),book=stamps(),have=collected(book);
+ panel.dataset.page='menu';
  panel.innerHTML=`
  <div class="welcome">
-  <p class="kicker" lang="en">Shell Bay · English Club</p>
-  <h2 tabindex="-1">누구랑 이야기할까?</h2>
-  <p>친구의 말을 듣고 영어로 대답해 봐.</p>
+  <div class="hello">
+   <p class="kicker" lang="en">Shell Bay · English Club</p>
+   <h2 tabindex="-1">누구랑 이야기할까?</h2>
+   <p>친구의 말을 듣고 영어로 답해 봐.</p>
+  </div>
  </div>
  <div class="level" role="group" aria-label="대화 길이">
   <button data-level="short" aria-pressed="${level==='short'}">짧게 말하기 <small>3번</small></button>
   <button data-level="full" aria-pressed="${level==='full'}">문장으로 말하기 <small>4번</small></button>
  </div>
+ <button id="challenge" aria-pressed="${challenge}">
+  <span class="switch" aria-hidden="true"></span><span>친구의 부탁</span>
+  <small>${challenge?'부탁대로 말하고 도장을 받아 봐!':'켜면 도장 모으기에 도전해!'}</small>
+ </button>
  <div class="places">${Object.entries(scenes).map(([id,s])=>`
   <button class="card ${s.color}" data-scene="${id}">
    <img src="../pixel/assets/shore/${s.image}.webp" alt="">
-   <span><small>${s.host}${counts[id]?' · '+counts[id]+'번 완료':''}</small>
-   <strong>${s.title}</strong><span lang="en">${s.steps[0].answers[0][level]}</span></span>
-   <b aria-hidden="true">›</b>
-  </button>`).join('')}</div>`;
+   <span class="label"><small>${s.host}${counts[id]?' · '+counts[id]+'번 완료':''}</small>
+   <strong>${s.title}</strong><span lang="en">${s.steps[0].answers[id==='lost'?1:0][level]}</span></span>
+   ${prop(id,[])}
+  </button>`).join('')}</div>
+ <section class="album">
+  <div><h3>포구 도장 <strong>${have} / 3</strong></h3>
+  <p>${have===3?'모든 친구의 부탁을 들어줬어!':'친구의 부탁을 들어주면 하나씩 모여.'}</p></div>
+  <div class="stamps">${Object.entries(scenes).map(([id,s])=>`
+   <span class="${s.color} seal${book[id]?' earned':''}" role="img" aria-label="${s.title} 도장 ${book[id]?'받음':'아직 없음'}">${sceneArt(id)}</span>`).join('')}</div>
+ </section>
+ <div class="mode">${connected()?'가족 연결 · 실시간 질문 준비됨 · AI 음성':`미리 준비한 대화 · AI 음성 <a href="../learning.html?view=parents&who=${who}">실시간 질문 연결 ›</a>`}</div>`;
  for(const b of panel.querySelectorAll('[data-level]'))b.onclick=()=>{
-  level=b.dataset.level;menu();panel.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  level=b.dataset.level;menu();panel.querySelector('[data-level][aria-pressed=true]').focus({preventScroll:true});
  };
- for(const b of panel.querySelectorAll('[data-scene]'))b.onclick=()=>{
-  scene=b.dataset.scene;session=new AbortController();
-  path=[];branch=0;lesson=plan(scene,level,path);source='prepared';
-  present();
- };
+ $('challenge').onclick=()=>{challenge=!challenge;menu();$('challenge').focus({preventScroll:true})};
+ for(const b of panel.querySelectorAll('[data-scene]'))b.onclick=()=>start(b.dataset.scene);
+}
+function start(id){
+ session?.abort();resetMedia();
+ scene=id;session=new AbortController();busy=false;liveCount=0;
+ seed=(seed+13)%32;
+ task=challenge?mission(scenes[id],seed):null;
+ path=[];branch=0;lesson=plan(scene,level,path);source=connected()?'ready':'prepared';
+ present();
 }
 function heading(done){
  const s=scenes[scene];
@@ -146,7 +169,7 @@ function guide(text,ko){
  <div class="controls"><button id="hear">${sound} 듣기</button><button id="slow">천천히</button><button id="translate" aria-expanded="false">뜻 보기</button></div>
  </div></div>`;
 }
-function connectGuide(text){
+function connectGuide(text,cue){
  $('menu').onclick=()=>{menu();focusStart()};
  const play=slow=>say([lesson.last,text],slow);
  $('hear').onclick=()=>play(false);
@@ -156,15 +179,32 @@ function connectGuide(text){
   $('translate').setAttribute('aria-expanded',String(!$('meaning').hidden));
   $('translate').textContent=$('meaning').hidden?'뜻 보기':'뜻 닫기';
  };
- focusStart();play(false);
+ focusStart();
+ if(!document.hidden)say([lesson.last,cue,text]);
+}
+function detail({q,a}){
+ const alternate={
+  holder:['컵','콘'],topping:['스프링클 추가','스프링클 없이'],
+  spoon:['숟가락 받기','숟가락은 있어요'],map:['지도 받기','지도는 있어요'],
+  tickets:['표 두 장','표 세 장'],place:['공원','가게 안']
+ };
+ return alternate[q.id]?.[q.answers.indexOf(a)]||a.ko;
 }
 function present(){
  const s=scenes[scene],last=lesson.pairs.at(-1);
  question=lesson.choices[branch];
  const short=level==='short';
+ panel.dataset.page='play';
+ const info={ready:'실시간 질문 준비됨',live:'OpenAI 실시간 질문',backup:'준비한 질문으로 이어 가요',prepared:'미리 준비한 대화'};
  panel.innerHTML=heading(false)+`
  <div class="progress" aria-hidden="true">${Array.from({length:rounds(level)},(_,i)=>`<i class="${i<path.length?'done':i===path.length?'now':''}"></i>`).join('')}</div>
- ${last?`<div class="previous"><span>${answerMode==='match'?'이렇게 말해 봐':'내 대답'}</span><button id="last" lang="en">${last.a[level]} ${sound}</button></div>`:`<p class="goal">${s.goal}</p>`}
+ <div class="scene ${s.color}">
+  ${prop(scene,task?[...lesson.pairs,{q:question,a:question.answers[task[question.id].index]}]:lesson.pairs)}
+  <div class="scene-note">
+   ${last?`<div class="previous"><button id="last" lang="en" aria-label="예시 듣기 ${last.a[level]}">${last.a[level]} ${sound}</button></div>`:''}
+   ${task?`<button class="task" id="cue"><b>부탁</b> ${task[question.id].text} ${sound}</button>`:last?`<p class="picked">${lesson.pairs.map(detail).join(' · ')}</p>`:`<p class="goal">${s.goal}</p>`}
+  </div>
+ </div>
  ${guide(question.line,question.ko)}
  <fieldset id="reply">
   <legend>영어로 대답하기</legend>
@@ -176,13 +216,14 @@ function present(){
   </form>
   <p id="tip" hidden>${question.hint}</p>
   <p id="feedback" role="status"></p>
-  <p class="choose">보기를 눌러 대답해도 좋아</p>
-  <div class="suggestions">${question.answers.map((a,i)=>`
+  <div class="choice-head"><p class="choose">${task?'영어로 먼저 말해 봐.':'보기로 대답해도 좋아.'}</p>
+   <button id="examples" aria-controls="answers" aria-expanded="${!task}">${task?'보기 열기':'보기 가리기'}</button></div>
+  <div id="answers" class="suggestions" ${task?'hidden':''}>${question.answers.map((a,i)=>`
    <div><button class="answer" data-index="${i}">
     <span aria-hidden="true">${a.icon}</span><span><strong lang="en">${a[level]}</strong><small ${short?'':'hidden'}>${a.ko}</small></span>
    </button><button class="example" data-example="${i}" aria-label="${i+1}번 예시 듣기">${sound}</button></div>`).join('')}</div>
  </fieldset>
- <p class="source">${source==='live'?'OpenAI가 고른 다음 질문':source==='backup'?'연결이 느려 준비된 질문으로 이어 가요':'OpenAI로 준비한 대화'} · AI 음성</p>`;
+ <p class="source" data-source="${source}">${info[source]} · AI 음성</p>`;
  if(last)$('last').onclick=()=>say([last.a[level]]);
  $('mic').onclick=()=>{
   silence();message('');$('feedback').textContent='';
@@ -190,6 +231,12 @@ function present(){
  };
  $('dictate').onclick=dictate;
  $('mine').onclick=()=>{silence();if(speechState==='playing')speech.stop();else speech.play()};
+ $('examples').onclick=()=>{
+  const show=$('answers').hidden;
+  $('answers').hidden=!show;
+  $('examples').setAttribute('aria-expanded',String(show));
+  $('examples').textContent=show?'보기 가리기':'보기 열기';
+ };
  $('hint').onclick=()=>{
   const show=$('tip').hidden;
   $('tip').hidden=!show;
@@ -201,45 +248,91 @@ function present(){
   e.preventDefault();
   if(busy)return;
   const value=$('words').value.trim(),match=interpret(question,value);
-  if(Number.isInteger(match)){answer(match,'match');return}
+  if(Number.isInteger(match)){answer(match);return}
   if(match==='repeat'){$('words').value='';$('slow').click();return}
   if($('tip').hidden)$('hint').click();
   if(match==='hint'){$('words').value='';if($('meaning').hidden)$('translate').click();return}
+  if($('answers').hidden)$('examples').click();
   $('feedback').textContent='아직 어떤 뜻인지 모르겠어. 보기에서 한 가지를 골라 말해 볼까?';
  };
  for(const b of panel.querySelectorAll('[data-example]'))b.onclick=()=>say([question.answers[b.dataset.example][level]],true);
- for(const b of panel.querySelectorAll('[data-index]'))b.onclick=()=>answer(Number(b.dataset.index),'choice');
- updateMic();connectGuide(question.line);
+ for(const b of panel.querySelectorAll('[data-index]'))b.onclick=()=>answer(Number(b.dataset.index));
+ if(task)$('cue').onclick=()=>say([task[question.id].text]);
+ updateMic();connectGuide(question.line,task?.[question.id].text);
 }
-async function answer(index,mode){
+async function answer(index){
  if(busy||!session)return;
- const current=session;
- busy=true;answerMode=mode;
- resetMedia();$('reply').disabled=true;$('words').value='';
+ const current=session,s=scenes[scene];
+ if(task&&task[question.id].index!==index){
+  silence();speech.cancel();
+  $('feedback').textContent='“'+question.answers[index].ko+'”라고 했구나. 부탁을 듣고 다시 말해 볼까?';
+  say([task[question.id].text]);
+  if(document.activeElement===$('words'))$('words').select();
+  return;
+ }
+ busy=true;resetMedia();$('reply').disabled=true;$('words').value='';
  path.push(branch*2+index);
  lesson=plan(scene,level,path);
  if(!lesson.choices.length){complete();return}
- $('feedback').textContent=scenes[scene].host+'가 대답을 준비하고 있어…';
- const result=await followup(scene,level,path,lesson.options,current.signal);
+ // Snapshot the selection immediately. Canceling a pending request cannot
+ // advance a new lesson, even when its old response arrives late.
+ const turn=new AbortController();
+ const cancel=()=>turn.abort();
+ current.signal.addEventListener('abort',cancel,{once:true});
+ if(connected()){
+  const last=lesson.pairs.at(-1).a;
+  panel.innerHTML=heading(false)+`
+   <div class="scene ${s.color} waiting">
+    ${prop(scene,lesson.pairs)}
+    <div class="scene-note"><strong lang="en">${last[level]}</strong></div>
+   </div>
+   <div class="guide ${s.color}">
+    <div class="friend"><img src="../pixel/assets/shore/${s.image}.webp" alt=""><b>${s.host}</b></div>
+    <div class="bubble thinking" role="status">잠깐만, 생각 중이야<span aria-hidden="true">•••</span></div>
+   </div>
+   <button id="continue" hidden>준비된 질문으로 계속하기</button>`;
+  $('menu').onclick=()=>{menu();focusStart()};
+  $('continue').onclick=cancel;
+  focusStart();
+ }
+ const skip=$('continue');
+ const timer=skip?setTimeout(()=>{skip.hidden=false},2200):null;
+ const result=await followup(scene,level,path,lesson.options,turn.signal);
+ clearTimeout(timer);current.signal.removeEventListener('abort',cancel);
  if(session!==current||current.signal.aborted)return;
  branch=result.index;source=result.source;busy=false;
+ if(source==='live')liveCount++;
  present();
 }
 function complete(){
  const s=scenes[scene];
+ panel.dataset.page='done';
  const book=readBook(read(key));book[scene]++;
- const saved=write(key,book);
- panel.innerHTML=heading(true)+guide(s.finish,s.done)+`
+ const saved=write(key,book),earned=stamps();
+ const first=!earned[scene];
+ if(task)earned[scene]++;
+ const savedStamp=!task||write(stampKey(who),earned);
+ const reward=task?(first?'새 도장을 받았어!':'한 번 더 해냈어!'):'대화를 마쳤어!';
+ panel.innerHTML=heading(true)+`
+ <section class="souvenir ${s.color}">
+  ${prop(scene,lesson.pairs)}
+  <div><p>${reward}${task?' · '+collected(earned)+'/3':''}</p>
+   <h3>${titles[scene]}</h3>
+   <ul>${lesson.pairs.map(p=>`<li>${detail(p)}</li>`).join('')}</ul>
+  </div>
+ </section>`+guide(s.finish,s.done)+`
+ <div class="finish"><button id="retry">${task?'다른 부탁 받기':'다시 연습하기'}</button><button id="more">다른 상황 고르기</button></div>
+ ${task?'':'<button id="try-task">친구의 부탁에 도전하기 ›</button>'}
  <section class="postcard">
   <h3>오늘 나눈 대화</h3>
-  <p>한 줄씩 눌러 듣고, 다시 말해 봐.</p>
+  <p>한 줄씩 눌러 듣고, 예문을 따라 말해 봐.</p>
   ${lesson.pairs.map(({q,a},i)=>`
-   <div><button data-review="${i}" lang="en"><small>${s.host}</small>${q.line}</button>
-   <button data-review="${i}" class="mine" lang="en"><small>나</small>${a[level]} ${sound}</button></div>`).join('')}
- </section>
- <div class="finish"><button id="retry">다시 연습하기</button><button id="more">다른 상황 고르기</button></div>`;
- if(!saved)message('이 기기에 완료 횟수를 저장하지 못했어.');
- $('retry').onclick=()=>{const id=scene;menu();panel.querySelector('[data-scene="'+id+'"]').click()};
+   <div><button data-review="${i}" lang="en"><small lang="ko">${s.host}</small>${q.line}</button>
+   <button data-review="${i}" class="mine" lang="en"><small lang="ko">예시</small>${a[level]} ${sound}</button></div>`).join('')}
+ </section><p class="source">${liveCount?'OpenAI 실시간 질문 '+liveCount+'개':'미리 준비한 대화'} · AI 음성</p>`;
+ if(!saved||!savedStamp)message('이 기기에 활동 기록을 저장하지 못했어.');
+ $('retry').onclick=()=>start(scene);
+ if($('try-task'))$('try-task').onclick=()=>{challenge=true;start(scene)};
  $('more').onclick=()=>{menu();focusStart()};
  for(const b of panel.querySelectorAll('[data-review]'))b.onclick=()=>{
   const {q,a}=lesson.pairs[Number(b.dataset.review)];

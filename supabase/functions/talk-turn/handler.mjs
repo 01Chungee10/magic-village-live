@@ -2,11 +2,11 @@
 // browser text, credentials, profiles or a microphone. Only known IDs can leave.
 const defaultModel='gpt-5.4-mini';
 
-export async function chooseTurn({history,options},key,model=defaultModel,fetchImpl=fetch){
+export async function chooseTurn({history,options},key,model=defaultModel,fetchImpl=fetch,signal){
   const ids=options.map(o=>o.id);
   if(!key||!ids.length||ids.some(id=>typeof id!=='string'))throw Error('Missing lesson choices');
   const response=await fetchImpl('https://api.openai.com/v1/responses',{
-    method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+    method:'POST',redirect:'error',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(6000)]):AbortSignal.timeout(6000),
     headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
     body:JSON.stringify({
       model,store:false,max_output_tokens:96,
@@ -72,13 +72,14 @@ export function createHandler({plan,url,serviceKey,key,model,fetchImpl=fetch}){
       // CORS is not authorization. Require the family's code and reserve a
       // quota slot atomically before making even one paid request.
       const claim=await fetchImpl(url+'/rest/v1/rpc/magic_claim_talk_turn',{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(3000),
+        method:'POST',redirect:'error',signal:AbortSignal.any([req.signal,AbortSignal.timeout(2500)]),
         headers:{apikey:serviceKey,Authorization:'Bearer '+serviceKey,'Content-Type':'application/json'},
         body:JSON.stringify({p_code:data.code})
       });
       if(!claim.ok)return empty(503);
       if(await claim.json()!==true)return empty(403);
-      const id=await chooseTurn(lesson,key,model,fetchImpl);
+      if(req.signal.aborted)return empty(408);
+      const id=await chooseTurn(lesson,key,model,fetchImpl,req.signal);
       return Response.json({id},{headers});
     }catch{return empty(503)}
   };
