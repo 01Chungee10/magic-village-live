@@ -26,7 +26,7 @@ const root=(process.argv[2]||'http://127.0.0.1:18772/').replace(/\/?$/,'/');
    }
    if(process.env.SCREEN_DIR)await p.screenshot({type:'jpeg',quality:65,caret:'initial',path:process.env.SCREEN_DIR+'/'+name+'.jpg',fullPage:true});
   }
-  await go('village/?who=tae');await wait('#town-map[data-who=tae]');await tap('#guide');await tap('[data-visit="academy"]');await tap('.talk');
+  await go('village/?who=tae');await wait('#town-map[data-who=tae]');await tap('#guide');await tap('[data-visit="academy"]');await tap('.talk');await wait('#chat-line');await tap('a[href="#practice"]');
   await wait('[data-scene=cream]');
   assert.equal(await p.getAttribute('[data-level=full]','aria-pressed'),'true');
   await check('home');
@@ -46,7 +46,7 @@ const root=(process.argv[2]||'http://127.0.0.1:18772/').replace(/\/?$/,'/');
   assert.doesNotMatch(await p.evaluate(()=>JSON.stringify(localStorage)),/8675309|privateTest|I'd like chocolate/i);
   await tap('#retry');await wait('#mic');await tap('#menu');
   assert.equal((await profile('tae')).cream,1);
-  await go('village/?who=se');await wait('#town-map[data-who=se]');await tap('#guide');await tap('[data-visit="academy"]');await tap('.talk');
+  await go('village/?who=se');await wait('#town-map[data-who=se]');await tap('#guide');await tap('[data-visit="academy"]');await tap('.talk');await wait('#chat-line');await tap('a[href="#practice"]');
   await wait('[data-level=short][aria-pressed=true]');
   assert.equal(await profile('se'),null);
   for(const id of ['boat','lost']){
@@ -75,7 +75,7 @@ const root=(process.argv[2]||'http://127.0.0.1:18772/').replace(/\/?$/,'/');
    console.log('PASS offline transcription, on-page CSP');
   }
   await go('learning.html?who=se');await wait('.library-home');await tap('[data-subject=english]');
-  await wait('a[href*="talk/"]');await tap('a[href*="talk/"]');await wait('[data-level=short][aria-pressed=true]');
+  await wait('a[href*="talk/"]');await tap('a[href*="talk/"]');await wait('#chat-line');await tap('a[href="#practice"]');await wait('[data-level=short][aria-pressed=true]');
   assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
   console.log('PASS',kit?'WebKit':'Chromium','school entry, both levels, three scenarios, hint, repair, local review, sibling isolation, no external requests');
  }finally{await browser.close()}

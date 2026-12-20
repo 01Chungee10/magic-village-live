@@ -2,7 +2,8 @@ import {LEARNERS,learner,selectLearner,read,write} from '../platform/learner.js'
 import {scenes,rounds,plan} from '../supabase/functions/talk-turn/lessons.mjs';
 import {interpret,practiceKey,readBook} from './practice.js';
 import {connected,followup} from './next.js?v=74';
-import {createStory,invitation} from './story.js?v=74';
+import {createStory,invitation} from './story.js?v=76';
+import {createChat} from './chat.js?v=76';
 import {sceneArt} from './art.js?v=73';
 import {mission,stampKey,titles} from './missions.js?v=73';
 import {clips} from './audio/index.js?v=73';
@@ -71,7 +72,7 @@ function micState(state){
  speechState=state;
  updateMic();
  if(state==='idle'&&was==='processing'&&localSpeech.hasClip()){
-  message('목소리를 다시 들어 보거나 글과 보기로 답해 봐.');
+  message('내 목소리를 다시 듣거나 받아쓴 뒤에 보낼 수 있어.');
  }
 }
 const localSpeech=createSpeech({onState:micState,onError:message,recordOnly:true});
@@ -126,11 +127,11 @@ async function dictate(){
   const result=await offline.transcribe(blob);
   if(blob!==speech.getClip())return;
   if(result?.trim()&&/[a-z]/i.test(result))showText(result.trim());
-  else message('잘 들리지 않았어. 다시 말하거나 보기를 골라 봐.');
+  else message('잘 들리지 않았어. 다시 말하거나 글로 답해 봐.');
  }catch{
   if(blob===speech.getClip()){
 
-   message('받아쓰기를 쓸 수 없어. 글로 쓰거나 아래 보기를 골라 봐.');
+   message('받아쓰기를 쓸 수 없어. 글로 답해 봐.');
   }
  }finally{
   transcribing=false;updateMic();
@@ -147,6 +148,7 @@ function menu(){
  const counts=readBook(read(key)),book=stamps(),have=collected(book);
  panel.dataset.page='menu';
  panel.innerHTML=`
+ <a class="to-chat" href="#chat">‹ 도담이와 자유 대화</a>
  <div class="welcome">
   <div class="hello">
    <p class="kicker" lang="en">Shell Bay · English Club</p>
@@ -387,19 +389,22 @@ function complete(){
  connectGuide(s.finish);
 }
 const stories=createStory({who,panel,micControls,wireMic,resetMedia,speech,sound,focusStart});
+const chat=createChat({who,panel,micControls,wireMic,resetMedia,speech,sound,focusStart});
 function route(){
  session?.abort();session=null;busy=false;
- if(location.hash==='#story')stories.shelf();
- else {stories.leave();menu();window.scrollTo(0,0)}
+ chat.leave();stories.leave();delete panel.dataset.coaching;
+ if(location.hash==='#guided')stories.shelf();
+ else if(location.hash==='#practice'){menu();window.scrollTo(0,0)}
+ else chat.open();
 }
 for(const event of ['online','offline','magic-family-linked','magic-family-unlinked']){
  window.addEventListener(event,()=>{if($('mic')){speech.clear();refreshVoice()}});
 }
 window.addEventListener('hashchange',route);
 window.addEventListener('pagehide',()=>{
- session?.abort();stories.leave();resetMedia();offline?.release();offline=null;
+ session?.abort();chat.leave();stories.leave();resetMedia();offline?.release();offline=null;
  if($('words'))$('words').value='';
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)route()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stories.stopVoice();resetMedia()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){chat.stopVoice();stories.stopVoice();resetMedia()}});
 route();

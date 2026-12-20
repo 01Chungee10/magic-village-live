@@ -1,5 +1,5 @@
 import {settings,lengthOf} from '../supabase/functions/talk-story/scenes.mjs?v=74';
-import {newStorySession,intent} from './story-api.js?v=74';
+import {newStorySession,intent} from './story-api.js?v=76';
 import {recommend,finishStory,historyFor} from './story-log.js?v=74';
 import {samples,sampleClips} from './sample/index.js?v=74';
 import {panorama,propIds} from './panorama.js?v=74';
@@ -16,7 +16,7 @@ function picture(scene,n,items=[]){
 }
 export function invitation(who){
  const scene=recommend(who).scene,s=settings[scene];
- return `<a class="invitation" href="#story"><img src="../pixel/assets/shore/${s.picture}.webp" width="60" height="60" alt=""><span><small>${connected()?'실시간 AI 이야기':'영어 이야기 체험'}</small><b>친구와 이야기 만들기</b></span><span aria-hidden="true">›</span></a>`;
+ return `<a class="invitation" href="#guided"><img src="../pixel/assets/shore/${s.picture}.webp" width="60" height="60" alt=""><span><small>${connected()?'실시간 AI 이야기':'영어 이야기 체험'}</small><b>친구와 이야기 만들기</b></span><span aria-hidden="true">›</span></a>`;
 }
 export function createStory({who,panel,micControls,wireMic,resetMedia,speech,sound,focusStart}){
  let level,scene,live,total,round,log,asked,own,twist,controller,session,turns=[],busy=false,chosenLevel;

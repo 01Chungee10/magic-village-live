@@ -11,7 +11,7 @@ const root=(process.argv[2]||'http://127.0.0.1:18773/').replace(/\/?$/,'/');
   p.on('pageerror',e=>errors.push(e.message));
   p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
   const tap=s=>p.locator(s).first().tap(), wait=s=>p.waitForSelector(s);
-  const go=id=>p.goto(root+'talk/?who='+id);
+  const go=id=>p.goto(root+'talk/?who='+id+'#practice');
   const label=()=>p.locator('.task').innerText();
   const shot=async name=>{
    if(process.env.SCREEN_DIR)await p.screenshot({path:process.env.SCREEN_DIR+'/'+name+'.jpg',quality:67,caret:'initial',fullPage:true});

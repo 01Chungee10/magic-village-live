@@ -23,7 +23,7 @@ const base=(process.argv[2]||'http://127.0.0.1:18774/').replace(/\/?$/,'/');
     assert.deepEqual(issues,[],width+' '+issues);
    }
   }
-  await p.goto(base+'talk/?who=se');await tap('.invitation');
+  await p.goto(base+'talk/?who=se#practice');await tap('.invitation');
   await p.waitForSelector('#today');await fit();
   for(const scene of ['picnic','garden','boat','stars']){
    const before=await p.evaluate(()=>window.started);

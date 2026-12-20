@@ -13,21 +13,30 @@ export function intent(input,turn){
  const example=[turn.first,turn.second].findIndex(line=>line&&normal(line)===normalized);
  return example<0?understand(input):{example};
 }
-export function newStorySession(){
+export const newStorySession=()=>session('talk-story');
+export const newChatSession=()=>session('talk-chat');
+function session(endpoint){
  const code=pairing();
  if(!code)return null;
  async function send(data,signal){
   if(code!==pairing()||signal.aborted)throw Error('disconnected');
-  const r=await fetch(CLOUD_CONFIG.url+'/functions/v1/talk-story',{
+  const r=await fetch(CLOUD_CONFIG.url+'/functions/v1/'+endpoint,{
    method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',
    headers:{apikey:CLOUD_CONFIG.publishableKey,'Content-Type':'application/json'},
-   body:JSON.stringify({code,...data}),signal:AbortSignal.any([signal,AbortSignal.timeout(32500)])
+   body:JSON.stringify({code,...data}),signal:AbortSignal.any([signal,AbortSignal.timeout(data.paint?90000:35500)])
   });
   if(!r.ok)throw Error(r.status===403?'limited':r.status===400?'expired':'unavailable');
   if(code!==pairing()||signal.aborted)throw Error('disconnected');
   return r;
  }
  return {
+  async picture(ticket,signal){
+   const r=await send({ticket,paint:true},signal);
+   if(r.headers.get('content-type')!=='image/webp')throw Error('picture');
+   const blob=await r.blob();
+   if(blob.size<26||blob.size>2097152||code!==pairing()||signal.aborted)throw Error('picture');
+   return blob;
+  },
   async speak(ticket,speak,signal){
    const result=await send({ticket,speak},signal);
    if(!result.headers.get('content-type')?.startsWith('audio/wav'))throw Error('voice');
